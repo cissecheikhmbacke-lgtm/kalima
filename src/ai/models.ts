@@ -2,8 +2,12 @@
   models.ts: factories for the four model roles (spec section 4).
 
     authorModel()       cloud only: turns a long course text into a compact tutor pack.
-    tutorModel(policy)  on-device first: answers the student, one single-turn call each time.
-    guardModel(policy)  same placement as the tutor: a tiny "did this leak the answer?" check.
+    deviceTutorModel(mode, action)  ONLY_ON_DEVICE, with a small JSON Schema per action
+                        (prompts/device.ts). The app decides up front if a call runs on device.
+    cloudTutorModel()   ONLY_IN_CLOUD, full TutorReply schema: cloud tutoring, and the single
+                        cloud retry after a device timeout or an unreadable device reply.
+    deviceGuardModel()  ONLY_ON_DEVICE: a tiny "did this leak the answer?" check, run only when
+                        the plain-code leak rules can't decide (domain/leakRules.ts).
     reportModel()       cloud only: writes the anonymous class summary.
 
   Names below were checked in node_modules/@firebase/ai/dist/ai-public.d.ts (firebase 13.4.0):
@@ -24,6 +28,9 @@ import { getGenerativeModel, InferenceMode, ThinkingLevel, type GenerativeModel 
 import { cloudModels, getAIService } from './firebase';
 import type { Policy } from '../domain/schemas';
 import { GUARD_JSON_SCHEMA, TUTOR_REPLY_JSON_SCHEMA } from '../domain/schemas';
+import type { Mode } from '../domain/policy';
+import { deviceSchema } from './prompts/device';
+import type { TutorAction } from './prompts/tutor';
 
 /** English text in, English text out: what Gemini Nano is asked to support. */
 export const DEVICE_CREATE_OPTIONS = {
@@ -74,19 +81,24 @@ function hybrid(
   );
 }
 
-/** Model used by the student tutor. Structured output (TutorReply JSON). */
+/** Full TutorReply schema with the teacher's placement (used to set up and follow the Nano download). */
 export function tutorModel(policy: Pick<Policy, 'inference'>, mode = inferenceModeFor(policy)): GenerativeModel {
   return hybrid('tutor', mode, cloudModels.tutor, TUTOR_REPLY_JSON_SCHEMA as never, 0.3);
 }
 
-/** Tutor model forced to the cloud: the retry after an on-device timeout ("prefer on device" only). */
+/** Cloud tutor: full TutorReply schema, ONLY_IN_CLOUD. */
 export function cloudTutorModel(): GenerativeModel {
   return tutorModel({ inference: 'prefer_on_device' }, InferenceMode.ONLY_IN_CLOUD);
 }
 
-/** Leak guard: same placement as the tutor (it must not send work to the cloud in strict mode). */
-export function guardModel(policy: Pick<Policy, 'inference'>): GenerativeModel {
-  return hybrid('guard', inferenceModeFor(policy), cloudModels.tutor, GUARD_JSON_SCHEMA as never, 0);
+/** On-device tutor for one action: short schema, ONLY_ON_DEVICE (never silently goes to the cloud). */
+export function deviceTutorModel(mode: Mode, action: TutorAction): GenerativeModel {
+  return hybrid(`device:${mode}:${action}`, InferenceMode.ONLY_ON_DEVICE, cloudModels.tutor, deviceSchema(mode, action), 0.3);
+}
+
+/** Leak guard model: on device only, so it never sends the student's exchange to the cloud. */
+export function deviceGuardModel(): GenerativeModel {
+  return hybrid('guard', InferenceMode.ONLY_ON_DEVICE, cloudModels.tutor, GUARD_JSON_SCHEMA as never, 0);
 }
 
 /** Free-text model with a chosen mode, used by the dev page, the recap and the photo lab. */

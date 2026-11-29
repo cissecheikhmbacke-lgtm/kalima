@@ -4,18 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GenerativeModel } from 'firebase/ai';
 
 // Keep Firebase out of unit tests: models are fakes, the real factories are never built.
-vi.mock('./models', () => ({ tutorModel: vi.fn(), guardModel: vi.fn(), cloudTutorModel: vi.fn() }));
+vi.mock('./models', () => ({ deviceTutorModel: vi.fn(), deviceGuardModel: vi.fn(), cloudTutorModel: vi.fn() }));
 vi.mock('./device', () => ({ getDeviceState: () => ({ availability: 'available' }) }));
 
 import {
   AiTimeoutError,
   DEVICE_TOO_SLOW,
+  DEVICE_UNREADABLE,
   LOCAL_TIMEOUT_MS,
   generate,
   generateLocalFirst,
   withTimeout,
 } from './call';
-import { DEVICE_SLOW_HINT, TIMEOUT_FOR, askTutor, makeRunner, type ModelPurpose, type TutorRequest } from './tutor';
+import { DEVICE_SLOW_HINT, DEVICE_UNREADABLE_HINT, NO_CLOUD_HINT, TIMEOUT_FOR, askTutor, makeRunner, type TutorRequest } from './tutor';
 import { cloudCallItems, eventItem } from '../features/student/ledger';
 import { demoByCode } from '../demo';
 import { initialProgress, withWork } from '../domain/effortGate';
@@ -82,7 +83,7 @@ afterEach(() => {
 describe('deadlines', () => {
   it('uses 20 s for the tutor, 8 s for the guard, 15 s for the recap', () => {
     expect(LOCAL_TIMEOUT_MS).toEqual({ tutor: 20_000, guard: 8_000, recap: 15_000 });
-    expect(TIMEOUT_FOR).toEqual({ tutor: 20_000, fix: 20_000, guard: 8_000 });
+    expect(TIMEOUT_FOR).toEqual({ device: 20_000, guard: 8_000 });
   });
 
   it('withTimeout rejects exactly at the deadline and aborts the signal', async () => {
@@ -185,20 +186,18 @@ const req = (inference: Policy['inference'], over: Partial<TutorRequest> = {}): 
 });
 
 const RECALL = JSON.stringify({ kind: 'recall', message: 'Remember: adding is undone by subtracting.', sources: ['n-inverse'], confidence: 0.9 });
+/** The same reply as Gemini Nano writes it: an extract number instead of an id. */
+const DEV_RECALL = JSON.stringify({ kind: 'recall', message: 'Remember: adding is undone by subtracting.', sourceIndex: 1, confidence: 0.9 });
 
-/** A runner whose device models are given per purpose; the cloud model is shared. */
-function runnerWith(local: Partial<Record<ModelPurpose, Fake>>, cloud: Fake, expectLocal = true) {
-  return makeRunner({
-    local: (purpose) => local[purpose] ?? neverModel(),
-    cloud: () => cloud,
-    expectLocal: () => expectLocal,
-  });
+/** A runner with a given device tutor, device guard and cloud model (absent device models never answer). */
+function runnerWith(device: Fake | undefined, guard: Fake | undefined, cloud: Fake) {
+  return makeRunner({ device: () => device ?? neverModel(), guard: () => guard ?? neverModel(), cloud: () => cloud });
 }
 
-describe('tutor with a stalled device model', () => {
+describe('tutor with a stalled or failing device model', () => {
   it('prefer on device: after 20 s the reply comes from the cloud, with the reason and the bytes counted', async () => {
     const cloud = replyModel(RECALL, 'in_cloud');
-    const s = track(askTutor(req(PREFER), runnerWith({}, cloud)));
+    const s = track(askTutor(req(PREFER), runnerWith(undefined, undefined, cloud)));
     await vi.advanceTimersByTimeAsync(19_999);
     expect(s.done).toBe(false); // still "thinking"…
     await vi.advanceTimersByTimeAsync(1);
@@ -207,11 +206,9 @@ describe('tutor with a stalled device model', () => {
     expect(r.source).toBe('in_cloud');
     expect(r.sourceReason).toBe(DEVICE_TOO_SLOW);
     expect(r.reply.kind).toBe('recall');
-    // One cloud request for this action: the guard and the JSON fix stay on-device-only.
+    // One cloud request for this action, and no cloud guard.
     expect(cloud.calls).toHaveLength(1);
-    expect(r.actions).toContain('guard_skipped_cloud');
-    // The privacy counter counts it, with the reason.
-    expect(r.calls).toEqual([expect.objectContaining({ purpose: 'tutor', source: 'in_cloud', fallbackReason: 'device_timeout' })]);
+    expect(r.calls).toEqual([expect.objectContaining({ purpose: 'cloud', source: 'in_cloud', fallbackReason: 'device_timeout' })]);
     const lines = cloudCallItems(r.calls, 'available', 1);
     expect(lines).toEqual([{ ts: 1, type: 'ai_cloud', bytes: utf8Bytes(cloud.calls[0].prompt), reason: `${DEVICE_TOO_SLOW} (tutor reply)` }]);
     expect(aiBytes(lines)).toBeGreaterThan(0);
@@ -219,7 +216,7 @@ describe('tutor with a stalled device model', () => {
 
   it("strict on device: after 20 s the teacher's next hint, with a clear notice, and nothing sent", async () => {
     const cloud = replyModel(RECALL, 'in_cloud');
-    const s = track(askTutor(req(STRICT, { action: 'hint', message: '' }), runnerWith({}, cloud)));
+    const s = track(askTutor(req(STRICT, { action: 'hint', message: '' }), runnerWith(undefined, undefined, cloud)));
     await vi.advanceTimersByTimeAsync(20_000);
     const r = s.value!;
     expect(r.source).toBe('fallback');
@@ -233,51 +230,92 @@ describe('tutor with a stalled device model', () => {
     expect(cloudCallItems(r.calls, 'available')).toEqual([]);
   });
 
-  it('strict on device: a stalled JSON-fix call also ends on the teacher hint', async () => {
+  it('strict on device: unreadable JSON gives the teacher hint right away, no device retry, nothing sent', async () => {
+    const device = replyModel('not json', 'on_device');
     const cloud = replyModel(RECALL, 'in_cloud');
-    const s = track(askTutor(req(STRICT, { action: 'hint', message: '' }), runnerWith({ tutor: replyModel('not json', 'on_device') }, cloud)));
-    await vi.advanceTimersByTimeAsync(20_000);
-    expect(s.value?.notice).toBe(DEVICE_SLOW_HINT);
-    expect(s.value?.actions).toContain('device_timeout');
+    const r = await askTutor(req(STRICT, { action: 'hint', message: '' }), runnerWith(device, undefined, cloud));
+    expect(device.calls).toHaveLength(1);
+    expect(r.notice).toBe(DEVICE_UNREADABLE_HINT);
+    expect(r.reply.kind).toBe('hint');
+    expect(r.actions).toContain('device_invalid');
     expect(cloud.calls).toHaveLength(0);
   });
 
-  it('guard: a stalled guard does not block, the plain-code checks still apply', async () => {
-    // The tutor (on device) states the final answer; the guard never answers.
-    const tutor = replyModel(JSON.stringify({ kind: 'recall', message: 'So x = 5.', sources: ['n-inverse'], confidence: 0.9 }), 'on_device');
+  it('prefer on device: unreadable JSON gives ONE cloud call (full prompt), no device retry', async () => {
+    const device = replyModel('{"kind": "recall", "mess', 'on_device');
+    const cloud = replyModel(RECALL, 'in_cloud');
+    const r = await askTutor(req(PREFER), runnerWith(device, undefined, cloud));
+    expect(device.calls).toHaveLength(1);
+    expect(cloud.calls).toHaveLength(1);
+    expect(cloud.calls[0].prompt).toContain('MATERIAL'); // the cloud prompt, not the device one
+    expect(r.source).toBe('in_cloud');
+    expect(r.sourceReason).toBe(DEVICE_UNREADABLE);
+    expect(r.reply.kind).toBe('recall');
+  });
+
+  it('prefer on device: device timeout AND the cloud retry fails (offline) gives the teacher hint, not an error', async () => {
+    const offline = { calls: [], generateContent: () => Promise.reject(new Error('Failed to fetch')) } as unknown as Fake;
+    const s = track(askTutor(req(PREFER, { action: 'hint', message: '' }), runnerWith(undefined, undefined, offline)));
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(s.error).toBeUndefined();
+    const r = s.value!;
+    expect(r.source).toBe('fallback');
+    expect(r.reply.kind).toBe('hint');
+    expect(r.notice).toBe(NO_CLOUD_HINT);
+    expect(r.actions).toEqual(expect.arrayContaining(['device_timeout', 'cloud_retry_failed']));
+  });
+
+  it('guard: rules unsure, the device guard runs; if it stalls, the reply stays (plain-code checks done)', async () => {
+    const msg = 'What could you subtract from both sides to undo the + 5?';
+    const device = replyModel(JSON.stringify({ kind: 'question', message: msg, sourceIndex: 1, confidence: 0.9 }), 'on_device');
     const guard = neverModel();
     const cloud = replyModel(RECALL, 'in_cloud');
-    const s = track(askTutor(req(STRICT), runnerWith({ tutor, guard }, cloud)));
+    const s = track(askTutor(req(STRICT), runnerWith(device, guard, cloud)));
     await vi.advanceTimersByTimeAsync(7_999);
     expect(s.done).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     const r = s.value!;
     expect(guard.calls).toHaveLength(1);
-    expect(r.actions).toContain('message_final_answer_blocked'); // deterministic check ran
     expect(r.actions).toContain('guard_timeout');
     expect(r.guardBlocked).toBe(false);
-    expect(r.reply.message).not.toMatch(/x\s*=\s*5/);
+    expect(r.reply.message).toBe(msg);
     expect(r.source).toBe('on_device');
-    expect(cloud.calls).toHaveLength(0); // the guard is never re-sent to the cloud, even in prefer mode
+    expect(cloud.calls).toHaveLength(0); // the guard is never sent to the cloud
   });
 
-  it('prefer on device: the guard is not re-sent to the cloud either', async () => {
-    const tutor = replyModel(RECALL, 'on_device');
-    const cloud = replyModel('{"leak":false}', 'in_cloud');
-    const s = track(askTutor(req(PREFER), runnerWith({ tutor, guard: neverModel() }, cloud)));
-    await vi.advanceTimersByTimeAsync(8_000);
-    expect(s.value?.actions).toContain('guard_timeout');
-    expect(s.value?.reply.kind).toBe('recall');
+  it('guard: the real Nano leak is caught by the rules, without calling the guard model', async () => {
+    const leak = 'Subtract 5 from both sides to get 3x = 15. Then divide both sides by 3!';
+    const device = replyModel(JSON.stringify({ kind: 'question', message: leak, sourceIndex: 1, confidence: 0.9 }), 'on_device');
+    const guard = neverModel();
+    const cloud = replyModel(RECALL, 'in_cloud');
+    const r = await askTutor(req(PREFER), runnerWith(device, guard, cloud));
+    expect(r.guardBlocked).toBe(true);
+    expect(r.reply.message).not.toContain('3x = 15');
+    expect(guard.calls).toHaveLength(0);
     expect(cloud.calls).toHaveLength(0);
   });
 
-  it('no deadline when the call is not expected to run on device (SDK already chose the cloud)', async () => {
-    const slowCloud = replyModel(RECALL, 'in_cloud', 30_000); // the "local" model is really the SDK's cloud fallback
-    const cloud = replyModel(RECALL, 'in_cloud');
-    const s = track(askTutor(req(PREFER), runnerWith({ tutor: slowCloud }, cloud, false)));
+  it('prefer, Gemini Nano not ready: straight to the cloud, no deadline, the device is never called', async () => {
+    const device = neverModel();
+    const slowCloud = replyModel(RECALL, 'in_cloud', 30_000);
+    const s = track(askTutor(req(PREFER), runnerWith(device, undefined, slowCloud), { local: false }));
     await vi.advanceTimersByTimeAsync(30_000);
     expect(s.value?.source).toBe('in_cloud');
     expect(s.value?.sourceReason).toBeUndefined();
+    expect(device.calls).toHaveLength(0);
+    expect(slowCloud.calls).toHaveLength(1);
+  });
+
+  it('on device: Nano gets the short prompt and the extract number becomes a pack id', async () => {
+    const device = replyModel(DEV_RECALL, 'on_device');
+    const cloud = replyModel(RECALL, 'in_cloud');
+    const r = await askTutor(req(PREFER), runnerWith(device, undefined, cloud));
+    expect(device.calls[0].prompt).toContain('[1] ');
+    expect(device.calls[0].prompt).not.toContain('MATERIAL');
+    expect(r.source).toBe('on_device');
+    expect(r.reply.kind).toBe('recall');
+    expect(r.reply.sources).toHaveLength(1);
+    expect(r.calls).toEqual([expect.objectContaining({ purpose: 'device', source: 'on_device', bytesSent: 0 })]);
     expect(cloud.calls).toHaveLength(0);
   });
 });

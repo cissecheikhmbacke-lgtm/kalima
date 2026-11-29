@@ -55,16 +55,32 @@ src/
 
 One student action (Ask, Check my work, Get a hint, Show me on paper) becomes one reply:
 
+0. **Placement, decided before the call.** On device when the teacher's rule is strict, or when Gemini Nano is
+   `available`; otherwise in the cloud. Each side then gets a prompt and a schema made for it. On device the
+   model is created with `ONLY_ON_DEVICE`, so the SDK never silently sends the short device prompt to the cloud.
 1. **Retrieval** (`domain/retrieval.ts`, no AI): a BM25 scorer over every pack item (notions, prerequisites,
-   false claims, misconceptions, *unlocked* hints of the current exercise). Up to 3 items come from the
-   student's own words, the rest from the exercise context; 4 items in total.
-2. **Prompt** (`ai/prompts/tutor.ts`): rules first (assignment: never a final answer), the teacher's voice
-   rules, the 4 items with their ids, the current exercise with its method step *names*, the last 3 exchanges
-   shortened, the numbered work box, then the task. Capped at 9,000 characters (about 2,500 tokens).
-3. **Generate** with the tutor model. Placement follows the teacher's policy. `inferenceSource` is recorded.
-4. **Parse**: zod (`TutorReplySchema`). If invalid and the reply came from the device, one "fix your JSON" call
-   (in the cloud the API already holds the model to the JSON Schema, so no retry). If still invalid: the safe fallback
-   (the next unlocked teacher hint, or "I'm not sure. Try rephrasing, or send this question to your teacher.").
+   false claims, misconceptions, *unlocked* hints of the current exercise). The student's own words come first,
+   then the exercise context. Device: 3 extracts. Cloud: 4 items.
+2. **Prompt.**
+   - *Device* (`ai/prompts/device.ts`, at most 4,400 characters, about 1,100 tokens): 6 rules, the extracts numbered
+     `[1] [2] [3]`, the exercise and its method step names, the last 2 exchanges, the numbered work, the task.
+     The rules include: "Never write the next equation the student must reach. Never state a value of x. Give at
+     most ONE small next move, as a question when possible."
+   - *Cloud* (`ai/prompts/tutor.ts`, up to 9,000 characters): the full rules, 4 items with their ids, 3 exchanges.
+3. **Schema.** Device: a small JSON Schema per action (`responseConstraint`). Ask and Get a hint:
+   `{kind, message, sourceIndex, confidence}`. Check my work: + `annotations`, `missingStepAfterLine`. Show me on
+   paper: + `sheet`. The kind enum is narrowed per action. Cloud: the full `TutorReply` schema.
+   *Why:* measured in Chrome, Nano answers in about 2 s without a schema and 8.4 s with the full one, while
+   "How do I start?" took 24 to 78 s with the long prompt and then failed on made-up source ids.
+4. **Generate and parse.** Device calls have a 20 s deadline. Nano never writes ids: `sourceIndex` is turned back
+   into the pack id by the app; a missing or invalid index uses the first extract (only the model's own
+   `out_of_scope` kind means out of scope). A cited known mistake also becomes `misconceptionId`.
+   **No JSON retry on device.** Timeout, unreadable JSON or a device error:
+   - *prefer on device*: ONE cloud call with the cloud prompt; the chip says why ("Device model too slow, used
+     the cloud", "Device reply unreadable, used the cloud");
+   - *strict on device*: the teacher's next hint, with a notice, nothing sent;
+   - *prefer, and the cloud retry fails too* (offline, busy): the teacher's next hint with a notice, not an error.
+   In the cloud: no retry; an unreadable reply gives the safe fallback.
 5. **Enforce** (`domain/policy.ts`, plain code, unit-tested):
    - sources must be real pack ids, otherwise `out_of_scope` (+ Send to teacher);
    - assignment mode: `explanation` → `recall` (first 2 sentences); sheets ≤ 4 lines and no line that looks like
@@ -73,14 +89,19 @@ One student action (Ask, Check my work, Get a hint, Show me on paper) becomes on
      allowed level is used instead;
    - assignment mode: counterexamples must come from the teacher's false claims;
    - confidence < 0.4 → "Not sure? Ask your teacher." + Send to teacher.
-6. **Leak guard** (`ai/prompts/guard.ts`): in assignment mode, for hints, reminders, counterexamples and step
-   feedback, a second tiny call asks "Does this message give the final answer or a complete solution to the
-   exercise below? `{"leak": true|false}`". It uses the same placement as the tutor, so in strict mode it never
-   touches the cloud. A `true` replaces the reply with the safe fallback and logs an anonymous `guard_blocked` event.
-   **The guard runs only when the tutor reply came from the device** (free, local). When the reply came from the
-   cloud it is skipped (`guard_skipped_cloud`), so **every student action costs exactly one cloud request**. The
-   hosted demo runs on the free Gemini tier, judges test it at the same time without Gemini Nano, and a second
-   request per action would double the chance of a 429. Step 5 (plain code) still checks every cloud reply.
+6. **Leak guard**, assignment mode, two layers:
+   - *Rules first* (`domain/leakRules.ts`, free, on device and in the cloud): a value of the unknown ("x = 5"),
+     an equation the student hasn't written yet ("3x = 15"; the student's own lines and the statement are
+     allowed), or "divide (both sides) by" a number → **leak**, the reply is replaced. No digits next to an
+     operation → **safe**. Otherwise (numbers next to an operation, numbers in words, a counterexample's example
+     equation) → **uncertain**.
+   - *The model guard* (`ai/prompts/guard.ts`, `ONLY_ON_DEVICE`, 8 s deadline) runs **only when the rules are
+     uncertain and the reply came from the device**. In the cloud it is skipped (`guard_skipped_cloud`), so
+     **every student action costs at most one cloud request**: the hosted demo runs on the free Gemini tier, and
+     judges test it at the same time without Gemini Nano.
+   A blocked reply is replaced by the safe fallback and logs an anonymous `guard_blocked` event.
+7. **Warm-up.** When a session opens and Nano is `available`, a tiny prompt loads the model in the background
+   (the first call after Chrome starts took over 30 s).
 
 ### When the cloud is busy
 A 429 becomes "The cloud is busy right now (many students are asking at once). Try again in a few seconds." with a
@@ -119,7 +140,7 @@ the animation off.
 ## Cloud models
 - Cloud tutoring (fallback when Gemini Nano isn't there) and red-team attacks: `VITE_CLOUD_MODEL_TUTOR`
   (default `gemini-3.5-flash-lite`, fast: about 1 s for a short reply).
-- Pack authoring and the Test my tutor judge: `VITE_CLOUD_MODEL_AUTHOR` (default `gemini-3.5-flash`, slower but
+- Pack authoring and the Test my tutor judge (the judge falls back to flash-lite when flash is over its quota): `VITE_CLOUD_MODEL_AUTHOR` (default `gemini-3.5-flash`, slower but
   more careful), with `thinkingLevel: LOW`. It is called directly, with no warm-up ping. In our tests a 3-exercise
   pack took about 75 s (over 150 s with default thinking), so if a pack request fails or takes more than 90 s it
   is retried once with the tutor model (about 5 s) (`ai/author.ts`).

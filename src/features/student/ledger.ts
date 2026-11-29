@@ -2,7 +2,7 @@
   ledger.ts: turns what a session sends into privacy-counter lines (spec 4.6). Pure
   functions, so the wording and the byte counts are unit-tested without IndexedDB.
 */
-import { DEVICE_TOO_SLOW } from '../../ai/call';
+import { deviceFailureReason } from '../../ai/call';
 import type { CallLog } from '../../ai/tutor';
 import { jsonBytes, type OutgoingItem } from '../../domain/privacy';
 
@@ -12,13 +12,12 @@ export function cloudCallItems(calls: CallLog[], deviceState: string, ts = Date.
   for (const c of calls) {
     if (c.source !== 'in_cloud' || !c.bytesSent) continue;
     const why =
-      c.fallbackReason === 'device_timeout'
-        ? DEVICE_TOO_SLOW
-        : deviceState === 'available'
+      deviceFailureReason(c.fallbackReason) ??
+      (deviceState === 'available'
           ? 'Cloud: the device model could not take this request'
-          : `Cloud fallback: device model ${deviceState === 'no-api' ? 'not in this browser' : deviceState === 'downloading' ? 'still downloading' : 'not available'}`;
+          : `Cloud fallback: device model ${deviceState === 'no-api' ? 'not in this browser' : deviceState === 'downloading' ? 'still downloading' : 'not available'}`);
     const what =
-      c.purpose === 'guard' ? 'answer guard' : c.purpose === 'fix' ? 'JSON repair' : c.purpose === 'recap' ? 'session recap' : 'tutor reply';
+      c.purpose === 'guard' ? 'answer guard' : c.purpose === 'recap' ? 'session recap' : 'tutor reply';
     items.push({ ts, type: 'ai_cloud', bytes: c.bytesSent, reason: `${why} (${what})` });
   }
   return items;

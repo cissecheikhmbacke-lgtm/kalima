@@ -19,7 +19,7 @@ export type CallResult = {
   /** UTF-8 bytes of the prompt that left the device (0 when it ran on device). */
   bytesSent: number;
   /** Set when the call was meant to run on device but was re-sent to the cloud. */
-  fallbackReason?: 'device_timeout';
+  fallbackReason?: DeviceFailure;
 };
 
 /**
@@ -28,8 +28,18 @@ export type CallResult = {
  */
 export const LOCAL_TIMEOUT_MS = { tutor: 20_000, guard: 8_000, recap: 15_000 } as const;
 
+/** Why an on-device tutor call was replaced. */
+export type DeviceFailure = 'device_timeout' | 'device_invalid' | 'device_error';
+
 /** Shown on the Cloud chip and in the privacy counter after a device timeout. */
 export const DEVICE_TOO_SLOW = 'Device model too slow, used the cloud';
+export const DEVICE_UNREADABLE = 'Device reply unreadable, used the cloud';
+export const DEVICE_FAILED = 'Device model failed, used the cloud';
+
+/** The chip / privacy-counter text for a cloud reply that replaced a device call. */
+export function deviceFailureReason(f?: DeviceFailure): string | undefined {
+  return f === 'device_timeout' ? DEVICE_TOO_SLOW : f === 'device_invalid' ? DEVICE_UNREADABLE : f === 'device_error' ? DEVICE_FAILED : undefined;
+}
 
 export class AiCallError extends Error {
   constructor(

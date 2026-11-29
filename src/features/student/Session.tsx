@@ -9,7 +9,7 @@
   The header always shows the mode (banner), the privacy counter, the hints left for the
   current exercise and where the last reply was computed (On-device / Cloud).
 */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -38,7 +38,7 @@ import { Conversation } from './Conversation';
 import { Quiz } from './Quiz';
 import { Recap } from './Recap';
 import { useDevice } from '../../ai/device';
-import { askTutor } from '../../ai/tutor';
+import { askTutor, warmUpDevice } from '../../ai/tutor';
 import type { TutorAction } from '../../ai/prompts/tutor';
 import { AiCallError } from '../../ai/call';
 import {
@@ -106,6 +106,11 @@ function SessionScreen({ classId, className, teacherName, pack, courses }: Props
   const isA = pack.kind === 'assignment';
   const mode = isA ? 'assignment' : 'revision';
   const device = useDevice();
+  // Load Gemini Nano in the background as soon as the session opens: the first call after
+  // Chrome starts was over 30 s, which the student would otherwise wait through.
+  useEffect(() => {
+    if (device.availability === 'available') warmUpDevice();
+  }, [device.availability]);
   const s = useSession(classId, pack.id);
   const rec = s.rec;
   const exercises = isA ? (pack as AssignmentPackDoc).content.exercises : [];

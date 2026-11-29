@@ -2,6 +2,32 @@
 Hosted URL: https://kalima-13fde.web.app
 Repo: https://github.com/cissecheikhmbacke-lgtm/kalima
 
+## Update 2026-11-29, evening: on-device path rework, deploy
+
+**Deployed** to https://kalima-13fde.web.app at 21:06 (hosting only). **But see the first open point: in my automated Chrome, the hosted cloud path is refused by App Check.**
+
+### Done
+- Safety commits pushed: `c7346a3` (one cloud request per action, Try again, 3.5-flash) and `30ebf6f` (on-device deadlines from the other session, saved as it was).
+- **On-device path** (for the measured problem: "How do I start?" took 24 to 78 s and ended on "Not in the course"):
+  - a. Nano no longer writes ids. 2-3 extracts numbered [1] [2] [3], Nano returns `sourceIndex`, the app turns it into the pack id. Missing/invalid index → the first extract; `out_of_scope` only if Nano chose that kind.
+  - b. One small schema per action on device: Ask / Get a hint `{kind, message, sourceIndex, confidence}`; Check my work + `annotations`, `missingStepAfterLine`; Show me on paper + `sheet`. Kind enum narrowed per action. The cloud keeps the full schema and prompt.
+  - c. Device prompt ≤ 4,400 characters (about 1,100 tokens): 6 rules max, 3 extracts, last 2 exchanges, plus "Never write the next equation the student must reach. Never state a value of x. Give at most ONE small next move, as a question when possible."
+  - d. No JSON retry on device: unreadable JSON → one cloud call in prefer (chip: "Device reply unreadable, used the cloud"), teacher's hint in strict.
+  - e. Leak guard = plain-code rules first (`src/domain/leakRules.ts`): "x = 5", a new equation like "3x = 15" (the student's own lines and the statement are allowed), "divide (both sides) by" + a number → blocked. The Nano guard runs only when the rules are unsure (numbers next to an operation, numbers in words, a counterexample's example). The real Nano answer "Subtract 5 from both sides to get 3x = 15. Then divide both sides by 3!" is blocked by the rules, without a model call.
+  - f. Warm-up: when a session opens and Nano is `available`, a tiny prompt loads it in the background (console: `[kalima] device model warmed up in N ms`).
+  - g. Prefer: device timeout AND the cloud retry fails (offline) → the teacher's hint with a notice, not an error.
+  - The device call uses `ONLY_ON_DEVICE` (the app decides placement before the call), so the SDK never sends the short device prompt to the cloud by itself.
+- Test my tutor judge: falls back to flash-lite when gemini-3.5-flash is over its quota (it returned 429 during the e2e run; the free per-minute quota of 3.5-flash is much smaller). The run then scored 10/10.
+- Tests: 96 unit tests (new: `prompts/device.test.ts`, `domain/leakRules.test.ts`, updated `timeout.test.ts`, `tutor.test.ts`). e2e one file at a time: session 3/3, teacher 2/2 (the "student joins a new class" failure did not come back: it happened during the low-memory episode), redteam 10/10, data, device 2/2, sheet-gap, tutor-cloud, dev-ai, photo, offline (production preview): all pass. The debug token is not in the bundle.
+- Docs: ARCHITECTURE.md pipeline rewritten (placement, device prompt/schemas, leak rules, warm-up); README diagram and limits.
+
+### Not measured
+- The goal "Ask < 8 s and Check my work < 12 s on device, Nano warm" can only be measured in Chrome with Nano (automated Chrome has none). To check: DevTools console shows `[kalima] device model warmed up in N ms` at session open; each reply shows its time.
+
+### Open points
+1. **Hosted cloud path refused by App Check (important).** On https://kalima-13fde.web.app, `exchangeRecaptchaEnterpriseToken` returns 403 "App attestation failed" in my automated Chrome, headless, headed, and without the automation flags. Then every cloud call is 401 and the student sees "The cloud refused this request (App Check)". The same test passed yesterday. The App Check code didn't change today. So the hosted test that counts one cloud request per action could not run. Please check right away in a normal browser (private window): DEMO42 → Linear equations → ask "how do I start?". If it fails there too: Firebase console > App Check > kalima-web > reCAPTCHA Enterprise (site key, minimum score), and Google Cloud > reCAPTCHA Enterprise > the key's domains (`kalima-13fde.web.app`, `kalima-13fde.firebaseapp.com`). Note: after a 403 the SDK stops trying for 24 h in that browser (clear site data to retry).
+2. **Sheet changes by the other session (firebase-63)**, made at the user's request: a paper picker (lined, 5 mm grid, plain) and a teacher writing pace (9 characters/s, Calm/Normal/Quick). firebase-63 says they are finished and tested (tsc, eslint, 96 unit tests, sheet-paper.spec 3/3 on dev and hosted) and that it deployed them itself at about 20:55; they are also in my 21:06 deploy. **Not committed**: the files are `src/ui/Sheet.tsx`, `sheet.css`, `app.css`, `tokens.css`, `src/features/Landing.tsx`, `src/ui/sheetPrefs.ts`, `sheetTiming.ts` (+ test), `tests/e2e/sheet-paper.spec.ts`, one line in `sheet-gap.spec.ts`, the Sheet paragraph of `docs/ARCHITECTURE.md`, and the sheet screenshots. Suggested commit message: "feat(sheet): paper format picker (lined, 5 mm grid, plain) and a teacher writing pace (9 cps ±20 %, pauses, speed setting, click to finish)".
+
 ## Update 2026-11-29 (models, one cloud request per action, busy retry)
 - **Debug token**: the new token is in `.env` and works (cloud calls OK on the dev server).
 - **Models, measured today through the real SDK + App Check:**

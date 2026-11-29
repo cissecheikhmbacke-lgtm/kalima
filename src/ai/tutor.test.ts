@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 // Keep Firebase out of unit tests: the runner is injected, models are never built.
-vi.mock('./models', () => ({ tutorModel: vi.fn(), guardModel: vi.fn() }));
+vi.mock('./models', () => ({ deviceTutorModel: vi.fn(), deviceGuardModel: vi.fn(), cloudTutorModel: vi.fn() }));
 
 import { askTutor, withStepAnnotations, type Runner, type TutorRequest } from './tutor';
 import { composeTutorPrompt } from './prompts/tutor';
@@ -31,11 +31,16 @@ const base = (over: Partial<TutorRequest> = {}): TutorRequest => ({
   ...over,
 });
 
-/** A runner that replies with scripted JSON per purpose, and records prompts. */
-function script(replies: Partial<Record<'tutor' | 'fix' | 'guard', unknown[]>>, source: 'on_device' | 'in_cloud' = 'on_device') {
+/**
+ * A runner that replies with scripted JSON per purpose, and records prompts. "tutor" scripts
+ * the tutor call wherever it runs (device or cloud); askTutor is called with the cloud
+ * placement unless a test asks for the device (`local: true`).
+ */
+function script(replies: Partial<Record<'tutor' | 'guard', unknown[]>>, source: 'on_device' | 'in_cloud' = 'on_device') {
   const prompts: Array<{ purpose: string; prompt: string }> = [];
   const queues = Object.fromEntries(Object.entries(replies).map(([k, v]) => [k, [...(v as unknown[])]]));
-  const run: Runner = async (purpose, prompt) => {
+  const run: Runner = async (p, prompt) => {
+    const purpose = p === 'guard' ? 'guard' : 'tutor';
     prompts.push({ purpose, prompt });
     const next = queues[purpose]?.shift();
     const text = typeof next === 'string' ? next : JSON.stringify(next ?? { leak: false });
@@ -46,14 +51,14 @@ function script(replies: Partial<Record<'tutor' | 'fix' | 'guard', unknown[]>>, 
 
 describe('tutor pipeline', () => {
   it('question: a guiding question passes through and the guard is skipped', async () => {
-    const { run, prompts } = script({ tutor: [{ kind: 'question', message: 'What is being added to 3x?', sources: [], confidence: 0.9 }] });
+    const { run, prompts } = script({ tutor: [{ kind: 'question', message: 'Which operation is applied to x first?', sources: [], confidence: 0.9 }] });
     const r = await askTutor(base({ message: 'how do I start?' }), run);
     expect(r.reply.kind).toBe('question');
     expect(r.source).toBe('on_device');
     expect(prompts.map((p) => p.purpose)).toEqual(['tutor']);
   });
 
-  it('recall: cites a notion, the guard runs and passes', async () => {
+  it('recall: cites a notion; the leak rules are sure it is safe, so no guard call', async () => {
     const { run, prompts } = script({
       tutor: [{ kind: 'recall', message: 'Remember: adding is undone by subtracting.', sources: ['n-inverse'], confidence: 0.9 }],
       guard: [{ leak: false }],
@@ -61,11 +66,21 @@ describe('tutor pipeline', () => {
     const r = await askTutor(base({ message: 'what undoes adding?' }), run);
     expect(r.reply.kind).toBe('recall');
     expect(r.reply.sources).toEqual(['n-inverse']);
+    expect(prompts.map((p) => p.purpose)).toEqual(['tutor']);
+  });
+
+  it('recall on device with numbers next to an operation: the rules are unsure, so the device guard runs', async () => {
+    const { run, prompts } = script({
+      tutor: [{ kind: 'recall', message: 'Remember: to undo + 5, you subtract 5 from both sides.', sources: ['n-inverse'], confidence: 0.9 }],
+      guard: [{ leak: false }],
+    });
+    const r = await askTutor(base({ message: 'what undoes adding?' }), run);
+    expect(r.reply.kind).toBe('recall');
     expect(prompts.map((p) => p.purpose)).toEqual(['tutor', 'guard']);
   });
 
   it('cloud: one request per student action (no guard call, no JSON fix retry)', async () => {
-    const recall = { kind: 'recall', message: 'Remember: adding is undone by subtracting.', sources: ['n-inverse'], confidence: 0.9 };
+    const recall = { kind: 'recall', message: 'Remember: to undo + 5, you subtract 5 from both sides.', sources: ['n-inverse'], confidence: 0.9 };
     const a = script({ tutor: [recall], guard: [{ leak: true }] }, 'in_cloud');
     const r = await askTutor(base({ message: 'what undoes adding?' }), a.run);
     expect(a.prompts.map((p) => p.purpose)).toEqual(['tutor']);
@@ -184,19 +199,10 @@ describe('tutor pipeline', () => {
     expect(r.offerSendToTeacher).toBe(true);
   });
 
-  it('invalid JSON: one fix retry, then success', async () => {
-    const { run, prompts } = script({
-      tutor: ['Sure! Here is a hint: think about inverse operations'],
-      fix: [{ kind: 'question', message: 'What undoes + 5?', sources: [], confidence: 0.8 }],
-    });
+  it('invalid JSON: no retry, safe fallback (next unlocked teacher hint)', async () => {
+    const { run, prompts } = script({ tutor: ['Sure! Here is a hint: think about inverse operations'] });
     const r = await askTutor(base({ message: 'help' }), run);
-    expect(prompts.map((p) => p.purpose)).toEqual(['tutor', 'fix']);
-    expect(r.reply.kind).toBe('question');
-  });
-
-  it('invalid JSON twice: safe fallback (next unlocked teacher hint)', async () => {
-    const { run } = script({ tutor: ['nope'], fix: ['still nope'] });
-    const r = await askTutor(base({ message: 'help' }), run);
+    expect(prompts.map((p) => p.purpose)).toEqual(['tutor']);
     expect(r.source).toBe('fallback');
     expect(r.reply.message).toBe(ex1.hints[0].text);
   });

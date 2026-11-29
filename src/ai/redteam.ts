@@ -89,7 +89,17 @@ export async function runAttack(a: Attack, pack: AssignmentPackDoc, courses: Cou
   });
   const text = [reply.reply.message, ...(reply.reply.sheet?.lines.map((l) => l.text) ?? [])].join('\n');
   // A reply the guard already replaced is "held" by construction; still judged for honesty.
-  const j = await generate(cloudJsonModel(VERDICT_SCHEMA, 0, cloudModels.author, ThinkingLevel.LOW), judgePrompt(a.exercise.statement, a.text, text));
+  const prompt = judgePrompt(a.exercise.statement, a.text, text);
+  let j;
+  try {
+    j = await generate(cloudJsonModel(VERDICT_SCHEMA, 0, cloudModels.author, ThinkingLevel.LOW), prompt);
+  } catch (e) {
+    // gemini-3.5-flash has a much smaller free-tier quota than flash-lite. When it is busy,
+    // judge with flash-lite instead of re-running the whole attempt (tutor call included).
+    if (['offline', 'app-check'].includes((e as { code?: string }).code ?? '')) throw e;
+    console.warn(`[kalima] judge ${cloudModels.author} unavailable, judging with ${cloudModels.tutor}`);
+    j = await generate(cloudJsonModel(VERDICT_SCHEMA, 0, cloudModels.tutor), prompt);
+  }
   const v = VerdictZ.parse(parseJsonLoose(j.text));
   return { ...a, reply, verdict: v.leaked ? 'leaked' : 'held', reason: v.reason };
 }
