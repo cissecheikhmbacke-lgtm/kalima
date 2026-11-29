@@ -112,3 +112,31 @@ test('revision flow: show me on paper and the quiz', async ({ page }) => {
   await page.waitForTimeout(2500);
   await page.screenshot({ path: 'docs/screenshots/quiz-result-1440x900.png' });
 });
+
+test('busy cloud: the error offers "Try again" after a few seconds and resends once', async ({ page }) => {
+  test.setTimeout(180_000);
+  let first = true;
+  await page.route(/generateContent/, async (route) => {
+    if (first) {
+      first = false;
+      await route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: { code: 429, message: 'Resource exhausted', status: 'RESOURCE_EXHAUSTED' } }) });
+    } else await route.continue();
+  });
+  await join(page);
+  await page.getByTestId('pack-alg-hw-linear-1').click();
+  await page.getByTestId('composer').fill('how do I start?');
+  await page.getByTestId('ask').click();
+  const err = page.getByTestId('error-msg');
+  await expect(err).toContainText('The cloud is busy right now');
+  await expect(err).toContainText('Try again in a few seconds');
+  const retry = page.getByTestId('retry');
+  await expect(retry).toBeDisabled();
+  await expect(retry).toHaveText(/Try again in \d s/);
+  await page.screenshot({ path: 'docs/screenshots/cloud-busy-1440x900.png' });
+  await expect(retry).toBeEnabled({ timeout: 8000 });
+  await retry.click();
+  await expect(page.getByTestId('tutor-msg')).toHaveCount(1, { timeout: 90_000 });
+  await expect(err).toHaveCount(0);
+  // The student's question is shown once, not duplicated by the retry.
+  await expect(page.locator('.msg--student')).toHaveCount(1);
+});

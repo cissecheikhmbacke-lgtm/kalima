@@ -42,7 +42,7 @@ export function humanizeAiError(e: unknown): AiCallError {
   if (typeof navigator !== 'undefined' && navigator.onLine === false)
     return new AiCallError("You're offline and this needs the cloud. Try again when you're back online.", 'offline', e);
   if (/quota|429|exhausted|rate.?limit/i.test(msg))
-    return new AiCallError('The cloud is busy right now. Wait a few seconds and try again.', 'quota', e);
+    return new AiCallError('The cloud is busy right now (many students are asking at once). Try again in a few seconds.', 'quota', e);
   if (/404|not found|is not supported/i.test(msg))
     return new AiCallError('The cloud model is not available right now.', 'model-not-found', e);
   if (/fetch|network/i.test(msg)) return new AiCallError('The connection to the cloud failed. Try again in a moment.', 'network', e);

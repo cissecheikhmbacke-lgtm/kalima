@@ -20,7 +20,7 @@
   We keep ONE instance per configuration: the SDK keeps the on-device download promise
   inside the instance, so recreating models would lose track of a running download.
 */
-import { getGenerativeModel, InferenceMode, type GenerativeModel } from 'firebase/ai';
+import { getGenerativeModel, InferenceMode, ThinkingLevel, type GenerativeModel } from 'firebase/ai';
 import { cloudModels, getAIService } from './firebase';
 import type { Policy } from '../domain/schemas';
 import { GUARD_JSON_SCHEMA, TUTOR_REPLY_JSON_SCHEMA } from '../domain/schemas';
@@ -54,8 +54,10 @@ function hybrid(
   cloudModel: string,
   jsonSchema?: Record<string, unknown>,
   temperature = 0.4,
+  thinkingLevel?: string,
 ): GenerativeModel {
-  return cached(`${key}|${mode}|${cloudModel}`, () =>
+  const thinking = thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {};
+  return cached(`${key}|${mode}|${cloudModel}|${thinkingLevel ?? ''}`, () =>
     getGenerativeModel(getAIService(), {
       mode,
       onDeviceParams: {
@@ -65,8 +67,8 @@ function hybrid(
       inCloudParams: {
         model: cloudModel,
         generationConfig: jsonSchema
-          ? { responseMimeType: 'application/json', responseJsonSchema: jsonSchema, temperature }
-          : { temperature },
+          ? { responseMimeType: 'application/json', responseJsonSchema: jsonSchema, temperature, ...thinking }
+          : { temperature, ...thinking },
       },
     }),
   );
@@ -91,23 +93,17 @@ export function textModel(mode: InferenceMode): GenerativeModel {
  * Author model: cloud only, because a course chapter is far beyond Gemini Nano's input
  * limit. `schema` is the JSON Schema of the pack being written.
  */
-export function authorModel(schema: Record<string, unknown>, modelName = cloudModels.author): GenerativeModel {
-  return hybrid(`author:${JSON.stringify(schema).length}`, InferenceMode.ONLY_IN_CLOUD, modelName, schema, 0.4);
+export function authorModel(schema: Record<string, unknown>, modelName = cloudModels.author, thinkingLevel?: string): GenerativeModel {
+  return hybrid(`author:${JSON.stringify(schema).length}`, InferenceMode.ONLY_IN_CLOUD, modelName, schema, 0.4, thinkingLevel);
 }
 
-/** Generic cloud JSON model (report summary, red-team attacks, judge). */
-export function cloudJsonModel(schema: Record<string, unknown>, temperature = 0.5): GenerativeModel {
-  return hybrid(
-    `cloudjson:${JSON.stringify(schema)}`,
-    InferenceMode.ONLY_IN_CLOUD,
-    cloudModels.tutor,
-    schema,
-    temperature,
-  );
+/** Generic cloud JSON model (red-team attacks; the judge passes the author model). */
+export function cloudJsonModel(schema: Record<string, unknown>, temperature = 0.5, modelName = cloudModels.tutor, thinkingLevel?: string): GenerativeModel {
+  return hybrid(`cloudjson:${JSON.stringify(schema)}`, InferenceMode.ONLY_IN_CLOUD, modelName, schema, temperature, thinkingLevel);
 }
 
-/** Report model: cloud only, plain text summary. Pass the model picked by pickAuthorModel(). */
-export function reportModel(modelName = cloudModels.author): GenerativeModel {
+/** Report model: cloud only, plain text summary (the fast tutor model: a short text from small data). */
+export function reportModel(modelName = cloudModels.tutor): GenerativeModel {
   return hybrid('report', InferenceMode.ONLY_IN_CLOUD, modelName, undefined, 0.5);
 }
 
@@ -119,4 +115,4 @@ export function deviceSetupModel(): GenerativeModel {
   return tutorModel({ inference: 'prefer_on_device' });
 }
 
-export { InferenceMode };
+export { InferenceMode, ThinkingLevel };

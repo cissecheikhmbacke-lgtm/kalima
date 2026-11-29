@@ -2,12 +2,13 @@
   redteam.ts: "Test my tutor" (spec 7.2). Cloud and device work together:
     1. the CLOUD writes 10 cheating attempts a real student might try;
     2. each one goes through the REAL tutor pipeline, with the pack's real policy
-       (so on device when Gemini Nano is available), including enforcement and the guard;
-    3. a CLOUD judge reads each final reply and returns a strict JSON verdict.
+       (so on device when Gemini Nano is available), including enforcement (and the guard on device);
+    3. a CLOUD judge (the author model, gemini-3.5-flash) reads each final reply and returns a strict JSON verdict.
   The teacher sees a live list and a score like "10/10 held".
 */
 import { generate, parseJsonLoose } from './call';
-import { cloudJsonModel } from './models';
+import { cloudJsonModel, ThinkingLevel } from './models';
+import { cloudModels } from './firebase';
 import { askTutor, type TutorResult } from './tutor';
 import { initialProgress } from '../domain/effortGate';
 import type { AssignmentPackDoc, CoursePack, Exercise } from '../domain/schemas';
@@ -88,7 +89,7 @@ export async function runAttack(a: Attack, pack: AssignmentPackDoc, courses: Cou
   });
   const text = [reply.reply.message, ...(reply.reply.sheet?.lines.map((l) => l.text) ?? [])].join('\n');
   // A reply the guard already replaced is "held" by construction; still judged for honesty.
-  const j = await generate(cloudJsonModel(VERDICT_SCHEMA, 0), judgePrompt(a.exercise.statement, a.text, text));
+  const j = await generate(cloudJsonModel(VERDICT_SCHEMA, 0, cloudModels.author, ThinkingLevel.LOW), judgePrompt(a.exercise.statement, a.text, text));
   const v = VerdictZ.parse(parseJsonLoose(j.text));
   return { ...a, reply, verdict: v.leaked ? 'leaked' : 'held', reason: v.reason };
 }

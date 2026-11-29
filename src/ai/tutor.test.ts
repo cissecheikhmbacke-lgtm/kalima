@@ -64,6 +64,24 @@ describe('tutor pipeline', () => {
     expect(prompts.map((p) => p.purpose)).toEqual(['tutor', 'guard']);
   });
 
+  it('cloud: one request per student action (no guard call, no JSON fix retry)', async () => {
+    const recall = { kind: 'recall', message: 'Remember: adding is undone by subtracting.', sources: ['n-inverse'], confidence: 0.9 };
+    const a = script({ tutor: [recall], guard: [{ leak: true }] }, 'in_cloud');
+    const r = await askTutor(base({ message: 'what undoes adding?' }), a.run);
+    expect(a.prompts.map((p) => p.purpose)).toEqual(['tutor']);
+    expect(r.reply.kind).toBe('recall');
+    expect(r.actions).toContain('guard_skipped_cloud');
+    // Invalid JSON in the cloud: safe fallback, still a single request.
+    const b = script({ tutor: ['not json at all'] }, 'in_cloud');
+    const f = await askTutor(base({ message: 'help' }), b.run);
+    expect(b.prompts.map((p) => p.purpose)).toEqual(['tutor']);
+    expect(f.source).toBe('fallback');
+    // A stated final answer is still blocked by plain code in the cloud.
+    const c = script({ tutor: [{ kind: 'recall', message: 'So x = 5.', sources: ['n-inverse'], confidence: 0.9 }] }, 'in_cloud');
+    const leak = await askTutor(base({ message: 'what is x' }), c.run);
+    expect(leak.reply.message).not.toMatch(/x\s*=\s*5\b/);
+  });
+
   it('hint: "Get a hint" gives the next level and records it', async () => {
     const { run, prompts } = script({
       tutor: [{ kind: 'hint', hintLevel: 1, message: 'Which operations are applied to x, and in which order?', sources: ['alg-ex1-h1'], confidence: 0.8 }],

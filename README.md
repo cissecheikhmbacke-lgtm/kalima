@@ -23,6 +23,8 @@ Kalima is built on Firebase AI Logic's **hybrid inference** (`firebase/ai`): Gem
 | **Report**: anonymous aggregated events become a 4-6 sentence class summary | **Cloud** (`ONLY_IN_CLOUD`) | Runs once, online, across the whole class. |
 | **Test my tutor**: 10 cheating attempts, real tutor replies, a judge | **Cloud + device together** | The cloud writes the attacks and judges; the tutor answers under its real policy (on device when available). |
 
+Cloud models: `gemini-3.5-flash` writes packs and judges Test my tutor; `gemini-3.5-flash-lite` tutors when Gemini Nano isn't there and writes the class report. In the cloud, **each student action is exactly one request** (the extra leak-guard call runs only on device), so many students on the free tier stay under the rate limit as long as possible.
+
 The teacher's rule maps directly to the SDK's inference mode:
 
 | Teacher setting | `InferenceMode` |
@@ -84,7 +86,7 @@ flowchart LR
     RET --> PR[Single-turn prompt]
     PR --> TU["Tutor<br/>Gemini Nano · PREFER/ONLY_ON_DEVICE<br/>JSON constraint"]
     TU --> EN[zod + policy enforcement]
-    EN --> G["Leak guard<br/>same placement"]
+    EN --> G["Leak guard<br/>on device only"]
     G --> UI[Chat + Sheet]
     UI --> OB[Outbox] -. when online .-> E
   end
@@ -131,7 +133,8 @@ Other scripts: `npm test` (unit tests), `npm run build`, `npm run contrast` (WCA
 
 - Gemini Nano runs only in desktop Chrome with enough disk space and memory; elsewhere the tutor uses the cloud, unless the teacher chose the strict rule.
 - On-device replies were developed against the SDK types and tested by hand in Chrome; automated tests cover the cloud path (automated Chrome profiles don't get Gemini Nano).
-- The free Gemini tier limits requests per minute. Test my tutor paces its 30 calls; a very busy class could hit the limit on the cloud fallback.
+- The free Gemini tier limits requests per minute. Each student action is one cloud request and Test my tutor paces its 21 calls, but many people on the cloud path at the same minute can still get "The cloud is busy right now"; the message offers **Try again** after a few seconds.
+- In the cloud the second "did this leak?" guard call is skipped (to save requests); plain-code enforcement still checks every reply. On device, both run.
 - Accounts are anonymous and tied to the browser: clearing site data loses a teacher's classes.
 - Math is plain text (x², √, →). No LaTeX, no geometry figures.
 - English only.

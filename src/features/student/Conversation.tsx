@@ -3,10 +3,11 @@
   the left with what kind of help it is, where it was computed (On-device / Cloud) and
   which pack items it used. Counterexamples are a highlighted line, not a sheet.
 */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookMarked,
+  RotateCw,
   Cloud,
   Cpu,
   FileText,
@@ -35,6 +36,7 @@ type Props = {
   courses: CoursePack[];
   onOpenSheet: (m: ChatMessage) => void;
   onSend: (m: ChatMessage) => void;
+  onRetry: (m: ChatMessage) => void;
   openSheetId: string | null;
 };
 
@@ -117,7 +119,11 @@ export function Conversation(p: Props) {
             </div>
           </div>
         ) : (
-          <TutorMessage key={m.id} m={m} titles={titles} maxHints={p.maxHints} onOpenSheet={p.onOpenSheet} onSend={p.onSend} sheetOpen={p.openSheetId === m.id} online={device.online} />
+          m.reply ? (
+            <TutorMessage key={m.id} m={m} titles={titles} maxHints={p.maxHints} onOpenSheet={p.onOpenSheet} onSend={p.onSend} sheetOpen={p.openSheetId === m.id} online={device.online} />
+          ) : (
+            <ErrorMessage key={m.id} m={m} onRetry={p.onRetry} disabled={!!p.busy} isLast={m.id === p.messages[p.messages.length - 1]?.id} />
+          )
         ),
       )}
 
@@ -131,6 +137,35 @@ export function Conversation(p: Props) {
         </div>
       )}
       <div ref={end} />
+    </div>
+  );
+}
+
+/** An error reply. When the request can be sent again, a "Try again" button unlocks after a short wait. */
+function ErrorMessage({ m, onRetry, disabled, isLast }: { m: ChatMessage; onRetry: (m: ChatMessage) => void; disabled: boolean; isLast: boolean }) {
+  const wait = m.retry ? Math.max(0, Math.ceil((m.ts + m.retry.waitMs - Date.now()) / 1000)) : 0;
+  const [left, setLeft] = useState(wait);
+  useEffect(() => {
+    if (left <= 0) return;
+    const t = setTimeout(() => setLeft((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [left]);
+  return (
+    <div className="msg msg--tutor msg--error" role="alert" data-testid="error-msg">
+      <div className="msg__meta">
+        <span className="msg__who">Kalima</span>
+      </div>
+      <div className="msg__body">
+        <AlertTriangle size={16} aria-hidden style={{ verticalAlign: -3, marginRight: 6 }} />
+        {m.text}
+      </div>
+      {m.retry && isLast && (
+        <div className="msg__foot">
+          <Button size="sm" variant="secondary" icon={RotateCw} disabled={disabled || left > 0} onClick={() => onRetry(m)} data-testid="retry">
+            {left > 0 ? `Try again in ${left} s` : 'Try again'}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -152,19 +187,7 @@ function TutorMessage({
   sheetOpen: boolean;
   online: boolean;
 }) {
-  const r = m.reply;
-  if (!r)
-    return (
-      <div className="msg msg--tutor msg--error" role="alert">
-        <div className="msg__meta">
-          <span className="msg__who">Kalima</span>
-        </div>
-        <div className="msg__body">
-          <AlertTriangle size={16} aria-hidden style={{ verticalAlign: -3, marginRight: 6 }} />
-          {m.text}
-        </div>
-      </div>
-    );
+  const r = m.reply!;
   const k = KIND[r.kind];
   const hasSheet = Boolean(r.sheet && (r.sheet.lines.length || r.sheet.annotations?.length));
   const isCounter = r.kind === 'counterexample';

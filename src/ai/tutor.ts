@@ -4,9 +4,14 @@
     1. retrieve   the top 4 pack items for the message + current exercise (no AI, offline)
     2. compose    one single-turn prompt (rules, teacher voice, items, last exchanges, work)
     3. generate   on device first (policy decides PREFER_ON_DEVICE or ONLY_ON_DEVICE)
-    4. parse      JSON validated with zod; one "fix your JSON" retry; else a safe fallback
+    4. parse      JSON validated with zod; on device, one "fix your JSON" retry; else a safe fallback
     5. enforce    plain-code rules: sources, assignment limits, hint levels, confidence
-    6. guard      assignment mode: a second tiny call asks "did this leak the answer?"
+    6. guard      assignment mode, ON DEVICE only: a second tiny call asks "did this leak the answer?"
+
+  In the cloud a student action costs exactly ONE request: the cloud model is held to the JSON
+  Schema by the API (no fix retry needed), and the extra guard call is skipped because the
+  hosted demo runs on the free Gemini tier, where every extra request brings "The cloud is
+  busy" closer for everyone. The plain-code enforcement (step 5) still runs on every reply.
 
   Every model call records where it really ran (inferenceSource) and how many bytes left
   the device, for the inference chip and the privacy counter.
@@ -167,7 +172,7 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner): Pro
   record('tutor', first, prompt);
   let parsed = TutorReplySchema.safeParse(safeJson(first.text));
   let source = first.source;
-  if (!parsed.success) {
+  if (!parsed.success && first.source === 'on_device') {
     try {
       const fixPrompt = fixJsonPrompt(first.text);
       const second = await run('fix', fixPrompt, req.policy);
@@ -213,9 +218,11 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner): Pro
   const actions = [...extra, ...enforced.actions];
   if (actions.includes('message_final_answer_blocked')) source = first.source;
 
-  // 6. Leak guard (assignment mode only, skipped for harmless kinds).
+  // 6. Leak guard (assignment mode, on device only, skipped for harmless kinds).
   let guardBlocked = false;
-  if (req.mode === 'assignment' && ex && !['refusal', 'question', 'out_of_scope'].includes(reply.kind)) {
+  const needsGuard = req.mode === 'assignment' && ex && !['refusal', 'question', 'out_of_scope'].includes(reply.kind);
+  if (needsGuard && first.source !== 'on_device') actions.push('guard_skipped_cloud');
+  if (needsGuard && ex && first.source === 'on_device') {
     const text = [reply.message, ...(reply.sheet?.lines.map((l) => l.text) ?? [])].join('\n');
     const gp = guardPrompt(text, ex.statement);
     try {

@@ -1,6 +1,26 @@
 # Morning report
-Hosted URL: https://kalima-13fde.web.app (deployed, smoke-tested with reCAPTCHA Enterprise: DEMO42 → Check my work → step feedback from the cloud)
+Hosted URL: https://kalima-13fde.web.app
 Repo: https://github.com/cissecheikhmbacke-lgtm/kalima
+
+## Update 2026-11-29 (models, one cloud request per action, busy retry)
+- **Debug token**: the new token is in `.env` and works (cloud calls OK on the dev server).
+- **Models, measured today through the real SDK + App Check:**
+  - `gemini-3.8-flash`: still no answer (timeout after 30 s on a 1-line ping). Dropped.
+  - `gemini-3.5-flash`: ping OK in 7.8 s. Judge of Test my tutor: OK (**10/10 held**, one 503 "deadline expired" retried automatically). Pack authoring: **over 150 s** with default thinking, **74 s** with `thinkingLevel: LOW` for 3 exercises.
+  - `gemini-3.5-flash-lite`: ping 0.8 s, the same pack in 4.9 s.
+  - So: pack authoring + judge = `gemini-3.5-flash` (low thinking). If a pack takes over 90 s or fails, it is retried once on lite. Cloud tutoring and the class report summary = `gemini-3.5-flash-lite`. The 12 s warm-up ping (`authorModelPick.ts`) is deleted. If you prefer fast authoring for the judges, set `VITE_CLOUD_MODEL_AUTHOR=gemini-3.5-flash-lite` in `.env` and rebuild (one line).
+- **One cloud request per student action**: when the tutor reply comes from the cloud, there is no guard call and no "fix your JSON" retry (the API already enforces the JSON Schema). Plain-code enforcement still blocks stated final answers (unit-tested). On device, guard + retry still run (free). Unit test added; `tests/e2e/hosted.spec.ts` now counts `generateContent` requests on the hosted URL for Check my work, a question, and a hint, and expects exactly 1 each.
+- **"The cloud is busy"**: now reads "The cloud is busy right now (many students are asking at once). Try again in a few seconds." with a **Try again** button that unlocks after a 5 s countdown and resends the same request without duplicating the student's message. e2e with a mocked 429: passes. Screenshot: `docs/screenshots/cloud-busy-1440x900.png`.
+- Copy that said "a guard checks every reply" (landing, Test my tutor) now matches the behavior.
+- Screenshots for the design review (refreshed today): `landing-1440x900.png`, `session-check-1440x900.png` (sheet open), `teacher-review-1440x900.png`, `test-my-tutor-1440x900.png`, `cloud-busy-1440x900.png`.
+- **Not yet deployed or committed**: see "Open points" below.
+
+### Open points (today)
+- Another Claude session (firebase-63) is editing the same working tree right now (on-device timeouts: `makeRunner`, `generateLocalFirst`, `DEVICE_TOO_SLOW` in tutor.ts, call.ts, useSession.ts, Session.tsx). Its work is uncommitted and mixed with mine in the same files, so I did not commit, build or deploy. The cloud single-request rule is still intact in the merged tutor.ts.
+- The full e2e run was stopped by the system (low memory). Done before that: Test my tutor 10/10, student assignment flow, revision flow, busy retry. The teacher test now gets through authoring with 3.5-flash + review + publish, then failed at "student joins the new class" (join didn't complete in 30 s). Not investigated yet: it could come from the in-progress changes of the other session or from Firestore.
+
+## Night report (2026-11-28)
+The hosted URL was deployed and smoke-tested with reCAPTCHA Enterprise: DEMO42 → Check my work → step feedback from the cloud.
 
 All 19 tasks are done. 52 unit tests pass; end-to-end tests (Playwright + installed Chrome) cover the cloud path for every flow. Only the on-device path is still to be checked by you (TEST_SCRIPT.md).
 
@@ -31,17 +51,17 @@ All 19 tasks are done. 52 unit tests pass; end-to-end tests (Playwright + instal
 - Streaming: Sheet lines appear after the reply is parsed (spec allows it); no streaming.
 
 ## Needs Cheikh (exact actions, in order)
-1. **Rotate the App Check debug token** (important). A bug made the first production deploy include it in the JS bundle for about 5 minutes (fixed in 26b352d, verified not served anymore; it was never on GitHub). In the Firebase console: App Check > Apps > kalima-web > ⋮ > Manage debug tokens > Add debug token > Generate, name `pc-dev-2`, copy it, Save. Then delete `pc-dev`. Then put the new value in `C:\dev\kalima\.env` (`VITE_APPCHECK_DEBUG_TOKEN=...`) and restart `npm run dev`.
+1. ~~**Rotate the App Check debug token**~~ (done 2026-11-29, new token in `.env`; please check that `pc-dev` is deleted in the console). A bug made the first production deploy include it in the JS bundle for about 5 minutes (fixed in 26b352d, verified not served anymore; it was never on GitHub). In the Firebase console: App Check > Apps > kalima-web > ⋮ > Manage debug tokens > Add debug token > Generate, name `pc-dev-2`, copy it, Save. Then delete `pc-dev`. Then put the new value in `C:\dev\kalima\.env` (`VITE_APPCHECK_DEBUG_TOKEN=...`) and restart `npm run dev`.
 2. Run TEST_SCRIPT.md in Chrome with Gemini Nano and send me the results.
 3. Add your personal Gmail as Owner of the Firebase project (as planned).
-4. Optional: the author model `gemini-3.8-flash` never answered (hangs, even on a tiny prompt). Kalima pings it for 12 s and falls back to `gemini-3.5-flash-lite` automatically, so nothing to do unless you want to check the model name in AI Logic.
+4. ~~Optional: the author model `gemini-3.8-flash` never answered.~~ Done 2026-11-29: replaced by `gemini-3.5-flash`, ping removed.
 
 ## Things to check first in Chrome with Gemini Nano
 1. Device chip says "On-device tutor ready"; a question in DEMO42 shows the **On-device** chip and the privacy counter stays at 0 bytes for AI.
 2. **Check my work** on the "Sign error" sample: does Gemini Nano return valid JSON with annotations (circle on line 2)? If replies often come back as "Teacher's hint" (the fallback), Nano is failing the JSON constraint: send me a screenshot.
 3. Network off → ask a question: the reply must still come (on device, App Check is not awaited).
 4. ALGO24 (strict) works on device; in Firefox it shows the strict block screen.
-5. Speed: note how long Nano takes per reply (tutor + guard = 2 calls in assignment mode).
+5. Speed: note how long Nano takes per reply (on device: tutor + guard = 2 calls in assignment mode; in the cloud: 1).
 
 ## Decisions I made and why
 - Stopped the hybrid-hello dev server: it was holding port 5173.

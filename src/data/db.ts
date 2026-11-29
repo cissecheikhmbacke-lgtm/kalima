@@ -36,6 +36,8 @@ export type ChatMessage = {
   /** Student lines the reply refers to (for step feedback on the sheet). */
   workSnapshot?: string;
   guardBlocked?: boolean;
+  /** On an error reply: the request to send again from the "Try again" button. */
+  retry?: { action: 'ask' | 'hint' | 'check' | 'paper'; text: string; waitMs: number };
 };
 
 export type SessionRecord = {

@@ -63,7 +63,7 @@ export function Landing() {
           n="3"
           icon={KeyRound}
           title="The answer key never leaves the teacher"
-          text="Packs contain hints and method steps, never results. A guard checks every reply, and teachers can attack their own tutor before class to see it hold."
+          text="Packs contain hints and method steps, never results. Every reply is checked for final answers, and teachers can attack their own tutor before class to see it hold."
         />
       </section>
 

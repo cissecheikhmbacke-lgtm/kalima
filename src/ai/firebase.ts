@@ -33,7 +33,7 @@ import {
 } from 'firebase/firestore';
 import { getAI, GoogleAIBackend, type AI } from 'firebase/ai';
 
-// Each variable is read as `import.meta.import.meta.env.VITE_X` on purpose: Vite replaces these exact
+// Each variable is read as `import.meta.env.VITE_X` on purpose: Vite replaces these exact
 // expressions at build time. Aliasing `import.meta.env` to a variable would inline EVERY
 // VITE_ variable into the bundle, including the development-only App Check debug token.
 
@@ -48,7 +48,7 @@ const config = {
 
 export const cloudModels = {
   tutor: (import.meta.env.VITE_CLOUD_MODEL_TUTOR as string) || 'gemini-3.5-flash-lite',
-  author: (import.meta.env.VITE_CLOUD_MODEL_AUTHOR as string) || 'gemini-3.8-flash',
+  author: (import.meta.env.VITE_CLOUD_MODEL_AUTHOR as string) || 'gemini-3.5-flash',
   fallback: 'gemini-3.5-flash-lite',
 };
 

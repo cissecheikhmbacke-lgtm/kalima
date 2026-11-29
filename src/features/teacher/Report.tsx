@@ -12,7 +12,6 @@ import { buildReport, summaryPrompt } from '../../domain/report';
 import type { ClassDoc, PackDoc } from '../../domain/schemas';
 import { generate } from '../../ai/call';
 import { reportModel } from '../../ai/models';
-import { pickAuthorModel } from '../../ai/authorModelPick';
 import { sampleClassData } from '../../demo/sampleEvents';
 import { Questions } from './Questions';
 
@@ -48,7 +47,7 @@ export function Report({ cls, packs }: { cls: ClassDoc; packs: PackDoc[] }) {
     setBusy(true);
     setError(null);
     try {
-      const r = await generate(reportModel(await pickAuthorModel()), summaryPrompt(report, cls.name, cls.teacherName));
+      const r = await generate(reportModel(), summaryPrompt(report, cls.name, cls.teacherName));
       setSummary(r.text.trim());
     } catch (e) {
       setError((e as Error).message);

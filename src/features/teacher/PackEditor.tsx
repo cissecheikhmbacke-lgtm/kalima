@@ -197,7 +197,7 @@ function Create({ teacherName, onDone }: { teacherName: string; onDone: (p: Pack
         </div>
         {error && <div style={{ marginTop: 14 }}><Banner kind="warn">{error}</Banner></div>}
         <div className="row" style={{ marginTop: 18, justifyContent: 'space-between' }}>
-          {busy ? <Steps current={step!} /> : <span className="tiny muted">Runs in the cloud (Gemini). Takes about 10 to 40 seconds.</span>}
+          {busy ? <Steps current={step!} /> : <span className="tiny muted">Runs in the cloud (Gemini). Takes about a minute.</span>}
           <Button icon={Wand2} disabled={busy || text.trim().length < 40 || tooLong} onClick={() => void generate()} data-testid="generate">
             Generate the tutor pack
           </Button>

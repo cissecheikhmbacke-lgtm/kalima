@@ -11,9 +11,12 @@
   screen is the final gate.
 */
 import { generate, parseJsonLoose } from './call';
-import { authorModel } from './models';
+import { authorModel, ThinkingLevel } from './models';
 import { cloudModels } from './firebase';
-import { pickAuthorModel, withTimeout } from './authorModelPick';
+
+export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+}
 import { AssignmentPackSchema, CoursePackSchema, type AssignmentPack, type CoursePack } from '../domain/schemas';
 
 export const MAX_SOURCE_CHARS = 60_000;
@@ -144,13 +147,15 @@ export async function authorPack(
   const schema = kind === 'course' ? COURSE_JSON_SCHEMA : ASSIGNMENT_JSON_SCHEMA;
   const prompt = authorPrompt(kind, source, teacherName);
   const t0 = performance.now();
-  let model = await pickAuthorModel();
+  // No warm-up ping: the author model (gemini-3.5-flash, low thinking: about 75 s for three
+  // exercises in our tests; with default thinking it took over 150 s) is called directly.
+  // If it fails or takes longer than 90 s we retry once with the tutor model (about 5 s).
+  let model = cloudModels.author;
   let result;
   try {
-    result = await withTimeout(generate(authorModel(schema, model), prompt), 120_000);
+    result = await withTimeout(generate(authorModel(schema, model, ThinkingLevel.LOW), prompt), 90_000);
   } catch (e) {
     if (model === cloudModels.fallback) throw e;
-    // The preferred author model answered the ping but failed on the real work: fall back once.
     console.warn(`[kalima] author model ${model} failed, falling back to ${cloudModels.fallback}`, e);
     model = cloudModels.fallback;
     result = await generate(authorModel(schema, model), prompt);

@@ -62,7 +62,8 @@ One student action (Ask, Check my work, Get a hint, Show me on paper) becomes on
    rules, the 4 items with their ids, the current exercise with its method step *names*, the last 3 exchanges
    shortened, the numbered work box, then the task. Capped at 9,000 characters (about 2,500 tokens).
 3. **Generate** with the tutor model. Placement follows the teacher's policy. `inferenceSource` is recorded.
-4. **Parse**: zod (`TutorReplySchema`). If invalid, one "fix your JSON" call. If still invalid: the safe fallback
+4. **Parse**: zod (`TutorReplySchema`). If invalid and the reply came from the device, one "fix your JSON" call
+   (in the cloud the API already holds the model to the JSON Schema, so no retry). If still invalid: the safe fallback
    (the next unlocked teacher hint, or "I'm not sure. Try rephrasing, or send this question to your teacher.").
 5. **Enforce** (`domain/policy.ts`, plain code, unit-tested):
    - sources must be real pack ids, otherwise `out_of_scope` (+ Send to teacher);
@@ -76,6 +77,16 @@ One student action (Ask, Check my work, Get a hint, Show me on paper) becomes on
    feedback, a second tiny call asks "Does this message give the final answer or a complete solution to the
    exercise below? `{"leak": true|false}`". It uses the same placement as the tutor, so in strict mode it never
    touches the cloud. A `true` replaces the reply with the safe fallback and logs an anonymous `guard_blocked` event.
+   **The guard runs only when the tutor reply came from the device** (free, local). When the reply came from the
+   cloud it is skipped (`guard_skipped_cloud`), so **every student action costs exactly one cloud request**. The
+   hosted demo runs on the free Gemini tier, judges test it at the same time without Gemini Nano, and a second
+   request per action would double the chance of a 429. Step 5 (plain code) still checks every cloud reply.
+
+### When the cloud is busy
+A 429 becomes "The cloud is busy right now (many students are asking at once). Try again in a few seconds." with a
+**Try again** button that unlocks after 5 seconds and resends the same request (the student's message is not
+duplicated). Covered by `tests/e2e/session.spec.ts` (mocked 429) and `tests/e2e/hosted.spec.ts` (counts the
+`generateContent` requests per action on the hosted URL: exactly 1 for Check my work, a question, a hint).
 
 ### The effort gate (`domain/effortGate.ts`)
 Level 1 unlocks after 12+ non-space characters in the work box or a "Check my work". Each next level needs a new
@@ -106,10 +117,13 @@ the animation off.
 - Firestore uses a persistent local cache.
 
 ## Cloud models
-- Tutor fallback, guard fallback, red-team attacks and judge: `VITE_CLOUD_MODEL_TUTOR` (default `gemini-3.5-flash-lite`).
-- Author and report: `VITE_CLOUD_MODEL_AUTHOR` (default `gemini-3.8-flash`). Before the first author call, a
-  12-second ping checks that it answers; otherwise `gemini-3.5-flash-lite` is used for the session
-  (`ai/authorModelPick.ts`). In our project the preferred model never answered, so the fallback is what runs.
+- Cloud tutoring (fallback when Gemini Nano isn't there) and red-team attacks: `VITE_CLOUD_MODEL_TUTOR`
+  (default `gemini-3.5-flash-lite`, fast: about 1 s for a short reply).
+- Pack authoring and the Test my tutor judge: `VITE_CLOUD_MODEL_AUTHOR` (default `gemini-3.5-flash`, slower but
+  more careful), with `thinkingLevel: LOW`. It is called directly, with no warm-up ping. In our tests a 3-exercise
+  pack took about 75 s (over 150 s with default thinking), so if a pack request fails or takes more than 90 s it
+  is retried once with the tutor model (about 5 s) (`ai/author.ts`).
+- Class report summary: the tutor model (a short text from small aggregated data).
 
 ## Security notes
 - App Check is initialized before `getAI`. The debug token is only set when `import.meta.env.DEV` is true.

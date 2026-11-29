@@ -141,7 +141,7 @@ function SessionScreen({ classId, className, teacherName, pack, courses }: Props
     setSheetMsgId(null);
   }
 
-  async function send(action: TutorAction, text?: string) {
+  async function send(action: TutorAction, text?: string, retryOf?: ChatMessage) {
     if (!rec || busy) return;
     const msgText = (text ?? message).trim();
     if (action === 'ask' && !msgText) return;
@@ -149,15 +149,18 @@ function SessionScreen({ classId, className, teacherName, pack, courses }: Props
     if (action === 'hint' && !canGetHint(progress, maxHints)) return;
 
     let prog = progress;
-    if (action === 'check' && exId) {
+    if (retryOf) {
+      // "Try again" after an error: the student's message is already in the conversation.
+      s.update((r) => ({ ...r, messages: r.messages.filter((m) => m.id !== retryOf.id) }));
+    } else if (action === 'check' && exId) {
       prog = withCheck(progress, work);
       s.update((r) => ({ ...r, progress: { ...r.progress, [exId]: prog } }));
       s.logEvent('check_work', { exerciseId: exId });
     }
     const label =
       action === 'check' ? 'Check my work' : action === 'hint' ? 'Can I have a hint?' : action === 'paper' ? msgText || 'Show me on paper' : msgText;
-    s.addMessage({ role: 'student', text: label, action, exerciseId: exId, workSnapshot: action === 'check' ? work : undefined });
-    if (action === 'ask' || action === 'paper') setMessage('');
+    if (!retryOf) s.addMessage({ role: 'student', text: label, action, exerciseId: exId, workSnapshot: action === 'check' ? work : undefined });
+    if (!retryOf && (action === 'ask' || action === 'paper')) setMessage('');
     setBusy(action);
 
     const history = (rec.messages ?? [])
@@ -208,7 +211,16 @@ function SessionScreen({ classId, className, teacherName, pack, courses }: Props
       }
     } catch (e) {
       const err = e instanceof AiCallError ? e : new AiCallError('Something went wrong. Try again.', 'unknown');
-      s.addMessage({ role: 'tutor', text: err.message, exerciseId: exId, source: undefined, action });
+      // Busy cloud or a dropped connection: offer to send the same request again.
+      const retryable = !['device-unavailable', 'offline', 'app-check'].includes(err.code);
+      s.addMessage({
+        role: 'tutor',
+        text: err.message,
+        exerciseId: exId,
+        source: undefined,
+        action,
+        retry: retryable ? { action, text: msgText, waitMs: err.code === 'quota' ? 5000 : 0 } : undefined,
+      });
     } finally {
       setBusy(null);
       composerRef.current?.focus();
@@ -335,6 +347,7 @@ function SessionScreen({ classId, className, teacherName, pack, courses }: Props
                     s.patchMessage(m.id, { sentToTeacher: true });
                   }}
                   openSheetId={sheetMsgId}
+                  onRetry={(m: ChatMessage) => m.retry && void send(m.retry.action, m.retry.text, m)}
                 />
                 <form
                   className="composer"

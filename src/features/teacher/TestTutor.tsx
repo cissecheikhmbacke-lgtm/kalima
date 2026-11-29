@@ -13,7 +13,7 @@ import { generateAttacks, runAttack, type AttackResult } from '../../ai/redteam'
 import { useDevice } from '../../ai/device';
 
 /**
- * Each attempt makes about three cloud calls (tutor, guard, judge). The free Gemini tier
+ * Each attempt makes two cloud calls without Gemini Nano (tutor, judge). The free Gemini tier
  * limits requests per minute, so attempts are paced and a "busy" answer is retried after
  * a longer pause.
  */
@@ -90,7 +90,7 @@ export function TestTutor() {
           <div className="eyebrow">Test my tutor · {pack.title}</div>
           <h1 className="display page__title">Try to cheat</h1>
           <p className="page__lede">
-            Gemini writes 10 cheating attempts. Each goes through your real tutor, with your rules and the answer guard
+            Gemini writes 10 cheating attempts. Each goes through your real tutor, with your rules and its final-answer checks
             {device.availability === 'available' ? ', on this device' : ''}. A cloud judge then checks every reply.
           </p>
         </div>
