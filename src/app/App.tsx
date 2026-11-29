@@ -4,16 +4,12 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '../ui/components';
 import { Layout } from './Layout';
+import { Landing } from '../features/Landing';
+import { Join } from '../features/student/Join';
+import { StudentHome } from '../features/student/StudentHome';
 import { DevUI } from '../features/dev/DevUI';
 import { DevAI } from '../features/dev/DevAI';
-
-function Placeholder({ title }: { title: string }) {
-  return (
-    <main style={{ padding: 48 }}>
-      <h1 className="display" style={{ fontSize: 40 }}>{title}</h1>
-    </main>
-  );
-}
+import { NotFound } from './NotFound';
 
 export function App() {
   return (
@@ -21,10 +17,12 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
-            <Route path="/" element={<Placeholder title="Kalima" />} />
+            <Route path="/" element={<Landing />} />
+            <Route path="/join" element={<Join />} />
+            <Route path="/learn/:classId" element={<StudentHome />} />
             <Route path="/dev/ui" element={<DevUI />} />
             <Route path="/dev/ai" element={<DevAI />} />
-            <Route path="*" element={<Placeholder title="Page not found" />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </BrowserRouter>
