@@ -84,7 +84,7 @@ function actionInstruction(i: TutorPromptInput): string {
       return (
         'The student asked you to check their work (numbered lines above). Reply with kind "step_feedback". ' +
         'Compare each line with the previous one and with the METHOD STEPS. If a line contains a mistake, say which line and why in a question form, set "misconceptionId" if it matches a known mistake, and add a "sheet" with "annotations" ({"studentLine": n, "mark": "circle", "note": "3 to 6 words"}). Annotate only lines that matter. ' +
-        'If a step of the method is skipped between two lines, set "missingStepAfterLine" and add an annotation {"studentLine": n, "mark": "gap", "note": "a step is missing here"}. ' +
+        'MISSING STEP: if going from line n to line n+1 does two or more METHOD STEPS at once (for example the brackets disappear AND terms move to the other side in the same line), a step is missing even if the line is correct. Then set "missingStepAfterLine": n, add the annotation {"studentLine": n, "mark": "gap", "note": "a step is missing here"}, and ask the student to write the skipped step. Use "gap" (not "circle") for a correct line reached by skipping a step. ' +
         'Mark correct lines with "check". Never write the corrected line or the result yourself. The sheet "lines" stay empty.'
       );
     case 'paper':

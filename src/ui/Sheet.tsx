@@ -151,6 +151,7 @@ export function Sheet({ sheet, studentWork, onClose, replayKey, accent = 'revisi
                       <span
                         key={j}
                         className={`sheet__note sheet__note--${a.mark}`}
+                      title={a.note}
                         style={{ '--delay': `${marksStart + 0.4 + i * 0.15}s` } as CSSProperties}
                       >
                         {a.note}

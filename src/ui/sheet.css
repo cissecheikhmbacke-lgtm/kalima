@@ -119,6 +119,7 @@
 .sheet__ink {
   position: relative;
   display: inline-block;
+  flex: none;
 }
 
 /* The writing reveal: a clip from the left edge, then the pen rides the edge. */
@@ -213,6 +214,10 @@
   animation: sheet-fade 300ms ease-out var(--delay) forwards;
   margin-left: 18px;
   white-space: nowrap;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .sheet__note--check {
   color: var(--ok);
