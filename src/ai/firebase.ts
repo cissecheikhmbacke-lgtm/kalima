@@ -33,20 +33,22 @@ import {
 } from 'firebase/firestore';
 import { getAI, GoogleAIBackend, type AI } from 'firebase/ai';
 
-const env = import.meta.env;
+// Each variable is read as `import.meta.import.meta.env.VITE_X` on purpose: Vite replaces these exact
+// expressions at build time. Aliasing `import.meta.env` to a variable would inline EVERY
+// VITE_ variable into the bundle, including the development-only App Check debug token.
 
 const config = {
-  apiKey: env.VITE_FIREBASE_API_KEY,
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: env.VITE_FIREBASE_APP_ID,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
 export const cloudModels = {
-  tutor: (env.VITE_CLOUD_MODEL_TUTOR as string) || 'gemini-3.5-flash-lite',
-  author: (env.VITE_CLOUD_MODEL_AUTHOR as string) || 'gemini-3.8-flash',
+  tutor: (import.meta.env.VITE_CLOUD_MODEL_TUTOR as string) || 'gemini-3.5-flash-lite',
+  author: (import.meta.env.VITE_CLOUD_MODEL_AUTHOR as string) || 'gemini-3.8-flash',
   fallback: 'gemini-3.5-flash-lite',
 };
 
@@ -65,15 +67,15 @@ if (firebaseStatus.configured) {
     const app: FirebaseApp = initializeApp(config);
 
     // --- App Check -------------------------------------------------------------
-    const siteKey = env.VITE_RECAPTCHA_SITE_KEY as string | undefined;
-    const type = ((env.VITE_RECAPTCHA_TYPE as string) || 'enterprise').toLowerCase();
+    const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined;
+    const type = ((import.meta.env.VITE_RECAPTCHA_TYPE as string) || 'enterprise').toLowerCase();
     if (siteKey) {
       // On localhost reCAPTCHA cannot vouch for the page, so in development we use a
       // fixed debug token registered in the console. `import.meta.env.DEV` is false in
       // production builds, so this branch (and the token) is removed from the bundle.
       if (import.meta.env.DEV) {
         (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN =
-          (env.VITE_APPCHECK_DEBUG_TOKEN as string) || true;
+          (import.meta.env.VITE_APPCHECK_DEBUG_TOKEN as string) || true;
         firebaseStatus.appCheck = 'debug';
       } else {
         firebaseStatus.appCheck = type === 'v3' ? 'recaptcha-v3' : 'recaptcha-enterprise';

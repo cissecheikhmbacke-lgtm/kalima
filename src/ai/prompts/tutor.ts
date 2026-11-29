@@ -106,7 +106,7 @@ function materialBlock(items: PackItem[]): string {
 
 export function composeTutorPrompt(i: TutorPromptInput): string {
   const voice = i.voiceRules.length
-    ? `${i.teacherName}'s rules for this class (remind the student of them when relevant, as "${i.teacherName} wants you to ..."):\n- ${i.voiceRules.join('\n- ')}`
+    ? `${i.teacherName}'s rules for this class (mention ONE of them only when the student's work or request goes against it, phrased as "${i.teacherName} wants you to ..."; otherwise do not mention them):\n- ${i.voiceRules.join('\n- ')}`
     : '';
   const ex = i.exercise;
   const exerciseBlock = ex
