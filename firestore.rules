@@ -1,0 +1,100 @@
+rules_version = '2';
+// Kalima security rules (spec section 5).
+// Everyone signs in anonymously. A teacher owns the classes created with their uid.
+// Students can read published packs and write anonymous events, questions and quiz results,
+// with strict field validation so nothing personal can be stored.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function classDoc(classId) {
+      return get(/databases/$(database)/documents/classes/$(classId));
+    }
+    function isOwner(classId) {
+      return signedIn() && classDoc(classId).data.teacherUid == request.auth.uid;
+    }
+    // For writes: sees the class as it will be after this batch (a class and its packs
+    // can be created together).
+    function isOwnerAfter(classId) {
+      return signedIn() && getAfter(/databases/$(database)/documents/classes/$(classId)).data.teacherUid == request.auth.uid;
+    }
+    function smallString(v, max) {
+      return v is string && v.size() <= max;
+    }
+    function optionalSmallString(data, key, max) {
+      return !(key in data) || smallString(data[key], max);
+    }
+
+    match /codes/{code} {
+      allow read: if signedIn();
+      // Created in the same batch as its class, by that class's teacher.
+      allow create: if signedIn()
+        && code.matches('^[A-Z0-9]{6}$')
+        && request.resource.data.keys().hasOnly(['classId'])
+        && getAfter(/databases/$(database)/documents/classes/$(request.resource.data.classId)).data.teacherUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /classes/{classId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.teacherUid == request.auth.uid
+        && smallString(request.resource.data.name, 80)
+        && smallString(request.resource.data.teacherName, 60);
+      allow update: if signedIn()
+        && resource.data.teacherUid == request.auth.uid
+        && request.resource.data.teacherUid == resource.data.teacherUid
+        && request.resource.data.code == resource.data.code;
+      allow delete: if signedIn() && resource.data.teacherUid == request.auth.uid;
+
+      match /packs/{packId} {
+        allow read: if signedIn() && (resource.data.status == 'published' || isOwner(classId));
+        allow create, update: if isOwnerAfter(classId);
+        allow delete: if isOwner(classId);
+      }
+
+      // Anonymous learning events: no names, no free text.
+      match /events/{eventId} {
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['packId', 'exerciseId', 'type', 'level', 'misconceptionId', 'ts', 'session'])
+          && smallString(request.resource.data.packId, 80)
+          && smallString(request.resource.data.type, 40)
+          && smallString(request.resource.data.session, 40)
+          && request.resource.data.ts is int
+          && optionalSmallString(request.resource.data, 'exerciseId', 80)
+          && optionalSmallString(request.resource.data, 'misconceptionId', 80)
+          && (!('level' in request.resource.data) || request.resource.data.level is int);
+        allow read, update, delete: if isOwner(classId);
+      }
+
+      // Questions a student CHOSE to send to the teacher.
+      match /questions/{questionId} {
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['packId', 'exerciseId', 'text', 'ts'])
+          && smallString(request.resource.data.packId, 80)
+          && smallString(request.resource.data.text, 500)
+          && request.resource.data.text.size() > 0
+          && request.resource.data.ts is int
+          && optionalSmallString(request.resource.data, 'exerciseId', 80);
+        allow read, update, delete: if isOwner(classId);
+      }
+
+      // Anonymous quiz scores, readable by everyone signed in for the score distribution.
+      match /quizResults/{resultId} {
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['packId', 'quizId', 'score', 'max', 'ts'])
+          && smallString(request.resource.data.packId, 80)
+          && smallString(request.resource.data.quizId, 80)
+          && request.resource.data.score is int
+          && request.resource.data.max is int
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= request.resource.data.max
+          && request.resource.data.max <= 20
+          && request.resource.data.ts is int;
+        allow read: if signedIn();
+        allow update, delete: if isOwner(classId);
+      }
+    }
+  }
+}

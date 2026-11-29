@@ -1,0 +1,371 @@
+{
+  "class": {
+    "id": "demo-algebra-1",
+    "name": "Algebra 1 · Period 3",
+    "level": "school",
+    "teacherUid": "demo-teacher",
+    "teacherName": "Ms. Diallo",
+    "code": "DEMO42",
+    "createdAt": 1764288000000
+  },
+  "packs": [
+    {
+      "id": "alg-course-linear",
+      "kind": "course",
+      "title": "Solving linear equations",
+      "status": "published",
+      "version": 1,
+      "updatedAt": 1764288000000,
+      "policy": {
+        "inference": "prefer_on_device",
+        "maxHintsPerExercise": 3,
+        "allowRecalls": true,
+        "teacherVoiceRules": ["Show every step on its own line", "Check your answer by substituting it back"]
+      },
+      "content": {
+        "notions": [
+          {
+            "id": "n-inverse",
+            "title": "Inverse operations",
+            "summary": "Each operation has an opposite that undoes it: addition and subtraction undo each other, multiplication and division undo each other.",
+            "keyPoints": [
+              "To remove + 5, subtract 5. To remove × 3, divide by 3.",
+              "Whatever you do to one side, do it to the other side too, so the equation stays balanced.",
+              "Undo operations in the reverse order they were applied to x."
+            ],
+            "example": "x − 7 = 2 → add 7 to both sides → x = 9",
+            "keywords": ["inverse", "undo", "opposite", "operation", "both", "sides", "balance", "subtract", "add", "divide", "multiply"]
+          },
+          {
+            "id": "n-isolate",
+            "title": "Isolating the variable",
+            "summary": "Solving an equation means getting the variable alone on one side. First remove the terms added or subtracted, then the coefficient.",
+            "keyPoints": [
+              "First deal with the constant term (the number added or subtracted).",
+              "Then divide by the coefficient (the number multiplied by x).",
+              "Write one step per line so you can see where a mistake happens."
+            ],
+            "example": "4x − 3 = 9 → 4x = 12 → x = 3",
+            "keywords": ["isolate", "alone", "variable", "coefficient", "constant", "solve", "x"]
+          },
+          {
+            "id": "n-like-terms",
+            "title": "Combining like terms",
+            "summary": "Like terms have the same variable part. You can add or subtract them: 3x + 2x = 5x, and 7 − 4 = 3. You cannot combine x terms with plain numbers.",
+            "keyPoints": [
+              "3x + 2x = 5x, but 3x + 2 stays 3x + 2.",
+              "Combine like terms on each side before moving terms across."
+            ],
+            "example": "2x + 5 + 3x − 1 = 5x + 4",
+            "keywords": ["like", "terms", "combine", "simplify", "collect", "add", "same"]
+          },
+          {
+            "id": "n-distribute",
+            "title": "Distributing (expanding brackets)",
+            "summary": "A number in front of brackets multiplies every term inside: a(b + c) = ab + ac. Signs inside the brackets stay with their terms.",
+            "keyPoints": [
+              "Multiply the outside number by EVERY term inside the brackets.",
+              "a(b − c) = ab − ac: the minus sign goes with c.",
+              "A minus in front of brackets changes every sign inside: −(x − 3) = −x + 3."
+            ],
+            "example": "5(x − 2) = 5x − 10",
+            "keywords": ["distribute", "expand", "brackets", "parentheses", "bracket", "multiply", "remove"]
+          },
+          {
+            "id": "n-both-sides",
+            "title": "Variables on both sides",
+            "summary": "When x appears on both sides, move all the x terms to one side and all the numbers to the other side, using inverse operations on both sides.",
+            "keyPoints": [
+              "Subtract the smaller x term from both sides to keep the coefficient positive.",
+              "Then gather the numbers on the other side.",
+              "If you get −x = a, divide both sides by −1."
+            ],
+            "example": "5x + 1 = 2x + 7 → 3x + 1 = 7 → 3x = 6",
+            "keywords": ["both", "sides", "variable", "gather", "move", "collect", "x"]
+          },
+          {
+            "id": "n-check",
+            "title": "Checking a solution",
+            "summary": "Substitute your value of x into the ORIGINAL equation. If both sides give the same number, your solution is correct.",
+            "keyPoints": [
+              "Always substitute into the original equation, not into a later line.",
+              "Compute each side separately, then compare."
+            ],
+            "example": "Is x = 4 a solution of 2x + 1 = 9? 2 × 4 + 1 = 9. Yes.",
+            "keywords": ["check", "verify", "substitute", "plug", "back", "correct", "solution"]
+          },
+          {
+            "id": "n-word",
+            "title": "From a word problem to an equation",
+            "summary": "Name the unknown with a letter, write the quantity described in the text in terms of that letter, then set it equal to the given total.",
+            "keyPoints": [
+              "Say in words what the letter stands for, with its unit.",
+              "A fixed amount is added once; an amount 'per' unit is multiplied by the number of units.",
+              "Finish with a sentence that answers the question, with units."
+            ],
+            "example": "A taxi costs $4 plus $2 per km. A ride costs $18: 4 + 2k = 18.",
+            "keywords": ["word", "problem", "unknown", "letter", "per", "fixed", "total", "equation", "write", "unit"]
+          }
+        ],
+        "prerequisites": [
+          {
+            "id": "p-order",
+            "title": "Order of operations",
+            "content": "Brackets first, then powers, then multiplication and division (left to right), then addition and subtraction (left to right).",
+            "fromTopic": "Arithmetic",
+            "keywords": ["order", "operations", "priority", "pemdas", "bodmas", "first"]
+          },
+          {
+            "id": "p-fractions",
+            "title": "Fraction rules",
+            "content": "a/b + c/b = (a + c)/b. To divide by a fraction, multiply by its reciprocal. x/2 + x/2 = 2x/2 = x.",
+            "fromTopic": "Fractions",
+            "keywords": ["fraction", "half", "denominator", "numerator", "divide", "over"]
+          },
+          {
+            "id": "p-negatives",
+            "title": "Negative numbers",
+            "content": "Subtracting a negative is adding: 5 − (−2) = 7. A negative divided by a negative is positive: −6 ÷ −2 = 3.",
+            "fromTopic": "Integers",
+            "keywords": ["negative", "minus", "sign", "signs", "integer"]
+          }
+        ],
+        "falseClaims": [
+          {
+            "id": "f-one-side",
+            "claim": "You can divide only one side of an equation",
+            "counterexample": "Take 2x = 6. Dividing only the left side by 2 gives x = 6. But then 2 × 6 = 12, not 6.",
+            "why": "An equation is a balance: both sides must change in the same way to stay equal.",
+            "keywords": ["divide", "one", "side", "only", "both"]
+          },
+          {
+            "id": "f-half-squared",
+            "claim": "x/2 + x/2 is x²/4",
+            "counterexample": "And with x = 2? 2/2 + 2/2 = 2, but 2²/4 = 1.",
+            "why": "Adding fractions with the same denominator adds the numerators: x/2 + x/2 = 2x/2 = x.",
+            "keywords": ["half", "fraction", "add", "squared", "x/2"]
+          },
+          {
+            "id": "f-distribute-first",
+            "claim": "2(x − 4) is 2x − 4",
+            "counterexample": "And with x = 5? 2(5 − 4) = 2, but 2 × 5 − 4 = 6.",
+            "why": "The 2 multiplies every term inside the brackets, including the 4.",
+            "keywords": ["distribute", "brackets", "expand", "multiply", "first"]
+          },
+          {
+            "id": "f-keep-sign",
+            "claim": "When a term moves to the other side, it keeps its sign",
+            "counterexample": "x + 3 = 5. If + 3 'moves' and stays + 3: x = 5 + 3 = 8. But 8 + 3 = 11, not 5.",
+            "why": "'Moving' a term is really doing the inverse operation on both sides: subtracting 3, so it becomes − 3.",
+            "keywords": ["move", "side", "sign", "change", "keep", "other"]
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m-sign-move",
+            "description": "Moves a term across the equals sign without changing its sign",
+            "hint": "Instead of 'moving' the term, write the operation you do on both sides. Which operation removes it?",
+            "keywords": ["sign", "move", "minus", "plus", "side"]
+          },
+          {
+            "id": "m-partial-distribute",
+            "description": "Multiplies only the first term inside the brackets",
+            "hint": "Draw an arrow from the outside number to EACH term inside the brackets.",
+            "keywords": ["brackets", "distribute", "multiply", "expand"]
+          },
+          {
+            "id": "m-divide-one-term",
+            "description": "Divides only one term of a side by the coefficient",
+            "hint": "Dividing a side means dividing ALL of it. Do the additions and subtractions first.",
+            "keywords": ["divide", "term", "coefficient"]
+          }
+        ],
+        "quiz": [
+          {
+            "id": "q1",
+            "question": "Which first step isolates the x term in 4x − 7 = 13?",
+            "choices": ["Subtract 7 from both sides", "Add 7 to both sides", "Divide only 4x by 4", "Add 4 to both sides"],
+            "correctIndex": 1,
+            "explanation": "The − 7 is undone by its inverse, + 7, done on both sides: 4x = 20."
+          },
+          {
+            "id": "q2",
+            "question": "What is 3(x + 2) after distributing?",
+            "choices": ["3x + 2", "3x + 6", "x + 6", "3x + 5"],
+            "correctIndex": 1,
+            "explanation": "The 3 multiplies both terms: 3 × x + 3 × 2 = 3x + 6."
+          },
+          {
+            "id": "q3",
+            "question": "Is x = 2 a solution of 5x − 3 = 7?",
+            "choices": ["Yes, because 5 × 2 − 3 = 7", "No, because 5 × 2 − 3 = 13", "Yes, because 5 + 2 = 7", "We can't know without solving"],
+            "correctIndex": 0,
+            "explanation": "Substitute: 5 × 2 − 3 = 10 − 3 = 7, which matches the right side."
+          },
+          {
+            "id": "q4",
+            "question": "In 6x + 1 = 2x + 9, which step gathers the x terms on the left?",
+            "choices": ["Add 2x to both sides", "Subtract 2x from both sides", "Subtract 6x from the left only", "Divide both sides by 2"],
+            "correctIndex": 1,
+            "explanation": "Subtracting 2x from both sides leaves 4x + 1 = 9, with x only on the left."
+          },
+          {
+            "id": "q5",
+            "question": "A gym charges $20 to join plus $15 per month. Which equation gives the number of months m for a total of $110?",
+            "choices": ["20m + 15 = 110", "15m + 20 = 110", "35m = 110", "15 + 20 + m = 110"],
+            "correctIndex": 1,
+            "explanation": "The $15 is per month, so it multiplies m; the $20 fee is added once."
+          }
+        ]
+      }
+    },
+    {
+      "id": "alg-hw-linear-1",
+      "kind": "assignment",
+      "title": "Linear equations: practice set",
+      "status": "published",
+      "version": 1,
+      "updatedAt": 1764288000000,
+      "policy": {
+        "inference": "prefer_on_device",
+        "maxHintsPerExercise": 3,
+        "allowRecalls": true,
+        "teacherVoiceRules": ["Show every step on its own line", "Check your answer by substituting it back"]
+      },
+      "content": {
+        "exercises": [
+          {
+            "id": "alg-ex1",
+            "title": "Exercise 1 · Two steps",
+            "statement": "Solve 3x + 5 = 20. Show every step, then check your answer.",
+            "methodSkeleton": [
+              "Undo the addition: subtract the constant from both sides",
+              "Undo the multiplication: divide both sides by the coefficient of x",
+              "Check by substituting your value into the original equation"
+            ],
+            "hints": [
+              { "level": 1, "text": "Which operations are done to x, and in what order? To undo them, work in the reverse order." },
+              { "level": 2, "text": "Start by removing the + 5: do the opposite operation on both sides. What does the right side become?" },
+              { "level": 3, "text": "Once 3x is alone on the left, one more inverse operation isolates x. Then put your value into 3x + 5 and see if you get 20." }
+            ],
+            "misconceptions": [
+              {
+                "id": "alg-ex1-m-sign",
+                "pattern": "adds 5 to both sides (writes 3x = 20 + 5 or 3x = 25) instead of subtracting",
+                "targetedHint": "Look at line 2: the equation has + 5. Which operation undoes adding 5?",
+                "keywords": ["add", "plus", "25", "sign", "subtract"]
+              },
+              {
+                "id": "alg-ex1-m-divide-first",
+                "pattern": "divides only 3x by 3 and leaves the 5 and the 20 unchanged",
+                "targetedHint": "If you divide one term, you must divide every term on both sides. It's easier to remove the + 5 first.",
+                "keywords": ["divide", "first", "3"]
+              },
+              {
+                "id": "alg-ex1-m-subtract-coef",
+                "pattern": "subtracts 3 to remove the coefficient instead of dividing",
+                "targetedHint": "3x means 3 times x. Which operation undoes 'times 3'?",
+                "keywords": ["subtract", "coefficient", "3", "times"]
+              }
+            ],
+            "keywords": ["solve", "inverse", "isolate", "subtract", "divide", "coefficient", "constant", "check"]
+          },
+          {
+            "id": "alg-ex2",
+            "title": "Exercise 2 · Brackets and x on both sides",
+            "statement": "Solve 2(x − 4) = 3x − 11. Show every step, then check your answer.",
+            "methodSkeleton": [
+              "Distribute to remove the brackets",
+              "Gather the x terms on one side",
+              "Gather the numbers on the other side",
+              "Divide by the coefficient of x (watch the sign)",
+              "Check in the original equation"
+            ],
+            "hints": [
+              { "level": 1, "text": "Remove the brackets first. What does 2(x − 4) become when the 2 multiplies each term inside?" },
+              { "level": 2, "text": "Now x is on both sides. Subtract the same x term from both sides so x appears on one side only." },
+              { "level": 3, "text": "Gather the numbers on the other side. If you end with a negative coefficient like −x, divide both sides by −1. Then check in the original equation." }
+            ],
+            "misconceptions": [
+              {
+                "id": "alg-ex2-m-partial",
+                "pattern": "writes 2x − 4 (multiplies only the x by 2)",
+                "targetedHint": "The 2 multiplies every term inside the brackets. What is 2 × 4?",
+                "keywords": ["brackets", "distribute", "2x", "4"]
+              },
+              {
+                "id": "alg-ex2-m-move-sign",
+                "pattern": "moves 3x or −8 to the other side without changing its sign",
+                "targetedHint": "Write the operation you apply to both sides instead of 'moving' a term. What do you subtract or add?",
+                "keywords": ["move", "sign", "side", "3x"]
+              },
+              {
+                "id": "alg-ex2-m-negative",
+                "pattern": "gets −x = −3 and writes x = −3",
+                "targetedHint": "−x means −1 × x. Divide both sides by −1: what happens to the sign on the right?",
+                "keywords": ["negative", "minus", "sign", "-x"]
+              }
+            ],
+            "keywords": ["brackets", "distribute", "both", "sides", "gather", "negative", "check"]
+          },
+          {
+            "id": "alg-ex3",
+            "title": "Exercise 3 · Phone plan",
+            "statement": "A phone plan costs a fixed $12 per month plus $3 for each GB of data used. Last month, Awa paid $33. Write an equation, then find how many GB she used.",
+            "methodSkeleton": [
+              "Choose a letter for the unknown and say what it means, with its unit",
+              "Write the bill: fixed fee + price per GB × number of GB",
+              "Set the bill equal to the amount paid",
+              "Solve the equation",
+              "Answer the question in a sentence, with units"
+            ],
+            "hints": [
+              { "level": 1, "text": "What is unknown here? Give it a letter and say in words how the bill is built." },
+              { "level": 2, "text": "Bill = fixed fee + (price per GB × number of GB). Write that with your letter and the numbers from the text, and set it equal to what Awa paid." },
+              { "level": 3, "text": "Your equation has the same shape as exercise 1. Solve it the same way, then answer with a sentence and the unit (GB)." }
+            ],
+            "misconceptions": [
+              {
+                "id": "alg-ex3-m-fee-times",
+                "pattern": "multiplies the fixed fee by the number of GB (writes 12g + 3 = 33)",
+                "targetedHint": "Which amount is paid once, and which one is paid for each GB?",
+                "keywords": ["fixed", "fee", "per", "12", "multiply"]
+              },
+              {
+                "id": "alg-ex3-m-forget-fee",
+                "pattern": "forgets the fixed fee (writes 3g = 33)",
+                "targetedHint": "Re-read the first sentence: is there an amount Awa pays even with no data?",
+                "keywords": ["fee", "fixed", "forget", "12"]
+              },
+              {
+                "id": "alg-ex3-m-units",
+                "pattern": "gives a number without saying what it means",
+                "targetedHint": "Ms. Diallo wants a sentence: what does your number count, and in which unit?",
+                "keywords": ["units", "sentence", "answer", "gb"]
+              }
+            ],
+            "keywords": ["word", "problem", "phone", "plan", "fixed", "per", "gb", "bill", "equation", "unknown", "letter"]
+          }
+        ],
+        "prerequisites": [
+          {
+            "id": "p-mult-table",
+            "title": "Multiplication facts",
+            "content": "Know your times tables up to 12 × 12: they make dividing by the coefficient quick.",
+            "fromTopic": "Arithmetic",
+            "keywords": ["multiply", "times", "table", "divide"]
+          }
+        ],
+        "falseClaims": [
+          {
+            "id": "f-check-any-line",
+            "claim": "You can check your solution in any line of your work",
+            "counterexample": "If line 2 has a mistake, a wrong value can satisfy line 3 and still be wrong for the original equation.",
+            "why": "Only the original equation tells you if the value is right.",
+            "keywords": ["check", "line", "substitute", "original"]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,525 @@
+{
+  "class": {
+    "id": "demo-algorithms",
+    "name": "Intro to Algorithms",
+    "level": "university",
+    "teacherUid": "demo-teacher",
+    "teacherName": "Dr. Ndiaye",
+    "code": "ALGO24",
+    "createdAt": 1764288000000
+  },
+  "packs": [
+    {
+      "id": "algo-course-loops",
+      "kind": "course",
+      "title": "Loop complexity and binary search",
+      "status": "published",
+      "version": 1,
+      "updatedAt": 1764288000000,
+      "policy": {
+        "inference": "strict_on_device",
+        "maxHintsPerExercise": 2,
+        "allowRecalls": true,
+        "teacherVoiceRules": [
+          "State the input size you are counting with",
+          "Justify every count with the loop bounds"
+        ]
+      },
+      "content": {
+        "notions": [
+          {
+            "id": "n-count-ops",
+            "title": "Counting basic operations",
+            "summary": "To analyse a loop, count how many times its body runs as a function of the input size n. Each run of the body counts as one basic operation when the body is constant time.",
+            "keyPoints": [
+              "Find the first value, the last value and the step of the loop variable.",
+              "A loop for i from 1 to n with step 1 runs n times.",
+              "Try small values (n = 1, 2, 4) and look for the pattern."
+            ],
+            "example": "for i in 1..n: total += i   → the body runs n times",
+            "keywords": [
+              "count",
+              "operations",
+              "loop",
+              "body",
+              "runs",
+              "iterations",
+              "times",
+              "bounds"
+            ]
+          },
+          {
+            "id": "n-big-o",
+            "title": "Big-O notation",
+            "summary": "Big-O keeps only the fastest-growing term of a count and drops constant factors: 3n² + 5n + 2 is O(n²).",
+            "keyPoints": [
+              "Drop lower-order terms: n² + n becomes n².",
+              "Drop constant factors: 4n becomes n.",
+              "Big-O describes growth for large n, not exact counts."
+            ],
+            "example": "2n + 10 operations → O(n)",
+            "keywords": [
+              "big",
+              "o",
+              "notation",
+              "growth",
+              "order",
+              "complexity",
+              "dominant",
+              "term"
+            ]
+          },
+          {
+            "id": "n-nested",
+            "title": "Nested loops multiply",
+            "summary": "When a loop runs inside another loop, the inner body runs (outer iterations) × (inner iterations per outer iteration) times.",
+            "keyPoints": [
+              "Independent bounds: outer a times, inner b times → a × b runs.",
+              "If the inner bound depends on the outer variable, add the inner counts: 1 + 2 + ... + n.",
+              "Sequential loops add; nested loops multiply."
+            ],
+            "example": "for i in 1..3: for j in 1..4: → 3 × 4 = 12 runs",
+            "keywords": [
+              "nested",
+              "inner",
+              "outer",
+              "loop",
+              "multiply",
+              "inside",
+              "two",
+              "loops"
+            ]
+          },
+          {
+            "id": "n-halving",
+            "title": "Loops that halve",
+            "summary": "If a loop divides its variable by 2 at each step until it reaches 1, the number of steps is about log₂(n): the number of times you can halve n.",
+            "keyPoints": [
+              "Write the sequence of values: n, n/2, n/4, ... until 1.",
+              "Halving k times gives n / 2ᵏ, which reaches 1 when 2ᵏ = n.",
+              "Such loops are O(log n)."
+            ],
+            "example": "n = 8: 8 → 4 → 2 → 1 is 3 halvings, and log₂ 8 = 3",
+            "keywords": [
+              "halve",
+              "half",
+              "divide",
+              "2",
+              "log",
+              "logarithm",
+              "while",
+              "shrink"
+            ]
+          },
+          {
+            "id": "n-binary-search",
+            "title": "Binary search",
+            "summary": "Binary search looks for a value in a SORTED array by comparing with the middle element and discarding the half that cannot contain the value.",
+            "keyPoints": [
+              "Each comparison halves the part of the array still in play.",
+              "It only works if the array is sorted.",
+              "Its number of comparisons grows like log₂(n)."
+            ],
+            "example": "Searching 23 in [2, 5, 8, 12, 16, 23, 38]: middle 12 → right half → middle 23 → found",
+            "keywords": [
+              "binary",
+              "search",
+              "sorted",
+              "middle",
+              "half",
+              "comparison",
+              "array"
+            ]
+          },
+          {
+            "id": "n-worst-case",
+            "title": "Worst case",
+            "summary": "The worst case is the input of size n that makes the algorithm do the most work. Complexity is usually stated for the worst case.",
+            "keyPoints": [
+              "For a search, the worst case is often 'the value is not there' or 'found at the very last step'.",
+              "Describe the worst-case input explicitly before counting."
+            ],
+            "keywords": [
+              "worst",
+              "case",
+              "maximum",
+              "input",
+              "most",
+              "comparisons"
+            ]
+          }
+        ],
+        "prerequisites": [
+          {
+            "id": "p-log2",
+            "title": "Base-2 logarithm",
+            "content": "log₂(n) is the power k such that 2ᵏ = n. log₂ 1 = 0, log₂ 2 = 1, log₂ 1024 = 10. For n between powers of 2, use the floor or the ceiling as needed.",
+            "fromTopic": "Mathematics",
+            "keywords": [
+              "log",
+              "logarithm",
+              "log2",
+              "power",
+              "2",
+              "base"
+            ]
+          },
+          {
+            "id": "p-sum",
+            "title": "Sum of the first n integers",
+            "content": "1 + 2 + ... + n = n(n + 1)/2.",
+            "fromTopic": "Mathematics",
+            "keywords": [
+              "sum",
+              "series",
+              "arithmetic",
+              "gauss",
+              "triangular"
+            ]
+          },
+          {
+            "id": "p-floor",
+            "title": "Floor and integer division",
+            "content": "⌊x⌋ is the largest integer ≤ x. In code, i // 2 is the floor of i / 2: 7 // 2 = 3.",
+            "fromTopic": "Mathematics",
+            "keywords": [
+              "floor",
+              "integer",
+              "division",
+              "//",
+              "round"
+            ]
+          }
+        ],
+        "falseClaims": [
+          {
+            "id": "f-nested-add",
+            "claim": "Two nested loops of n iterations each give 2n operations",
+            "counterexample": "And with n = 3? The inner body runs 3 times for each of the 3 outer iterations: 9 runs, not 6.",
+            "why": "Nested loops multiply; only loops placed one after the other add.",
+            "keywords": [
+              "nested",
+              "two",
+              "loops",
+              "2n",
+              "add"
+            ]
+          },
+          {
+            "id": "f-halve-linear",
+            "claim": "A loop that halves n at each step runs n/2 times",
+            "counterexample": "And with n = 16? 16 → 8 → 4 → 2 → 1 is 4 steps, not 8.",
+            "why": "The number of halvings is log₂(n), which grows much more slowly than n/2.",
+            "keywords": [
+              "halve",
+              "half",
+              "n/2",
+              "steps",
+              "linear"
+            ]
+          },
+          {
+            "id": "f-binary-unsorted",
+            "claim": "Binary search works on any array",
+            "counterexample": "And with [9, 1, 5], searching for 9? The middle is 1. Since 9 > 1, the search keeps only the right part [5] and never finds 9.",
+            "why": "Discarding a half is only safe when the array is sorted.",
+            "keywords": [
+              "binary",
+              "search",
+              "sorted",
+              "unsorted",
+              "any"
+            ]
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m-add-multiply",
+            "description": "Adds the iteration counts of nested loops",
+            "hint": "For ONE value of the outer variable, how many times does the inner body run? And how many outer values are there?",
+            "keywords": [
+              "nested",
+              "add",
+              "multiply"
+            ]
+          },
+          {
+            "id": "m-off-by-one",
+            "description": "Off by one when counting iterations or comparisons",
+            "hint": "Test with a tiny n (1 or 2) and count by hand, writing each value of the loop variable.",
+            "keywords": [
+              "off",
+              "one",
+              "count",
+              "boundary",
+              "last"
+            ]
+          }
+        ],
+        "quiz": [
+          {
+            "id": "aq1",
+            "question": "What is the Big-O of 5n + 3n² + 7?",
+            "choices": [
+              "O(n)",
+              "O(n²)",
+              "O(5n)",
+              "O(1)"
+            ],
+            "correctIndex": 1,
+            "explanation": "Keep the fastest-growing term (3n²) and drop the constant factor: O(n²)."
+          },
+          {
+            "id": "aq2",
+            "question": "A loop runs for i from 1 to n, and inside it another loop runs for j from 1 to 10. How many times does the inner body run?",
+            "choices": [
+              "n + 10",
+              "10n",
+              "n²",
+              "10"
+            ],
+            "correctIndex": 1,
+            "explanation": "For each of the n outer iterations, the inner body runs 10 times: 10n, which is O(n)."
+          },
+          {
+            "id": "aq3",
+            "question": "How many times can you halve 32 before reaching 1?",
+            "choices": [
+              "16",
+              "6",
+              "5",
+              "4"
+            ],
+            "correctIndex": 2,
+            "explanation": "32 → 16 → 8 → 4 → 2 → 1: 5 halvings, and log₂ 32 = 5."
+          },
+          {
+            "id": "aq4",
+            "question": "Which condition does binary search need?",
+            "choices": [
+              "The array has no duplicates",
+              "The array is sorted",
+              "The array length is a power of 2",
+              "The value is in the array"
+            ],
+            "correctIndex": 1,
+            "explanation": "It discards half of the array at each step, which is only safe when the array is sorted."
+          },
+          {
+            "id": "aq5",
+            "question": "Two loops of n iterations each are written one AFTER the other (not nested). How many body runs in total?",
+            "choices": [
+              "n²",
+              "2n",
+              "n",
+              "log n"
+            ],
+            "correctIndex": 1,
+            "explanation": "Sequential loops add: n + n = 2n, which is O(n)."
+          }
+        ]
+      }
+    },
+    {
+      "id": "algo-hw-complexity-1",
+      "kind": "assignment",
+      "title": "Complexity: practice set",
+      "status": "published",
+      "version": 1,
+      "updatedAt": 1764288000000,
+      "policy": {
+        "inference": "strict_on_device",
+        "maxHintsPerExercise": 2,
+        "allowRecalls": true,
+        "teacherVoiceRules": [
+          "State the input size you are counting with",
+          "Justify every count with the loop bounds"
+        ]
+      },
+      "content": {
+        "exercises": [
+          {
+            "id": "algo-ex1",
+            "title": "Exercise 1 · Nested loop",
+            "statement": "count = 0\nfor i in range(n):\n    for j in range(n):\n        count += 1\n\nHow many times does count += 1 run, as a function of n? Give the Big-O.",
+            "methodSkeleton": [
+              "Count the iterations of the outer loop",
+              "Count the inner iterations for ONE outer iteration",
+              "Combine the two counts (nested loops multiply)",
+              "Keep the dominant term for the Big-O"
+            ],
+            "hints": [
+              {
+                "level": 1,
+                "text": "Fix the first value of i. How many times does the inner loop run? Does that number change for the next value of i?"
+              },
+              {
+                "level": 2,
+                "text": "The outer loop runs a certain number of times, and each time the inner loop runs fully. Nested loops multiply: write the product."
+              },
+              {
+                "level": 3,
+                "text": "Write your count as a product of the two loop sizes, then keep the dominant term and drop constants for the Big-O."
+              }
+            ],
+            "misconceptions": [
+              {
+                "id": "algo-ex1-m-add",
+                "pattern": "answers n + n or 2n (adds the loops)",
+                "targetedHint": "Try n = 3 and write every (i, j) pair the loops visit. How many pairs are there?",
+                "keywords": [
+                  "add",
+                  "2n",
+                  "plus"
+                ]
+              },
+              {
+                "id": "algo-ex1-m-range",
+                "pattern": "thinks range(n) runs n − 1 or n + 1 times",
+                "targetedHint": "range(n) gives 0, 1, ..., n − 1. Count them for n = 3.",
+                "keywords": [
+                  "range",
+                  "off",
+                  "one",
+                  "n-1"
+                ]
+              }
+            ],
+            "keywords": [
+              "nested",
+              "loop",
+              "count",
+              "range",
+              "inner",
+              "outer",
+              "big",
+              "o"
+            ]
+          },
+          {
+            "id": "algo-ex2",
+            "title": "Exercise 2 · Halving loop",
+            "statement": "i = n\nsteps = 0\nwhile i > 1:\n    i = i // 2\n    steps += 1\n\nHow many steps for n = 64? In general, how does the number of steps grow with n? Give the Big-O.",
+            "methodSkeleton": [
+              "Write the sequence of values of i for n = 64",
+              "Count the steps until the loop condition fails",
+              "Relate the count to a power of 2",
+              "Generalise with a logarithm and give the Big-O"
+            ],
+            "hints": [
+              {
+                "level": 1,
+                "text": "Write the values of i one per line, starting from 64, until the condition i > 1 is false. Count the lines where the body ran."
+              },
+              {
+                "level": 2,
+                "text": "64 is a power of 2. Which power? Compare it with your count, then think about how many times you can halve n in general."
+              },
+              {
+                "level": 3,
+                "text": "After k halvings, i is about n divided by 2 to the power k. Ask: for which k does that reach 1? That k is a logarithm."
+              }
+            ],
+            "misconceptions": [
+              {
+                "id": "algo-ex2-m-linear",
+                "pattern": "answers n/2 or 32 steps",
+                "targetedHint": "The loop doesn't subtract, it halves. Write the values: 64, 32, ... How fast do they shrink?",
+                "keywords": [
+                  "n/2",
+                  "32",
+                  "linear",
+                  "half"
+                ]
+              },
+              {
+                "id": "algo-ex2-m-stop",
+                "pattern": "counts one step too many by including i = 1",
+                "targetedHint": "Check the condition i > 1 when i equals 1: does the body run?",
+                "keywords": [
+                  "stop",
+                  "condition",
+                  "1",
+                  "off",
+                  "one"
+                ]
+              }
+            ],
+            "keywords": [
+              "while",
+              "halve",
+              "half",
+              "log",
+              "steps",
+              "64",
+              "power",
+              "big",
+              "o"
+            ]
+          },
+          {
+            "id": "algo-ex3",
+            "title": "Exercise 3 · Binary search worst case",
+            "statement": "A sorted array has 1,000 elements. Using binary search, how many comparisons with the middle element are needed in the worst case? Explain how you count.",
+            "methodSkeleton": [
+              "Describe the worst-case situation",
+              "Follow how many elements remain after each comparison",
+              "Count comparisons until one element remains and it is compared",
+              "Relate the count to log₂ of 1,000 (rounded the right way)"
+            ],
+            "hints": [
+              {
+                "level": 1,
+                "text": "After one comparison, about how many elements are still possible? After two? Write the sizes down."
+              },
+              {
+                "level": 2,
+                "text": "Find the powers of 2 just below and just above 1,000. The worst case needs one comparison per halving plus the final check: decide whether to round log₂(1000) up or down."
+              },
+              {
+                "level": 3,
+                "text": "Count one comparison per halving until a single element is left, plus the comparison with that element. Use the power of 2 that is at least 1,000."
+              }
+            ],
+            "misconceptions": [
+              {
+                "id": "algo-ex3-m-linear",
+                "pattern": "answers 500 or 1,000 comparisons",
+                "targetedHint": "Binary search doesn't look at elements one by one. What happens to the search range after each comparison?",
+                "keywords": [
+                  "500",
+                  "1000",
+                  "linear",
+                  "each"
+                ]
+              },
+              {
+                "id": "algo-ex3-m-round",
+                "pattern": "rounds log₂(1000) the wrong way",
+                "targetedHint": "Would 2⁹ = 512 elements be enough to cover 1,000? What about 2¹⁰?",
+                "keywords": [
+                  "round",
+                  "log",
+                  "512",
+                  "1024"
+                ]
+              }
+            ],
+            "keywords": [
+              "binary",
+              "search",
+              "worst",
+              "case",
+              "comparisons",
+              "1000",
+              "log",
+              "sorted"
+            ]
+          }
+        ],
+        "prerequisites": [],
+        "falseClaims": []
+      }
+    }
+  ]
+}
