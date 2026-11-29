@@ -85,3 +85,63 @@
     padding: 32px 24px 64px;
   }
 }
+
+/* ---------- Device panel ---------- */
+.dp__state {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.dp__state--ok {
+  background: var(--ok-tint);
+  border-color: #c6e0d1;
+}
+.dp__state p {
+  margin-top: 4px;
+  color: var(--ink-soft);
+}
+.dp__rows {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.dp__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.dp__val {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.dp__val code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 13px;
+  background: var(--paper-deep);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+.dp__help {
+  margin-top: 14px;
+}
+.dp__help summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+.dp__help ul {
+  padding-left: 18px;
+  margin: 8px 0;
+}
+.topbar__slot {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
