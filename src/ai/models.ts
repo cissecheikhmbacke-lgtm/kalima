@@ -106,9 +106,9 @@ export function cloudJsonModel(schema: Record<string, unknown>, temperature = 0.
   );
 }
 
-/** Report model: cloud only, plain text summary. */
-export function reportModel(): GenerativeModel {
-  return hybrid('report', InferenceMode.ONLY_IN_CLOUD, cloudModels.author, undefined, 0.5);
+/** Report model: cloud only, plain text summary. Pass the model picked by pickAuthorModel(). */
+export function reportModel(modelName = cloudModels.author): GenerativeModel {
+  return hybrid('report', InferenceMode.ONLY_IN_CLOUD, modelName, undefined, 0.5);
 }
 
 /**
