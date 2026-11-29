@@ -41,7 +41,7 @@
   /* Palette */
   --ink: #142452;
   --ink-soft: #46527a;
-  --ink-faint: #6b7392; /* large text / meta only (>= 4.5:1 on paper checked) */
+  --ink-faint: #5f6789; /* meta text, placeholders, line numbers */
   --paper: #faf6ef;
   --paper-deep: #f3ede2;
   --surface: #ffffff;

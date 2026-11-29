@@ -4,6 +4,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '../ui/components';
 import { Layout } from './Layout';
+import { DevUI } from '../features/dev/DevUI';
 
 function Placeholder({ title }: { title: string }) {
   return (
@@ -20,6 +21,7 @@ export function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route path="/" element={<Placeholder title="Kalima" />} />
+            <Route path="/dev/ui" element={<DevUI />} />
             <Route path="*" element={<Placeholder title="Page not found" />} />
           </Route>
         </Routes>

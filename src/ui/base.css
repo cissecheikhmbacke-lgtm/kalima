@@ -411,7 +411,7 @@ button.k-chip:hover {
 }
 .k-input::placeholder,
 .k-textarea::placeholder {
-  color: #8a8fa5;
+  color: var(--ink-faint);
 }
 
 /* Work box: a textarea with line numbers in the gutter */
@@ -436,7 +436,7 @@ button.k-chip:hover {
   padding-right: 8px;
   background: var(--paper);
   border-right: 1px solid var(--line);
-  color: #8a8fa5;
+  color: var(--ink-faint);
   font-size: 13px;
   line-height: 26px;
   user-select: none;
@@ -456,7 +456,7 @@ button.k-chip:hover {
   overflow-x: auto;
 }
 .k-work__area::placeholder {
-  color: #8a8fa5;
+  color: var(--ink-faint);
   white-space: pre-line;
 }
 
