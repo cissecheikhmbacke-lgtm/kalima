@@ -1,0 +1,284 @@
+/*
+  sheet.css: the paper, the handwriting reveal, the pen and the hand-drawn marks.
+  Timing comes from CSS variables set per line (--delay, --dur) by Sheet.tsx.
+*/
+.sheet {
+  display: flex;
+  flex-direction: column;
+  background: var(--sheet);
+  border: 1px solid #ece3cf;
+  border-radius: 14px;
+  box-shadow: var(--shadow-lift);
+  overflow: hidden;
+  min-height: 0;
+}
+.sheet__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid #efe6d3;
+  background: #fffaf0;
+}
+.sheet__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink);
+}
+.sheet--assignment .sheet__title svg {
+  color: var(--ember-text);
+}
+.sheet--revision .sheet__title svg {
+  color: var(--sage-text);
+}
+.sheet__toggle,
+.sheet__close {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.sheet__toggle:hover,
+.sheet__close:hover {
+  background: rgba(20, 36, 82, 0.06);
+}
+.sheet__toggle.is-on {
+  background: var(--ink);
+  color: #fff;
+}
+.sheet__close {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* Paper: rules every 32px, margin line 48px from the left (spec 8). */
+.sheet__paper {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+  padding: 16px 20px 40px 64px;
+  background-color: var(--sheet);
+  background-image: linear-gradient(to bottom, transparent 31px, var(--sheet-rule) 31px, var(--sheet-rule) 32px);
+  background-size: 100% 32px;
+  background-position: 0 16px;
+  background-attachment: local;
+  min-height: 260px;
+}
+.sheet__paper::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 48px;
+  width: 1.5px;
+  background: var(--sheet-margin);
+  min-height: 100%;
+}
+.sheet__line {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  height: 32px;
+  line-height: 32px;
+  font-family: var(--font-hand);
+  font-size: 25px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.sheet__line--note {
+  font-size: 20px;
+  color: var(--ink-soft);
+}
+.sheet__line--note .sheet__ink::before {
+  content: '— ';
+  opacity: 0.6;
+}
+.sheet__num {
+  position: absolute;
+  left: -40px;
+  width: 24px;
+  text-align: right;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+.sheet__ink {
+  position: relative;
+  display: inline-block;
+}
+
+/* The writing reveal: a clip from the left edge, then the pen rides the edge. */
+.sheet__ink.is-writing {
+  clip-path: inset(-12px 100% -12px -4px);
+  animation: sheet-write var(--dur) linear var(--delay) forwards;
+}
+@keyframes sheet-write {
+  to {
+    clip-path: inset(-12px -40px -12px -4px);
+  }
+}
+.sheet__pen {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  color: var(--ink);
+  stroke-width: 1.6;
+  opacity: 0;
+  transform: translate(-2px, -6px) rotate(8deg);
+  animation:
+    sheet-pen-move var(--dur) linear var(--delay) forwards,
+    sheet-pen-show var(--dur) step-end var(--delay) forwards;
+  pointer-events: none;
+}
+@keyframes sheet-pen-move {
+  from {
+    left: 0;
+  }
+  to {
+    left: 100%;
+  }
+}
+@keyframes sheet-pen-show {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Hand-drawn marks: stroke-dasharray from 1 to 0 with pathLength=1. */
+.sheet__mark {
+  position: absolute;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+  pointer-events: none;
+}
+.sheet__mark path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: sheet-draw var(--mdur, 0.55s) ease-out var(--delay) forwards;
+}
+@keyframes sheet-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.sheet__mark--circle {
+  inset: -7px -16px -6px -14px;
+  width: calc(100% + 30px);
+  height: calc(100% + 13px);
+  stroke: var(--ember);
+  stroke-width: 2.4;
+}
+.sheet__mark--strike {
+  left: -4px;
+  right: -4px;
+  top: 40%;
+  width: calc(100% + 8px);
+  height: 10px;
+  stroke: var(--ember);
+  stroke-width: 2.4;
+}
+.sheet__mark--check {
+  right: -34px;
+  top: 3px;
+  width: 24px;
+  height: 24px;
+  stroke: var(--ok);
+  stroke-width: 3;
+}
+.sheet__note {
+  font-size: 18px;
+  color: var(--ember-text);
+  opacity: 0;
+  animation: sheet-fade 300ms ease-out var(--delay) forwards;
+  margin-left: 18px;
+  white-space: nowrap;
+}
+.sheet__note--check {
+  color: var(--ok);
+  margin-left: 40px;
+}
+.sheet__gap {
+  gap: 10px;
+  margin-left: -34px;
+  opacity: 0;
+  animation: sheet-fade 300ms ease-out var(--delay) forwards;
+}
+.sheet__caret {
+  width: 28px;
+  height: 18px;
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+  transform: translateY(3px);
+}
+.sheet__caret path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: sheet-draw 0.45s ease-out var(--delay) forwards;
+}
+.sheet__gap-note {
+  font-size: 19px;
+  color: var(--ember-text);
+}
+@keyframes sheet-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Plain text view: same content, UI font, no animation. */
+.sheet__plain {
+  margin: 0;
+  padding: 16px 20px 24px 44px;
+  font-size: 15px;
+  line-height: 1.9;
+  overflow: auto;
+}
+.sheet__plain .is-note {
+  color: var(--ink-soft);
+}
+.sheet__plain-ann {
+  color: var(--ember-text);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet__ink.is-writing,
+  .sheet__pen,
+  .sheet__mark path,
+  .sheet__caret path,
+  .sheet__note,
+  .sheet__gap {
+    animation: none !important;
+    clip-path: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+  }
+  .sheet__pen {
+    display: none;
+  }
+}

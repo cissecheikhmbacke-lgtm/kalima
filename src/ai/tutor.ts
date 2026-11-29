@@ -161,13 +161,9 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner): Pro
   };
 
   // 3-4. Generate and parse, with one retry.
-  let first: CallResult;
-  try {
-    first = await run('tutor', prompt, req.policy);
-  } catch (e) {
-    // Device unavailable in strict mode, offline without device, quota...: the caller shows the error.
-    throw e;
-  }
+  // Errors (device unavailable in strict mode, offline without a device model, quota) go to
+  // the caller, which shows a short human message.
+  const first = await run('tutor', prompt, req.policy);
   record('tutor', first, prompt);
   let parsed = TutorReplySchema.safeParse(safeJson(first.text));
   let source = first.source;

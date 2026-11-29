@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import './ui/tokens.css';
 import './ui/base.css';
 import './ui/app.css';
+import './ui/session.css';
 import { App } from './app/App';
 import { startSync } from './data/sync';
 

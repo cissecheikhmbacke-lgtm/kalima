@@ -7,8 +7,10 @@ import { Layout } from './Layout';
 import { Landing } from '../features/Landing';
 import { Join } from '../features/student/Join';
 import { StudentHome } from '../features/student/StudentHome';
+import { Session } from '../features/student/Session';
 import { DevUI } from '../features/dev/DevUI';
 import { DevAI } from '../features/dev/DevAI';
+import { DevFonts } from '../features/dev/DevFonts';
 import { NotFound } from './NotFound';
 
 export function App() {
@@ -20,8 +22,10 @@ export function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/join" element={<Join />} />
             <Route path="/learn/:classId" element={<StudentHome />} />
+            <Route path="/learn/:classId/:packId" element={<Session />} />
             <Route path="/dev/ui" element={<DevUI />} />
             <Route path="/dev/ai" element={<DevAI />} />
+            <Route path="/dev/fonts" element={<DevFonts />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

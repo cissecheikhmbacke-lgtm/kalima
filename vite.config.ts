@@ -31,7 +31,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico,webmanifest}', 'fonts/Kalam-full.ttf'],
         // pdf.js worker is large; it is only needed by teachers (online), so skip precaching it.
         globIgnores: ['**/pdf.worker*'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,

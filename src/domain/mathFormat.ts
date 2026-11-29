@@ -38,6 +38,8 @@ export function plainMath(input: string): string {
   s = s.replace(/\^\{?([0-9n])\}?/g, (_, d: string) => SUPERSCRIPTS[d] ?? `^${d}`);
   // Square roots: sqrt(9) → √9 when simple, √(x + 1) otherwise.
   s = s.replace(/sqrt\(([^()]*)\)/g, (_, inner: string) => (/^[\w.²³]+$/.test(inner) ? `√${inner}` : `√(${inner})`));
+  // "2 x 6" written with the letter x between two numbers means times.
+  s = s.replace(/(\d|\))\s+x\s+(?=[a-z\d(])/g, '$1 × ');
   // Multiplication star.
   s = s.replace(/\s*\*\s*/g, (m) => (m.includes(' ') ? ' × ' : '×'));
   // Minus signs vs hyphens: a "-" is a minus when it sits between math, not inside a word.

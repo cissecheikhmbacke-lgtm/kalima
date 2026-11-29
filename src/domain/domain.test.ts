@@ -97,6 +97,8 @@ describe('plainMath', () => {
     expect(plainMath('-> x = 2')).toBe('→ x = 2');
     expect(plainMath('3*x')).toBe('3×x');
     expect(plainMath('2 * 3')).toBe('2 × 3');
+    expect(plainMath('= 3 x x + 3 x 4')).toBe('= 3 × x + 3 × 4');
+    expect(plainMath('2x + 3 = 7')).toBe('2x + 3 = 7');
   });
   it('keeps hyphens inside words but converts minus signs', () => {
     expect(plainMath('step-by-step')).toBe('step-by-step');

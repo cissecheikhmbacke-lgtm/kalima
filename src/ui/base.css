@@ -326,6 +326,7 @@ button.k-chip:hover {
 .k-banner__sub {
   font-weight: 500;
   opacity: 0.9;
+  margin-left: -4px;
 }
 
 /* ---------- Tabs ---------- */

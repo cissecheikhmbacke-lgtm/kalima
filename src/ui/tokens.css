@@ -30,9 +30,11 @@
   font-weight: 400;
   font-display: swap;
 }
+/* Kalam is the Sheet font (chosen in task 12). The full TTF is used because the latin
+   subset lacks √ and →, which students write all the time. */
 @font-face {
   font-family: 'Kalam';
-  src: url('/fonts/Kalam-400.woff2') format('woff2');
+  src: url('/fonts/Kalam-full.ttf') format('truetype');
   font-weight: 400;
   font-display: swap;
 }
@@ -71,7 +73,7 @@
   /* Type */
   --font-ui: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --font-hand: 'Patrick Hand', 'Kalam', 'Caveat', 'Comic Sans MS', cursive;
+  --font-hand: 'Kalam', 'Patrick Hand', 'Comic Sans MS', cursive;
 
   /* Shape */
   --r-card: 14px;

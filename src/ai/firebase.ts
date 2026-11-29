@@ -56,14 +56,13 @@ export const firebaseStatus = {
   error: '' as string,
 };
 
-let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 let db: Firestore | null = null;
 let ai: AI | null = null;
 
 if (firebaseStatus.configured) {
   try {
-    app = initializeApp(config);
+    const app: FirebaseApp = initializeApp(config);
 
     // --- App Check -------------------------------------------------------------
     const siteKey = env.VITE_RECAPTCHA_SITE_KEY as string | undefined;
