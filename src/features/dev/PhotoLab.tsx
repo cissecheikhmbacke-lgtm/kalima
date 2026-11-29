@@ -58,7 +58,7 @@ export function PhotoLab() {
     const t0 = performance.now();
     try {
       const data = await toBase64(file);
-      const r = await photoModel(mode).generateContent([PROMPT, { inlineData: { mimeType: file.type, data } }]);
+      const r = await photoModel(mode).generateContent([PROMPT, { type: 'inlineData', inlineData: { mimeType: file.type, data } }]);
       setOut((o) => ({ ...o, [mode]: { text: r.response.text(), source: r.response.inferenceSource, ms: Math.round(performance.now() - t0) } }));
     } catch (e) {
       setOut((o) => ({ ...o, [mode]: { error: humanizeAiError(e).message } }));
