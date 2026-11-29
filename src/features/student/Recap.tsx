@@ -13,8 +13,11 @@ import { ArrowLeft, BookOpen, Cloud, Cpu, Lightbulb, PencilLine, RotateCcw, Thum
 import { Button, Chip, TypingDots } from '../../ui/components';
 import type { SessionRecord } from '../../data/db';
 import type { CoursePack, PackDoc } from '../../domain/schemas';
-import { generate } from '../../ai/call';
-import { inferenceModeFor, textModel } from '../../ai/models';
+import { AiTimeoutError, DEVICE_TOO_SLOW, LOCAL_TIMEOUT_MS, generateLocalFirst } from '../../ai/call';
+import { utf8Bytes } from '../../domain/privacy';
+import { InferenceMode, inferenceModeFor, textModel } from '../../ai/models';
+import { getDeviceState } from '../../ai/device';
+import type { CallLog } from '../../ai/tutor';
 import { collectItems, retrieve } from '../../domain/retrieval';
 import { useJoinedClass } from './useJoined';
 
@@ -85,6 +88,7 @@ export function Recap({
   onNew,
   onFinished,
   update,
+  recordCalls,
 }: {
   rec: SessionRecord;
   pack: PackDoc;
@@ -93,11 +97,14 @@ export function Recap({
   onNew: () => void;
   onFinished: () => void;
   update: (fn: (r: SessionRecord) => SessionRecord) => void;
+  /** Adds a cloud recap call to the privacy counter. */
+  recordCalls: (calls: CallLog[], deviceState: string) => void;
 }) {
   const data = useMemo(() => computeRecap(rec, pack, courses), [rec, pack, courses]);
   const { joined } = useJoinedClass(rec.classId);
   const revision = joined?.packs.find((p) => p.kind === 'course');
-  const [summary, setSummary] = useState<{ text: string; source: string } | null | 'busy'>('busy');
+  const [summary, setSummary] = useState<{ text: string; source: string; reason?: string } | null | 'busy'>('busy');
+  const [timedOut, setTimedOut] = useState(false);
   const once = useRef(false);
 
   useEffect(() => {
@@ -107,9 +114,26 @@ export function Recap({
       update((r) => ({ ...r, finishedAt: Date.now() }));
       onFinished();
     }
-    generate(textModel(inferenceModeFor(pack.policy)), recapPrompt(data, pack.kind === 'assignment'))
-      .then((r) => setSummary({ text: r.text.trim(), source: r.source }))
-      .catch(() => setSummary(null));
+    // On device first, with a 15 s deadline. On timeout: cloud retry ("prefer on device"),
+    // or no AI summary at all ("strict"): the facts below never need the model.
+    const strict = pack.policy.inference === 'strict_on_device';
+    const device = getDeviceState().availability;
+    const prompt = recapPrompt(data, pack.kind === 'assignment');
+    generateLocalFirst(textModel(inferenceModeFor(pack.policy)), () => textModel(InferenceMode.ONLY_IN_CLOUD), prompt, {
+      timeoutMs: strict || device === 'available' ? LOCAL_TIMEOUT_MS.recap : undefined,
+      strict,
+    })
+      .then((r) => {
+        recordCalls(
+          [{ purpose: 'recap', source: r.source, bytesSent: r.bytesSent, ms: r.ms, promptBytes: utf8Bytes(prompt), fallbackReason: r.fallbackReason }],
+          device,
+        );
+        setSummary({ text: r.text.trim(), source: r.source, reason: r.fallbackReason === 'device_timeout' ? DEVICE_TOO_SLOW : undefined });
+      })
+      .catch((e) => {
+        setTimedOut(e instanceof AiTimeoutError);
+        setSummary(null);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -124,12 +148,15 @@ export function Recap({
           ) : summary ? (
             <>
               <p>{summary.text}</p>
-              <Chip tone={summary.source === 'on_device' ? 'sage' : 'default'} icon={summary.source === 'on_device' ? Cpu : Cloud}>
+              <Chip tone={summary.source === 'on_device' ? 'sage' : 'default'} icon={summary.source === 'on_device' ? Cpu : Cloud} title={summary.reason}>
                 {summary.source === 'on_device' ? 'Written on this device' : 'Written in the cloud'}
+                {summary.reason && <span className="muted"> · {summary.reason}</span>}
               </Chip>
             </>
           ) : (
-            <p className="muted">Here is what you did in this session.</p>
+            <p className="muted">
+              {timedOut ? 'The on-device AI is taking too long to write a summary. ' : ''}Here is what you did in this session.
+            </p>
           )}
         </div>
 

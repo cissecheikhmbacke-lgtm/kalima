@@ -84,7 +84,7 @@ export function DevUI() {
               Offline
             </Chip>
             <Chip tone="sage" icon={ShieldCheck}>
-              0 bytes left this device
+              0 bytes sent to a cloud AI
             </Chip>
             <Chip tone="ember">Draft</Chip>
             <Chip tone="ink">Published</Chip>

@@ -22,8 +22,13 @@ Adresse : `http://localhost:5173` (lance `npm run dev` dans `C:\dev\kalima`), pu
 3. Note le temps de réponse approximatif (Gemini Nano peut mettre 2 à 10 s).
 
 ### 2. Compteur de confidentialité à 0
-1. Dans la même session, clique sur le compteur (« … left this device »).
-   - Attendu : **0 bytes of your work sent to a cloud AI**. Seuls des « Anonymous event » apparaissent (quelques dizaines d'octets chacun).
+1. À l'ouverture de la séance, avant toute question, la puce affiche **0 bytes sent to a cloud AI** (l'événement anonyme `session_start`, ~99 octets, n'est pas compté dans ce libellé).
+2. Dans la même session, clique sur le compteur (« … sent to a cloud AI »).
+   - Attendu : **0 bytes of your data sent to a cloud AI**. Les « Anonymous event » apparaissent dans le détail et dans le second total (quelques dizaines d'octets chacun).
+
+### 2 bis. Délai maximal du modèle local
+1. Règle « prefer on device » : si Gemini Nano ne répond pas en 20 s, la réponse arrive du cloud avec la puce **Cloud · Device model too slow, used the cloud**, et le compteur affiche les octets envoyés avec cette raison.
+2. Règle « strict » : au bout de 20 s, le tuteur affiche « The on-device tutor is taking too long. Here is your teacher's next hint. » suivi de l'indice du prof (puce **Teacher's hint**). Rien n'est envoyé au cloud.
 
 ### 3. Check my work (la feuille) sur l'appareil
 1. Sous la boîte de travail, clique l'échantillon **Sign error**, puis **Check my work**.

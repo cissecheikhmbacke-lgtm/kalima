@@ -75,8 +75,13 @@ function hybrid(
 }
 
 /** Model used by the student tutor. Structured output (TutorReply JSON). */
-export function tutorModel(policy: Pick<Policy, 'inference'>): GenerativeModel {
-  return hybrid('tutor', inferenceModeFor(policy), cloudModels.tutor, TUTOR_REPLY_JSON_SCHEMA as never, 0.3);
+export function tutorModel(policy: Pick<Policy, 'inference'>, mode = inferenceModeFor(policy)): GenerativeModel {
+  return hybrid('tutor', mode, cloudModels.tutor, TUTOR_REPLY_JSON_SCHEMA as never, 0.3);
+}
+
+/** Tutor model forced to the cloud: the retry after an on-device timeout ("prefer on device" only). */
+export function cloudTutorModel(): GenerativeModel {
+  return tutorModel({ inference: 'prefer_on_device' }, InferenceMode.ONLY_IN_CLOUD);
 }
 
 /** Leak guard: same placement as the tutor (it must not send work to the cloud in strict mode). */

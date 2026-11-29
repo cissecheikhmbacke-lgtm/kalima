@@ -30,6 +30,10 @@ export type ChatMessage = {
   exerciseId?: string;
   reply?: TutorReply;
   source?: 'on_device' | 'in_cloud' | 'fallback';
+  /** Why the reply came from `source` when it is unexpected, e.g. "Device model too slow, used the cloud". */
+  sourceReason?: string;
+  /** A line shown above the reply, e.g. the strict-mode timeout notice. */
+  notice?: string;
   ms?: number;
   offerSendToTeacher?: boolean;
   sentToTeacher?: boolean;

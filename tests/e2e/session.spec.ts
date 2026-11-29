@@ -19,7 +19,8 @@ test('assignment flow: check my work, refusal, hint, false claim, send to teache
   await join(page);
   await page.getByTestId('pack-alg-hw-linear-1').click();
   await expect(page.getByText('Assignment mode')).toBeVisible();
-  await expect(page.getByTestId('privacy-chip')).toContainText('left this device');
+  // Before any question: the anonymous session_start event is not student data sent to an AI.
+  await expect(page.getByTestId('privacy-chip')).toHaveText('0 bytes sent to a cloud AI');
   await expect(page.getByTestId('get-hint')).toBeDisabled();
   await page.screenshot({ path: 'docs/screenshots/session-empty-1440x900.png' });
 

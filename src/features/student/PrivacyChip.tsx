@@ -1,6 +1,10 @@
 /*
-  PrivacyChip.tsx: "0 bytes left this device" (spec 4.6). Clicking opens the list of
-  everything this session sent: time, type, size and the reason, in plain words.
+  PrivacyChip.tsx: "0 bytes sent to a cloud AI" (spec 4.6). The headline counts only what
+  a cloud AI received from this student (prompts of cloud calls). Anonymous events for the
+  teacher (session started, hint used...) are real traffic too, but they carry no name and
+  nothing the student wrote, so they are listed in the details instead of the headline:
+  a session used to open on "99 bytes left this device" because of its session_start event.
+  Clicking opens the list of everything this session sent: time, type, size and the reason.
 */
 import { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
@@ -18,21 +22,28 @@ export function PrivacyChip({ items, strict }: { items: OutgoingItem[]; strict: 
   const [open, setOpen] = useState(false);
   const total = totalBytes(items);
   const ai = aiBytes(items);
+  const other = total - ai;
   return (
     <>
-      <Chip tone={ai === 0 ? 'sage' : 'default'} icon={ShieldCheck} onClick={() => setOpen(true)} aria-label={`${formatBytes(total)} left this device. See details`}>
-        <span data-testid="privacy-chip">{formatBytes(total)} left this device</span>
+      <Chip
+        tone={ai === 0 ? 'sage' : 'default'}
+        icon={ShieldCheck}
+        onClick={() => setOpen(true)}
+        title={`${formatBytes(other)} of anonymous data for your teacher (not sent to an AI)`}
+        aria-label={`${formatBytes(ai)} of your data sent to a cloud AI. ${formatBytes(other)} of anonymous data for your teacher. See details`}
+      >
+        <span data-testid="privacy-chip">{formatBytes(ai)} sent to a cloud AI</span>
       </Chip>
       <Modal open={open} title="What left this device" onClose={() => setOpen(false)} width={600}>
         <div className="privacy">
           <div className="privacy__sum">
             <div>
-              <div className="privacy__big">{formatBytes(ai)}</div>
-              <div className="tiny muted">of your work sent to a cloud AI</div>
+              <div className="privacy__big" data-testid="privacy-ai-bytes">{formatBytes(ai)}</div>
+              <div className="tiny muted">of your data sent to a cloud AI</div>
             </div>
             <div>
-              <div className="privacy__big">{formatBytes(total - ai)}</div>
-              <div className="tiny muted">anonymous data for your teacher</div>
+              <div className="privacy__big" data-testid="privacy-other-bytes">{formatBytes(other)}</div>
+              <div className="tiny muted">anonymous data for your teacher (events, quiz scores, questions you chose to send). Never sent to an AI.</div>
             </div>
           </div>
           <p className="small muted" style={{ margin: '14px 0' }}>

@@ -12,6 +12,7 @@ import { enqueue } from '../../data/sync';
 import { randomId } from '../../data/remote';
 import { jsonBytes, type OutgoingItem } from '../../domain/privacy';
 import type { CallLog } from '../../ai/tutor';
+import { cloudCallItems, eventItem } from './ledger';
 
 export type EventType =
   | 'session_start'
@@ -87,12 +88,7 @@ export function useSession(classId: string | undefined, packId: string | undefin
   ) {
     const payload = { packId: r.packId, ...extra, type, ts: Date.now(), session: r.id };
     void enqueue(r.classId, 'events', payload);
-    const item: OutgoingItem = {
-      ts: payload.ts,
-      type: 'event',
-      bytes: jsonBytes(payload),
-      reason: `Anonymous event: ${type.replace(/_/g, ' ')}`,
-    };
+    const item = eventItem(payload);
     const cur = recRef.current;
     if (cur) {
       const next = { ...cur, outgoing: [...cur.outgoing, item] };
@@ -113,19 +109,7 @@ export function useSession(classId: string | undefined, packId: string | undefin
   /** Adds cloud AI calls to the privacy ledger. On-device calls send nothing. */
   const recordCalls = useCallback(
     (calls: CallLog[], deviceState: string) => {
-      for (const c of calls) {
-        if (c.source !== 'in_cloud' || !c.bytesSent) continue;
-        const why =
-          deviceState === 'available'
-            ? 'Cloud: the device model could not take this request'
-            : `Cloud fallback: device model ${deviceState === 'no-api' ? 'not in this browser' : deviceState === 'downloading' ? 'still downloading' : 'not available'}`;
-        pushOutgoing({
-          ts: Date.now(),
-          type: 'ai_cloud',
-          bytes: c.bytesSent,
-          reason: `${why} (${c.purpose === 'guard' ? 'answer guard' : c.purpose === 'fix' ? 'JSON repair' : 'tutor reply'})`,
-        });
-      }
+      for (const item of cloudCallItems(calls, deviceState)) pushOutgoing(item);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],

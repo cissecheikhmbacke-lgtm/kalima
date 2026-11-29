@@ -188,6 +188,8 @@ function SessionScreen({ classId, className, teacherName, pack, courses }: Props
         text: r.reply.message,
         reply: r.reply,
         source: r.source,
+        sourceReason: r.sourceReason,
+        notice: r.notice,
         ms: r.ms,
         action,
         exerciseId: exId,
@@ -246,8 +248,13 @@ function SessionScreen({ classId, className, teacherName, pack, courses }: Props
         <div className="session__meta">
           {isA && exercise && <HintDots used={progress.shownLevel} max={Math.min(maxHints, 3)} />}
           {lastTutor?.source && lastTutor.source !== 'fallback' && (
-            <Chip tone={lastTutor.source === 'on_device' ? 'sage' : 'default'} icon={lastTutor.source === 'on_device' ? Cpu : Cloud} title="Where the last reply was computed">
+            <Chip
+              tone={lastTutor.source === 'on_device' ? 'sage' : 'default'}
+              icon={lastTutor.source === 'on_device' ? Cpu : Cloud}
+              title={lastTutor.sourceReason ?? 'Where the last reply was computed'}
+            >
               <span data-testid="inference-chip">{lastTutor.source === 'on_device' ? 'On-device' : 'Cloud'}</span>
+              {lastTutor.sourceReason && <span className="muted" data-testid="inference-reason">· {lastTutor.sourceReason}</span>}
             </Chip>
           )}
           <PrivacyChip items={rec.outgoing} strict={pack.policy.inference === 'strict_on_device'} />
@@ -269,6 +276,7 @@ function SessionScreen({ classId, className, teacherName, pack, courses }: Props
           }}
           onFinished={() => s.logEvent('session_finish', {})}
           update={s.update}
+          recordCalls={s.recordCalls}
         />
       ) : (
         <div className={cx('session__grid', sheetMsg && 'has-sheet')}>

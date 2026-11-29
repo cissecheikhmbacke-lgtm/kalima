@@ -16,10 +16,24 @@
   Every model call records where it really ran (inferenceSource) and how many bytes left
   the device, for the inference chip and the privacy counter.
 
+  Every on-device call has a deadline (tutor and JSON fix 20 s, guard 8 s, see makeRunner).
+  On timeout, "prefer on device" re-sends the same prompt to the cloud (the reply carries
+  sourceReason), "strict on device" shows the teacher's next hint, and a guard timeout only
+  skips the guard: the plain-code checks of step 5 have already run.
+
   The model runner is injectable so unit tests can replace the AI with a script.
 */
-import { generate, parseJsonLoose, type CallResult } from './call';
-import { guardModel, tutorModel } from './models';
+import type { GenerativeModel } from 'firebase/ai';
+import {
+  AiTimeoutError,
+  DEVICE_TOO_SLOW,
+  LOCAL_TIMEOUT_MS,
+  generateLocalFirst,
+  parseJsonLoose,
+  type CallResult,
+} from './call';
+import { cloudTutorModel, guardModel, tutorModel } from './models';
+import { getDeviceState } from './device';
 import { composeTutorPrompt, fixJsonPrompt, type TutorAction } from './prompts/tutor';
 import { guardPrompt } from './prompts/guard';
 import { collectItems, retrieve } from '../domain/retrieval';
@@ -39,9 +53,50 @@ import {
 export type ModelPurpose = 'tutor' | 'fix' | 'guard';
 export type Runner = (purpose: ModelPurpose, prompt: string, policy: Policy) => Promise<CallResult>;
 
+/** Deadline of each on-device call, per purpose. */
+export const TIMEOUT_FOR: Record<ModelPurpose, number> = {
+  tutor: LOCAL_TIMEOUT_MS.tutor,
+  fix: LOCAL_TIMEOUT_MS.tutor,
+  guard: LOCAL_TIMEOUT_MS.guard,
+};
+
+export type ModelSet = {
+  /** The model placed by the teacher's rule (PREFER_ON_DEVICE or ONLY_ON_DEVICE). */
+  local: (purpose: ModelPurpose, policy: Policy) => GenerativeModel;
+  /** The same role forced to ONLY_IN_CLOUD, for the retry after a timeout. */
+  cloud: (purpose: ModelPurpose) => GenerativeModel;
+  /**
+   * Will this call run on device? In "prefer on device" without a ready Gemini Nano the SDK
+   * goes straight to the cloud, and a cloud call must not be re-sent as "device too slow".
+   */
+  expectLocal: (policy: Policy) => boolean;
+};
+
+/**
+ * Builds a runner with deadlines. The guard is never re-sent to the cloud: on timeout it
+ * throws, and askTutor keeps the reply (already checked by plain code).
+ */
+export function makeRunner(models: ModelSet, timeouts: Record<ModelPurpose, number> = TIMEOUT_FOR): Runner {
+  return (purpose, prompt, policy) => {
+    const strict = policy.inference === 'strict_on_device';
+    return generateLocalFirst(models.local(purpose, policy), () => models.cloud(purpose), prompt, {
+      timeoutMs: strict || models.expectLocal(policy) ? timeouts[purpose] : undefined,
+      strict,
+      retryInCloud: purpose !== 'guard',
+    });
+  };
+}
+
 /** Default runner: the real hybrid models. */
-export const realRunner: Runner = (purpose, prompt, policy) =>
-  generate(purpose === 'guard' ? guardModel(policy) : tutorModel(policy), prompt);
+export const realRunner: Runner = makeRunner({
+  local: (purpose, policy) => (purpose === 'guard' ? guardModel(policy) : tutorModel(policy)),
+  cloud: () => cloudTutorModel(),
+  expectLocal: () => getDeviceState().availability === 'available',
+});
+
+/** Shown above the teacher's hint when the on-device tutor timed out in strict mode. */
+export const DEVICE_SLOW_HINT = "The on-device tutor is taking too long. Here is your teacher's next hint.";
+export const DEVICE_SLOW_NO_HINT = 'The on-device tutor is taking too long. Try again in a moment.';
 
 export type TutorRequest = {
   mode: Mode;
@@ -57,12 +112,23 @@ export type TutorRequest = {
   history: Array<{ role: 'student' | 'tutor'; text: string }>;
 };
 
-export type CallLog = { purpose: ModelPurpose; source: CallResult['source']; bytesSent: number; ms: number; promptBytes: number };
+export type CallLog = {
+  purpose: ModelPurpose | 'recap';
+  source: CallResult['source'];
+  bytesSent: number;
+  ms: number;
+  promptBytes: number;
+  fallbackReason?: CallResult['fallbackReason'];
+};
 
 export type TutorResult = {
   reply: TutorReply;
   /** Where the tutor reply came from. "fallback" = no usable model reply. */
   source: 'on_device' | 'in_cloud' | 'fallback';
+  /** Why the reply came from there, when it is not the expected place (e.g. DEVICE_TOO_SLOW). */
+  sourceReason?: string;
+  /** A line shown above the reply (e.g. the strict-mode timeout notice). */
+  notice?: string;
   ms: number;
   calls: CallLog[];
   actions: string[];
@@ -141,7 +207,14 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner): Pro
   });
 
   const record = (purpose: ModelPurpose, r: CallResult, p: string) =>
-    calls.push({ purpose, source: r.source, bytesSent: r.bytesSent, ms: r.ms, promptBytes: new TextEncoder().encode(p).length });
+    calls.push({
+      purpose,
+      source: r.source,
+      bytesSent: r.bytesSent,
+      ms: r.ms,
+      promptBytes: new TextEncoder().encode(p).length,
+      fallbackReason: r.fallbackReason,
+    });
 
   const ctx = {
     mode: req.mode,
@@ -165,13 +238,26 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner): Pro
     };
   };
 
+  // Strict mode, the device did not answer in time: the teacher's next hint, with a clear notice.
+  const timeoutFallback = (): TutorResult => {
+    const r = fallback(['device_timeout']);
+    return { ...r, notice: r.reply.kind === 'hint' ? DEVICE_SLOW_HINT : DEVICE_SLOW_NO_HINT };
+  };
+
   // 3-4. Generate and parse, with one retry.
   // Errors (device unavailable in strict mode, offline without a device model, quota) go to
   // the caller, which shows a short human message.
-  const first = await run('tutor', prompt, req.policy);
+  let first: CallResult;
+  try {
+    first = await run('tutor', prompt, req.policy);
+  } catch (e) {
+    if (e instanceof AiTimeoutError) return timeoutFallback();
+    throw e;
+  }
   record('tutor', first, prompt);
   let parsed = TutorReplySchema.safeParse(safeJson(first.text));
   let source = first.source;
+  let fallbackReason = first.fallbackReason;
   if (!parsed.success && first.source === 'on_device') {
     try {
       const fixPrompt = fixJsonPrompt(first.text);
@@ -179,7 +265,9 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner): Pro
       record('fix', second, fixPrompt);
       parsed = TutorReplySchema.safeParse(safeJson(second.text));
       source = second.source;
-    } catch {
+      fallbackReason = second.fallbackReason;
+    } catch (e) {
+      if (e instanceof AiTimeoutError) return timeoutFallback();
       /* fall through */
     }
   }
@@ -216,7 +304,10 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner): Pro
   const enforced = enforce(reply, ctx);
   reply = enforced.reply;
   const actions = [...extra, ...enforced.actions];
-  if (actions.includes('message_final_answer_blocked')) source = first.source;
+  if (actions.includes('message_final_answer_blocked')) {
+    source = first.source;
+    fallbackReason = first.fallbackReason;
+  }
 
   // 6. Leak guard (assignment mode, on device only, skipped for harmless kinds).
   let guardBlocked = false;
@@ -236,14 +327,16 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner): Pro
         // Never return the same text the guard just blocked.
         reply = fb.message === reply.message ? { kind: 'question', message: 'What have you tried so far? Write your next step and I will look at it.', sources: [], confidence: 1 } : fb;
       }
-    } catch {
-      actions.push('guard_unavailable');
+    } catch (e) {
+      // Never block on the guard: the reply already passed the plain-code checks (step 5).
+      actions.push(e instanceof AiTimeoutError ? 'guard_timeout' : 'guard_unavailable');
     }
   }
 
   return {
     reply,
     source,
+    sourceReason: source === 'in_cloud' && fallbackReason === 'device_timeout' ? DEVICE_TOO_SLOW : undefined,
     ms: Date.now() - t0,
     calls,
     actions,

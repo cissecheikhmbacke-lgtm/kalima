@@ -202,10 +202,20 @@ function TutorMessage({
         </span>
         <span className="grow" />
         {m.source === 'on_device' && <Chip tone="sage" icon={Cpu} className="msg__src">On-device</Chip>}
-        {m.source === 'in_cloud' && <Chip icon={Cloud} className="msg__src">Cloud</Chip>}
+        {m.source === 'in_cloud' && (
+          <Chip icon={Cloud} className="msg__src" title={m.sourceReason} data-testid="msg-source">
+            Cloud{m.sourceReason && <span className="muted"> · {m.sourceReason}</span>}
+          </Chip>
+        )}
         {m.source === 'fallback' && <Chip tone="quiet" icon={BookMarked} className="msg__src">Teacher's hint</Chip>}
       </div>
       <div className="msg__body">
+        {m.notice && (
+          <p className="small muted" data-testid="msg-notice" style={{ marginBottom: 6 }}>
+            <AlertTriangle size={13} aria-hidden style={{ verticalAlign: '-2px', marginRight: 4 }} />
+            {m.notice}
+          </p>
+        )}
         {isCounter ? (
           <>
             <p className="msg__counter">{firstLine}</p>
