@@ -1,0 +1,108 @@
+/*
+  tokens.css: the Kalima design tokens (spec section 9) as CSS variables.
+  Every color, radius, shadow and font in the app comes from here, so the whole
+  product can be re-themed in one place. Contrast of each text/background pair is
+  checked by `npm run contrast` (scripts/contrast.mjs).
+*/
+
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/InstrumentSans-Variable.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fraunces';
+  src: url('/fonts/Fraunces-Variable.woff2') format('woff2');
+  font-weight: 300 800;
+  font-display: swap;
+}
+/* The three handwriting candidates for the Sheet (spec section 8). */
+@font-face {
+  font-family: 'Caveat';
+  src: url('/fonts/Caveat-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Patrick Hand';
+  src: url('/fonts/PatrickHand-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Kalam';
+  src: url('/fonts/Kalam-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  /* Palette */
+  --ink: #142452;
+  --ink-soft: #46527a;
+  --ink-faint: #6b7392; /* large text / meta only (>= 4.5:1 on paper checked) */
+  --paper: #faf6ef;
+  --paper-deep: #f3ede2;
+  --surface: #ffffff;
+  --line: #e6dfd2;
+  --line-strong: #d6ccb9;
+  --ember: #de522b;
+  --ember-text: #b8401f;
+  --ember-tint: #fbe7de;
+  --ember-tint-strong: #f6d2c2;
+  --sage: #5c706c;
+  --sage-text: #4e615d;
+  --sage-tint: #e5ece9;
+  --mist: #889696;
+  --sheet: #fffdf7;
+  --sheet-rule: #ece4d3;
+  --sheet-margin: #f2b9a8;
+  --danger: #b3261e;
+  --danger-tint: #fbe4e2;
+  --ok: #2f6b4f;
+  --ok-tint: #e2f0e8;
+
+  /* Mode accent: switched by [data-mode] on the session screen */
+  --accent: var(--ink);
+  --accent-text: var(--ink);
+  --accent-tint: var(--paper-deep);
+
+  /* Type */
+  --font-ui: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-hand: 'Patrick Hand', 'Kalam', 'Caveat', 'Comic Sans MS', cursive;
+
+  /* Shape */
+  --r-card: 14px;
+  --r-btn: 10px;
+  --r-pill: 999px;
+  --shadow: 0 1px 2px rgba(20, 36, 82, 0.06), 0 4px 16px rgba(20, 36, 82, 0.06);
+  --shadow-lift: 0 2px 4px rgba(20, 36, 82, 0.07), 0 12px 32px rgba(20, 36, 82, 0.1);
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-fast: 150ms;
+  --t: 220ms;
+
+  /* Spacing (8px grid) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+}
+
+[data-mode='assignment'] {
+  --accent: var(--ember);
+  --accent-text: var(--ember-text);
+  --accent-tint: var(--ember-tint);
+}
+[data-mode='revision'] {
+  --accent: var(--sage);
+  --accent-text: var(--sage-text);
+  --accent-tint: var(--sage-tint);
+}

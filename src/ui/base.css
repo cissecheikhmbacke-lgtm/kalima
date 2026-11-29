@@ -1,0 +1,618 @@
+/*
+  base.css: reset, page defaults and the shared component styles.
+  Class names are short and flat (k-btn, k-chip...) so components stay readable.
+*/
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15.5px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-variation-settings: 'opsz' 72, 'SOFT' 50;
+  letter-spacing: -0.02em;
+}
+p {
+  margin: 0;
+}
+a {
+  color: inherit;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+::selection {
+  background: var(--ember-tint-strong);
+}
+.muted {
+  color: var(--ink-soft);
+}
+.small {
+  font-size: 13.5px;
+}
+.tiny {
+  font-size: 12.5px;
+}
+.eyebrow {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.wrap {
+  flex-wrap: wrap;
+}
+
+/* ---------- Button ---------- */
+.k-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-btn);
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: 14.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+  text-decoration: none;
+}
+.k-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.k-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.k-btn svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.75;
+  flex: none;
+}
+.k-btn--lg {
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: 15.5px;
+}
+.k-btn--sm {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13.5px;
+}
+.k-btn--primary {
+  background: var(--ink);
+  color: #fff;
+}
+.k-btn--primary:hover:not(:disabled) {
+  background: #1d3170;
+}
+.k-btn--accent {
+  background: var(--accent-text);
+  color: #fff;
+}
+.k-btn--accent:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+.k-btn--secondary {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.k-btn--secondary:hover:not(:disabled) {
+  border-color: var(--ink-soft);
+  background: #fffefb;
+}
+.k-btn--ghost {
+  background: transparent;
+  color: var(--ink);
+}
+.k-btn--ghost:hover:not(:disabled) {
+  background: rgba(20, 36, 82, 0.06);
+}
+.k-btn--danger {
+  background: var(--surface);
+  border-color: #e9b8b3;
+  color: var(--danger);
+}
+.k-btn--danger:hover:not(:disabled) {
+  background: var(--danger-tint);
+}
+.k-iconbtn {
+  min-height: 34px;
+  width: 34px;
+  padding: 0;
+}
+
+/* ---------- Chip ---------- */
+.k-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+.k-chip svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.9;
+}
+button.k-chip {
+  cursor: pointer;
+}
+button.k-chip:hover {
+  border-color: var(--line-strong);
+}
+.k-chip--ink {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.k-chip--ember {
+  background: var(--ember-tint);
+  border-color: var(--ember-tint-strong);
+  color: var(--ember-text);
+}
+.k-chip--sage {
+  background: var(--sage-tint);
+  border-color: #cfdbd6;
+  color: var(--sage-text);
+}
+.k-chip--ok {
+  background: var(--ok-tint);
+  border-color: #c6e0d1;
+  color: var(--ok);
+}
+.k-chip--danger {
+  background: var(--danger-tint);
+  border-color: #f0c4bf;
+  color: var(--danger);
+}
+.k-chip--quiet {
+  background: transparent;
+  border-color: var(--line);
+}
+.k-chip--tag {
+  height: 20px;
+  padding: 0 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--paper-deep);
+  border-color: transparent;
+  color: var(--ink-soft);
+}
+.k-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+/* ---------- Card ---------- */
+.k-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+}
+.k-card--pad {
+  padding: var(--s5);
+}
+.k-card--link {
+  text-decoration: none;
+  display: block;
+  transition:
+    box-shadow var(--t) var(--ease),
+    transform var(--t) var(--ease),
+    border-color var(--t) var(--ease);
+}
+.k-card--link:hover {
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-1px);
+  border-color: var(--line-strong);
+}
+
+/* ---------- Banner ---------- */
+.k-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: var(--r-btn);
+  font-size: 14px;
+  font-weight: 600;
+}
+.k-banner svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+}
+.k-banner--assignment {
+  background: var(--ember-tint);
+  color: var(--ember-text);
+  box-shadow: inset 3px 0 0 var(--ember);
+}
+.k-banner--revision {
+  background: var(--sage-tint);
+  color: var(--sage-text);
+  box-shadow: inset 3px 0 0 var(--sage);
+}
+.k-banner--info {
+  background: var(--paper-deep);
+  color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--ink-soft);
+  font-weight: 500;
+}
+.k-banner--warn {
+  background: var(--danger-tint);
+  color: var(--danger);
+  box-shadow: inset 3px 0 0 var(--danger);
+  font-weight: 500;
+}
+.k-banner__sub {
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+/* ---------- Tabs ---------- */
+.k-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.k-tab {
+  position: relative;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-size: 14.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.k-tab:hover {
+  color: var(--ink);
+}
+.k-tab[aria-selected='true'] {
+  color: var(--ink);
+}
+.k-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.k-tab .k-count {
+  font-size: 12px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+}
+
+/* ---------- Inputs ---------- */
+.k-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.k-label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.k-help {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.k-input,
+.k-textarea,
+.k-select {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: var(--r-btn);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  transition:
+    border-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+.k-textarea {
+  resize: vertical;
+  line-height: 1.55;
+}
+.k-input:focus,
+.k-textarea:focus,
+.k-select:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(20, 36, 82, 0.12);
+}
+.k-input::placeholder,
+.k-textarea::placeholder {
+  color: #8a8fa5;
+}
+
+/* Work box: a textarea with line numbers in the gutter */
+.k-work {
+  position: relative;
+  display: flex;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+.k-work:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(20, 36, 82, 0.12);
+}
+.k-work__gutter {
+  flex: none;
+  width: 34px;
+  padding: 10px 0;
+  text-align: right;
+  padding-right: 8px;
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+  color: #8a8fa5;
+  font-size: 13px;
+  line-height: 26px;
+  user-select: none;
+  overflow: hidden;
+}
+.k-work__area {
+  flex: 1;
+  border: 0;
+  outline: none;
+  resize: none;
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: 26px;
+  background: transparent;
+  min-height: 140px;
+  white-space: pre;
+  overflow-x: auto;
+}
+.k-work__area::placeholder {
+  color: #8a8fa5;
+  white-space: pre-line;
+}
+
+/* ---------- Modal ---------- */
+.k-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 36, 82, 0.28);
+  display: grid;
+  place-items: center;
+  z-index: 50;
+  padding: 24px;
+  animation: k-fade var(--t) var(--ease);
+}
+.k-modal {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  background: var(--surface);
+  border-radius: 18px;
+  box-shadow: var(--shadow-lift);
+  animation: k-rise var(--t) var(--ease);
+}
+.k-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px 12px;
+}
+.k-modal__body {
+  padding: 0 22px 22px;
+}
+
+/* ---------- Toast ---------- */
+.k-toasts {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 60;
+  pointer-events: none;
+}
+.k-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--shadow-lift);
+  animation: k-rise var(--t) var(--ease);
+}
+.k-toast svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Empty state ---------- */
+.k-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 36px 24px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-card);
+  background: rgba(255, 255, 255, 0.5);
+}
+.k-empty__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+}
+.k-empty__icon svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.75;
+}
+
+/* ---------- Typing indicator (no spinners anywhere) ---------- */
+.k-typing {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 0;
+}
+.k-typing span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mist);
+  animation: k-bounce 1.2s infinite ease-in-out;
+}
+.k-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.k-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* ---------- Progress bar ---------- */
+.k-progress {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--paper-deep);
+  overflow: hidden;
+}
+.k-progress > div {
+  height: 100%;
+  background: var(--ink);
+  border-radius: 99px;
+  transition: width 300ms var(--ease);
+}
+
+@keyframes k-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes k-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes k-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
