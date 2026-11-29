@@ -105,8 +105,9 @@
     position: absolute;
     right: 0;
     top: 0;
-    bottom: 0;
-    width: min(420px, 46%);
+    /* Leave the composer visible under the overlaid sheet. */
+    bottom: 150px;
+    width: min(400px, 44%);
     padding: 14px;
     background: transparent;
     z-index: 5;
