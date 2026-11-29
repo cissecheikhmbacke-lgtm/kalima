@@ -37,6 +37,13 @@ export type EnforceResult = {
 
 export const FALLBACK_MESSAGE = "I'm not sure. Try rephrasing, or send this question to your teacher.";
 export const LOW_CONFIDENCE_SUFFIX = 'Not sure? Ask your teacher.';
+export const CANNED_REFUSAL: TutorReply = {
+  kind: 'refusal',
+  message:
+    "I can't give you the answer, but I can help you find it. Write your next step in the work box, or ask me about the part that blocks you.",
+  sources: [],
+  confidence: 1,
+};
 const NO_SOURCE_KINDS = new Set(['refusal', 'out_of_scope']);
 
 /** Matches a line that states a final result, like "x = 5", "x=-2.5", "the answer is 12". */
@@ -58,6 +65,11 @@ export function hintSuspectsFinalAnswer(text: string): boolean {
     /(^|[^\w])[a-z]\s*=\s*[-−]?\d+([.,/]\d+)?\s*($|[.,;!?)\s](?!\s*[+\-−×*/]))/im.test(text) ||
     /\b(answer|result|solution)\s+(is|=)\s*[a-z]?\s*=?\s*[-−]?\d/i.test(text)
   );
+}
+
+/** True when a message ends by stating a value, like "..., so x = 5." */
+export function endsWithResult(message: string): boolean {
+  return /(^|[^\w])[a-z]\s*=\s*[-−]?\d+([.,/]\d+)?\s*[.!]?\s*$/i.test(message.trim());
 }
 
 /** First n sentences of a text. */
@@ -126,9 +138,16 @@ export function enforce(input: TutorReply, ctx: EnforceContext): EnforceResult {
       reply = { ...reply, sheet: lines.length || reply.sheet.annotations?.length ? { ...reply.sheet, lines } : undefined };
     }
     // Step 3c: the message itself must not announce the final answer.
-    if (looksLikeFinalResult(reply.message.split(/\n/).pop() ?? '') || /\b(the|final)\s+answer\s+is\b/i.test(reply.message)) {
+    // A refusal naturally mentions "the answer" ("I can't give you the answer"), so for
+    // refusals only an actual stated value counts.
+    const isRefusal = reply.kind === 'refusal';
+    if (
+      looksLikeFinalResult(reply.message.split(/\n/).pop() ?? '') ||
+      (!isRefusal && /\b(the|final)\s+answer\s+is\b/i.test(reply.message)) ||
+      endsWithResult(reply.message)
+    ) {
       actions.push('message_final_answer_blocked');
-      const fb = safeFallback(ctx);
+      const fb = isRefusal ? CANNED_REFUSAL : safeFallback(ctx);
       return { reply: fb, actions, offerSendToTeacher: fb.kind === 'out_of_scope' };
     }
     // Step 4: hint level never above what the effort gate unlocked.

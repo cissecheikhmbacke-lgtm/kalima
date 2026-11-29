@@ -14,9 +14,11 @@ import { startSync } from './data/sync';
 startSync();
 
 if (import.meta.env.DEV) {
-  void Promise.all([import('./data/sync'), import('./data/db')]).then(([sync, local]) => {
-    (window as unknown as { __kalima: unknown }).__kalima = { ...sync, db: local.db };
-  });
+  void Promise.all([import('./data/sync'), import('./data/db'), import('./ai/tutor'), import('./demo'), import('./domain/effortGate')]).then(
+    ([sync, local, tutor, demo, gate]) => {
+      (window as unknown as { __kalima: unknown }).__kalima = { ...sync, db: local.db, tutor, demo, gate };
+    },
+  );
 }
 
 createRoot(document.getElementById('root')!).render(
