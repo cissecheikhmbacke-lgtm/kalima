@@ -39,12 +39,13 @@ export function humanizeAiError(e: unknown): AiCallError {
     return new AiCallError('The on-device tutor is not available on this device.', 'device-unavailable', e);
   if (/app.?check|attestation|403/i.test(msg))
     return new AiCallError('The cloud refused this request (App Check). Reload the page and try again.', 'app-check', e);
-  if (/fetch|network|Failed to fetch|offline/i.test(msg) || (typeof navigator !== 'undefined' && !navigator.onLine))
+  if (typeof navigator !== 'undefined' && !navigator.onLine)
     return new AiCallError("You're offline and this needs the cloud. Try again when you're back online.", 'offline', e);
-  if (/not found|404|is not supported|model/i.test(msg) && /model/i.test(msg))
-    return new AiCallError('The cloud model is not available right now.', 'model-not-found', e);
-  if (/quota|429|exhausted|rate/i.test(msg))
+  if (/quota|429|exhausted|rate.?limit/i.test(msg))
     return new AiCallError('The cloud is busy right now. Wait a few seconds and try again.', 'quota', e);
+  if (/404|not found|is not supported/i.test(msg))
+    return new AiCallError('The cloud model is not available right now.', 'model-not-found', e);
+  if (/fetch|network/i.test(msg)) return new AiCallError('The connection to the cloud failed. Try again in a moment.', 'network', e);
   return new AiCallError('Something went wrong while asking the AI. Try again.', code, e);
 }
 
@@ -64,6 +65,7 @@ export async function generate(model: GenerativeModel, prompt: string): Promise<
       bytesSent: source === 'in_cloud' ? utf8Bytes(prompt) : 0,
     };
   } catch (e) {
+    console.warn("[kalima] AI call failed", e);
     throw humanizeAiError(e);
   }
 }

@@ -715,3 +715,33 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Photo lab */
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.lab__drop {
+  display: grid;
+  place-items: center;
+  min-height: 300px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 12px;
+  background: var(--paper);
+  cursor: pointer;
+  overflow: hidden;
+}
+.lab__drop img {
+  max-width: 100%;
+  max-height: 420px;
+  display: block;
+}
+.lab__out {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 22px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}

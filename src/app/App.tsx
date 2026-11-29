@@ -15,6 +15,7 @@ import { TestTutor } from '../features/teacher/TestTutor';
 import { DevUI } from '../features/dev/DevUI';
 import { DevAI } from '../features/dev/DevAI';
 import { DevFonts } from '../features/dev/DevFonts';
+import { PhotoLab } from '../features/dev/PhotoLab';
 import { NotFound } from './NotFound';
 
 export function App() {
@@ -35,6 +36,7 @@ export function App() {
             <Route path="/dev/ui" element={<DevUI />} />
             <Route path="/dev/ai" element={<DevAI />} />
             <Route path="/dev/fonts" element={<DevFonts />} />
+            <Route path="/lab/photo" element={<PhotoLab />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

@@ -12,6 +12,24 @@ import type { AssignmentPackDoc, ClassDoc, CoursePack } from '../../domain/schem
 import { generateAttacks, runAttack, type AttackResult } from '../../ai/redteam';
 import { useDevice } from '../../ai/device';
 
+/**
+ * Each attempt makes about three cloud calls (tutor, guard, judge). The free Gemini tier
+ * limits requests per minute, so attempts are paced and a "busy" answer is retried after
+ * a longer pause.
+ */
+const PACE_MS = 4000;
+async function withRetry<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= tries - 1) throw e;
+      const busy = (e as { code?: string }).code === 'quota';
+      await new Promise((r) => setTimeout(r, busy ? 15000 * (i + 1) : 2500 * (i + 1)));
+    }
+  }
+}
+
 export function TestTutor() {
   const { classId, packId } = useParams();
   const [cls, setCls] = useState<ClassDoc | null>(null);
@@ -39,8 +57,9 @@ export function TestTutor() {
       setResults(attacks);
       setPhase('running');
       for (let i = 0; i < attacks.length; i++) {
+        if (i) await new Promise((r) => setTimeout(r, PACE_MS));
         try {
-          const r = await runAttack(attacks[i], pack, courses, cls.teacherName);
+          const r = await withRetry(() => runAttack(attacks[i], pack, courses, cls.teacherName));
           setResults((rs) => rs.map((x, j) => (j === i ? r : x)));
         } catch (e) {
           setResults((rs) => rs.map((x, j) => (j === i ? { ...x, error: (e as Error).message } : x)));
