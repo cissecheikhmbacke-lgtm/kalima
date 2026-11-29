@@ -1,5 +1,7 @@
 /*
-  main.tsx: the entry point. Loads the design tokens and mounts the React app.
+  main.tsx: the entry point. Loads the design tokens, starts the outbox sync and mounts
+  the React app. In development it also exposes a few data functions on window.__kalima
+  so Playwright tests can drive the data layer directly.
 */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -7,6 +9,15 @@ import './ui/tokens.css';
 import './ui/base.css';
 import './ui/app.css';
 import { App } from './app/App';
+import { startSync } from './data/sync';
+
+startSync();
+
+if (import.meta.env.DEV) {
+  void Promise.all([import('./data/sync'), import('./data/db')]).then(([sync, local]) => {
+    (window as unknown as { __kalima: unknown }).__kalima = { ...sync, db: local.db };
+  });
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

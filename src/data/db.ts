@@ -1,0 +1,79 @@
+/*
+  db.ts: the local database (IndexedDB through Dexie).
+
+  Why a local database: a student joins once while online, then everything the tutor
+  needs (the packs) lives on the device. Sessions are saved locally too, and anything that
+  must reach the teacher (anonymous events, questions, quiz results) waits in an "outbox"
+  until the network is back.
+*/
+import Dexie, { type Table } from 'dexie';
+import type { ClassDoc, PackDoc, TutorReply } from '../domain/schemas';
+import type { HintProgress } from '../domain/effortGate';
+import type { OutgoingItem } from '../domain/privacy';
+
+export type JoinedClass = {
+  id: string; // classId
+  cls: ClassDoc;
+  packs: PackDoc[];
+  joinedAt: number;
+  /** Where the packs came from: Firestore, or the demo bundle when Firestore was unreachable. */
+  source: 'firestore' | 'demo';
+};
+
+export type ChatMessage = {
+  id: string;
+  role: 'student' | 'tutor';
+  ts: number;
+  text: string;
+  /** What the student asked for: a free question, a hint, a check of their work, a sheet. */
+  action?: 'ask' | 'hint' | 'check' | 'paper';
+  exerciseId?: string;
+  reply?: TutorReply;
+  source?: 'on_device' | 'in_cloud' | 'fallback';
+  ms?: number;
+  offerSendToTeacher?: boolean;
+  sentToTeacher?: boolean;
+  /** Student lines the reply refers to (for step feedback on the sheet). */
+  workSnapshot?: string;
+  guardBlocked?: boolean;
+};
+
+export type SessionRecord = {
+  id: string; // random, also used as the anonymous `session` id in events
+  classId: string;
+  packId: string;
+  startedAt: number;
+  updatedAt: number;
+  finishedAt?: number;
+  currentExerciseId?: string;
+  work: Record<string, string>; // exerciseId → work box text
+  progress: Record<string, HintProgress>; // exerciseId → hint progress
+  messages: ChatMessage[];
+  outgoing: OutgoingItem[];
+  solvedAlone?: string[];
+};
+
+export type OutboxItem = {
+  id?: number;
+  classId: string;
+  collection: 'events' | 'questions' | 'quizResults';
+  payload: Record<string, unknown>;
+  createdAt: number;
+  attempts: number;
+};
+
+class KalimaDB extends Dexie {
+  classes!: Table<JoinedClass, string>;
+  sessions!: Table<SessionRecord, string>;
+  outbox!: Table<OutboxItem, number>;
+  constructor() {
+    super('kalima');
+    this.version(1).stores({
+      classes: 'id, joinedAt',
+      sessions: 'id, classId, packId, updatedAt',
+      outbox: '++id, classId, createdAt',
+    });
+  }
+}
+
+export const db = new KalimaDB();
