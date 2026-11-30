@@ -198,3 +198,4 @@ Aucun. Les drapeaux sont dans src/ui/features.ts (scribbleToErase, holdToStraigh
   - l'aperçu de dictée coupait les longues lignes (Σ …) : le champ prend toute la largeur, les touches passent dessous ;
   - l'infobulle du micro sortait du tableau à droite : elle s'ouvre vers la gauche.
 - Suite e2e locale : tout passe sauf deux specs qui appellent le vrai modèle cloud (`redteam` : 503 du service ; `sheet-gap` : le modèle a marqué la ligne −8 comme une erreur au lieu d'une étape manquante). Ce ne sont pas des régressions de l'interface ; à relancer quand le service répond.
+- Déploiement après P3 : passé (15:35 GMT). Le jeton de débogage App Check de `.env` n'est pas dans `dist/`. A7 et A8 sont prêts avant 16:30 : leurs drapeaux `askOnSheet` et `dictation` restent activés.
