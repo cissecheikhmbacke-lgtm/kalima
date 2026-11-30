@@ -66,6 +66,8 @@ export type SessionRecord = {
   revealed?: Record<string, number>;
   /** The notebook: one page (tab) per exercise by default, plus pages the student adds. */
   pages?: BoardPage[];
+  /** The order of the notebook tabs once the student added or moved one (page ids). */
+  pageOrder?: string[];
 };
 
 /** A handwritten line on the board: the student's strokes, cropped to 1-4 rows. */
@@ -90,6 +92,8 @@ export type BoardPage = {
   strokes: InkStroke[];
   typed?: Record<string, string>;
   createdAt?: number;
+  /** A page the student added ("page"), or the rough "draft" page. Exercise pages have none. */
+  kind?: 'page' | 'draft';
 };
 
 export type OutboxItem = {

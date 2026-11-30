@@ -50,7 +50,8 @@ export function useSession(classId: string | undefined, packId: string | undefin
                 .where('packId')
                 .equals(packId)
                 .filter((s) => !s.finishedAt && s.classId === classId)
-                .last();
+                .sortBy('updatedAt')
+                .then((list) => list[list.length - 1]); // the chat the student used last
       const r: SessionRecord =
         existing ??
         ({
@@ -83,7 +84,29 @@ export function useSession(classId: string | undefined, packId: string | undefin
     recRef.current = next;
     setRec(next);
     window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => void db.sessions.put(next), 300);
+    saveTimer.current = window.setTimeout(() => {
+      saveTimer.current = undefined;
+      void db.sessions.put(next);
+    }, 300);
+  }, []);
+
+  // A save still waiting when the page is closed, reloaded or left is written at once, so the
+  // last stroke or tab change is never lost.
+  useEffect(() => {
+    const flush = () => {
+      if (saveTimer.current === undefined || !recRef.current) return;
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = undefined;
+      void db.sessions.put(recRef.current);
+    };
+    const onHide = () => document.visibilityState === 'hidden' && flush();
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onHide);
+      flush();
+    };
   }, []);
 
   function pushOutgoing(item: OutgoingItem) {

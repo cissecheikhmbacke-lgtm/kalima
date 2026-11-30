@@ -525,3 +525,155 @@
     padding: 0 12px;
   }
 }
+
+/* ---------- Notebook tabs (N5) ---------- */
+.ntabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 8px 10px 0 14px;
+  border-bottom: 1px solid var(--line-panel);
+}
+.ntabs__row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ntabs__row::-webkit-scrollbar {
+  display: none;
+}
+.ntab {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  max-width: 180px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+  color: var(--ink-3);
+}
+.ntab:hover {
+  background: var(--surface-3);
+}
+.ntab.is-on {
+  background: var(--paper-bg);
+  border-color: var(--line-card);
+  color: var(--ink);
+  margin-bottom: -1px;
+  padding-bottom: 1px;
+}
+.ntab.is-over {
+  box-shadow: inset 2px 0 0 var(--blue);
+}
+.ntab--draft .ntab__btn {
+  font-style: italic;
+}
+.ntab__btn {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.ntab__btn:focus-visible,
+.ntabs__chev:focus-visible,
+.ntabs__add:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.ntab__edit {
+  width: 120px;
+  height: 26px;
+  margin: 2px 4px;
+  border: 1px solid var(--blue);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  padding: 0 6px;
+}
+.ntabs__chev,
+.ntabs__add {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.ntabs__chev {
+  margin-right: 4px;
+}
+.ntabs__add {
+  margin-bottom: 4px;
+}
+.ntabs__chev:hover,
+.ntabs__add:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.ntabs__addwrap {
+  position: relative;
+}
+.ntabs__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  min-width: 170px;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+}
+.ntabs__menu--right {
+  left: auto;
+  right: 0;
+}
+.ntabs__item {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.ntabs__item:hover:not(:disabled),
+.ntabs__item:focus-visible {
+  background: var(--surface-3);
+  outline: none;
+}
+.ntabs__item:disabled {
+  color: var(--ink-4);
+  cursor: not-allowed;
+}
+.ntabs__item.is-danger:not(:disabled) {
+  color: var(--danger);
+}
+.ntabs__confirm {
+  margin: 4px 8px 6px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  white-space: normal;
+}

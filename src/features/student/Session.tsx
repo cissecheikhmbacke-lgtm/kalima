@@ -26,6 +26,8 @@ import { inkToPng, strokesToPng } from '../../ui/board/ink';
 import { effortText, pageHasWork, studentLines, workText } from '../../ui/board/notebook';
 import { OpenSidebarButton, useShell } from '../../app/Shell';
 import { Splitter, usePanelSize } from '../../ui/Splitter';
+import { NotebookTabs, type TabInfo } from '../../ui/board/Tabs';
+import { FEATURES } from '../../ui/features';
 import { shortCourseName } from '../../ui/courseStyle';
 import { useJoinedClass } from './useJoined';
 import { useSession } from './useSession';
@@ -151,15 +153,28 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   }, [device.availability]);
   const s = useSession(classId, pack.id, sessionId, fresh);
   const rec = s.rec;
-  const exercises = isA ? (pack as AssignmentPackDoc).content.exercises : [];
+  const exercises = useMemo(() => (isA ? (pack as AssignmentPackDoc).content.exercises : []), [isA, pack]);
   const exId = rec?.currentExerciseId ?? exercises[0]?.id;
   const exercise = exercises.find((e) => e.id === exId);
   const key = isA ? (exId ?? 'none') : 'course';
-  const pageName = isA ? `Exercise ${Math.max(1, exercises.findIndex((e) => e.id === exId) + 1)}` : 'Notes';
-  const page = useMemo(
-    () => pageFor(rec?.pages, key, pageName, { board: rec?.board?.[key], work: rec?.work[key] }, isA ? exId : undefined),
-    [rec?.pages, rec?.board, rec?.work, key, pageName, isA, exId],
-  );
+  // The notebook (N5): one page per exercise (or "Notes" in revision), then the pages the
+  // student added. `page` is the exercise's page (what Check my work reads); `viewPage` is the
+  // tab open on the board.
+  const allPages = useMemo(() => {
+    const defaults: BoardPage[] = isA
+      ? exercises.map((e, i) => pageFor(rec?.pages, e.id, `Exercise ${i + 1}`, { board: rec?.board?.[e.id], work: rec?.work[e.id] }, e.id))
+      : [pageFor(rec?.pages, 'course', 'Notes', { board: rec?.board?.course, work: rec?.work.course })];
+    const extras = (rec?.pages ?? []).filter((p) => !defaults.some((d) => d.id === p.id));
+    const list = [...defaults, ...extras.sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))];
+    const order = rec?.pageOrder;
+    if (!order) return list;
+    const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+    return [...list].sort((a, b) => rank(a.id) - rank(b.id));
+  }, [rec?.pages, rec?.board, rec?.work, rec?.pageOrder, isA, exercises]);
+  const page = allPages.find((p) => p.id === key) ?? pageFor(undefined, key, 'Exercise', {}, exId);
+  const [activePageId, setActivePageId] = useState<string | null>(null);
+  const viewPage = (FEATURES.tabs && allPages.find((p) => p.id === activePageId)) || page;
+  const viewId = viewPage.id;
   const work = workOf(page);
   const progress: HintProgress = (exId && rec?.progress[exId]) || initialProgress();
   const maxHints = pack.policy.maxHintsPerExercise;
@@ -200,7 +215,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
 
   // The board shows every reply that wrote on this page; Next line acts on the chosen one,
   // else the latest.
-  const boardMsgs = messages.filter((m) => m.role === 'tutor' && tutorSteps(m.reply?.sheet) > 0 && (m.pageId ?? key) === key);
+  const boardMsgs = messages.filter((m) => m.role === 'tutor' && tutorSteps(m.reply?.sheet) > 0 && (m.pageId ?? key) === viewId);
   const tutorMsg = boardMsgs.find((m) => m.id === sheetMsgId) ?? boardMsgs[boardMsgs.length - 1];
   const revealedOf = useCallback((m: ChatMessage) => Math.min(rec?.revealed?.[m.id] ?? 1, tutorSteps(m.reply?.sheet)), [rec?.revealed]);
   // Marks of the latest check, while the student's lines are still the ones it read.
@@ -245,6 +260,28 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
     s.update((r) => ({ ...r, currentExerciseId: id }));
     setSheetMsgId(null);
     setNeedTyped([]);
+    setActivePageId(null);
+  }
+
+  // ---------- tabs (N5) ----------
+  const tabs: TabInfo[] = allPages.map((p) => ({ id: p.id, name: p.name, kind: p.kind ?? (p.exerciseId || p.id === 'course' ? 'exercise' : 'page') }));
+  /** Saves the whole notebook, in tab order (the default pages are written down the first time). */
+  const savePages = (pages: BoardPage[]) =>
+    s.update((r) => ({ ...r, pages: pages.map((p) => ({ createdAt: Date.now(), ...p })), pageOrder: pages.map((p) => p.id) }));
+  function selectTab(id: string) {
+    const pg = allPages.find((p) => p.id === id);
+    if (!pg) return;
+    if (isA && pg.exerciseId && pg.exerciseId !== exId) selectExercise(pg.exerciseId);
+    setActivePageId(id);
+    setSheetMsgId(null);
+  }
+  function addPage(kind: 'page' | 'draft') {
+    const draft = allPages.find((p) => p.kind === 'draft');
+    if (kind === 'draft' && draft) return setActivePageId(draft.id);
+    const n = allPages.filter((p) => p.kind === 'page').length + 1;
+    const pg: BoardPage = { id: randomId('pg-'), name: kind === 'draft' ? 'Draft' : `Page ${n}`, kind, entries: [], strokes: [], createdAt: Date.now() };
+    savePages([...allPages, pg]);
+    setActivePageId(pg.id);
   }
 
   function reveal(m: ChatMessage, n: number) {
@@ -358,7 +395,8 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
         offerSendToTeacher: r.offerSendToTeacher,
         workSnapshot: action === 'check' ? checkWork : undefined,
         guardBlocked: r.guardBlocked,
-        pageId: key,
+        // The tutor writes on the exercise's page in an assignment, on the open page in revision.
+        pageId: isA ? key : viewId,
       });
       // Anonymous events for the teacher's report.
       if (r.hintLevelShown && exId) {
@@ -376,6 +414,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
           setSheetMsgId(tm.id);
           setFreshId(tm.id);
         }
+        if (isA) setActivePageId(null); // back to the exercise's page, where the tutor writes
         setBoardOpen(true);
         if (action === 'paper') s.logEvent('paper_shown', {});
       }
@@ -572,6 +611,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
                   stepOf={(m) => (tutorSteps(m.reply?.sheet) ? { shown: revealedOf(m), total: tutorSteps(m.reply?.sheet) } : null)}
                   onOpenSheet={(m: ChatMessage) => {
                     setSheetMsgId(m.id);
+                    setActivePageId(m.pageId ?? null);
                     setBoardOpen(true);
                   }}
                   onSend={(m: ChatMessage) => {
@@ -690,10 +730,10 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
           )}
           <Board
             width={wide ? boardWidth : undefined}
-            key={key}
+            key={viewId}
             mode={mode}
-            title={isA ? (exercise?.title ?? title) : (tutorMsg?.reply?.sheet?.title || title)}
-            page={page}
+            title={viewPage.kind ? viewPage.name : isA ? (exercise?.title ?? title) : (tutorMsg?.reply?.sheet?.title || title)}
+            page={viewPage}
             onPage={setPage}
             tutors={boardMsgs.map((m) => ({ msgId: m.id, ts: m.ts, sheet: m.reply!.sheet!, revealed: revealedOf(m) }))}
             currentId={tutorMsg?.id ?? null}
@@ -701,7 +741,23 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
               const m = boardMsgs.find((x) => x.id === id);
               if (m) reveal(m, n);
             }}
-            marks={marks}
+            marks={viewId === key ? marks : null}
+            tabs={
+              FEATURES.tabs ? (
+                <NotebookTabs
+                  tabs={tabs}
+                  active={viewId}
+                  onSelect={selectTab}
+                  onAdd={addPage}
+                  onRename={(id, name) => savePages(allPages.map((p) => (p.id === id ? { ...p, name } : p)))}
+                  onDelete={(id) => {
+                    savePages(allPages.filter((p) => p.id !== id));
+                    if (id === viewId) setActivePageId(null);
+                  }}
+                  onReorder={(ids) => savePages(ids.map((id) => allPages.find((p) => p.id === id)!).filter(Boolean))}
+                />
+              ) : undefined
+            }
             fresh={Boolean(tutorMsg && tutorMsg.id === freshId)}
             below={(id) =>
               needTyped.includes(id) ? (
