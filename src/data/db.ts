@@ -105,8 +105,12 @@ export type OutboxItem = {
   attempts: number;
 };
 
+/** Small key/value facts about this device's data, e.g. which demo seed version it has. */
+export type MetaRow = { key: string; value: number | string };
+
 class KalimaDB extends Dexie {
   classes!: Table<JoinedClass, string>;
+  meta!: Table<MetaRow, string>;
   sessions!: Table<SessionRecord, string>;
   outbox!: Table<OutboxItem, number>;
   constructor() {
@@ -116,6 +120,8 @@ class KalimaDB extends Dexie {
       sessions: 'id, classId, packId, updatedAt',
       outbox: '++id, classId, createdAt',
     });
+    // v2 (Après-midi A1): a meta table, so the demo seed knows which version this device has.
+    this.version(2).stores({ meta: 'key' });
   }
 }
 

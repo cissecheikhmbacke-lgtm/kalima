@@ -1,4 +1,5 @@
 // The seeded demo week (N4): valid chats, pages already written, marks that line up, and no
+import 'fake-indexeddb/auto';
 // final answer written by the tutor in an assignment.
 import { describe, expect, it } from 'vitest';
 import { demoChats, handwrite } from './seed';
@@ -41,5 +42,31 @@ describe('demo week', () => {
     const ys = s.flatMap((k) => k.pts.map((p) => p[1]));
     expect(Math.max(...ys)).toBeLessThanOrEqual(38 * 4);
     expect(Math.min(...ys)).toBeGreaterThan(38 * 3 - 10);
+  });
+});
+
+describe('demo seed version (A1)', () => {
+  it('adds the missing courses and chats to an old demo state without touching what the student wrote', async () => {
+    const { db } = await import('../data/db');
+    const { seedDemoStudent, DEMO_SEED_VERSION } = await import('./seed');
+    const { DEMO_CLASSES } = await import('./index');
+    await db.delete();
+    await db.open();
+    // The old state: one demo class, one chat the student wrote, no seed version stored.
+    const alg = DEMO_CLASSES.find((d) => d.class.id === 'demo-algebra-1')!;
+    await db.classes.put({ id: alg.class.id, cls: { ...alg.class, name: 'Algebra (mine)' }, packs: alg.packs, source: 'demo', joinedAt: 5 });
+    const mine = { id: 'mine', classId: alg.class.id, packId: alg.packs[0].id, startedAt: 1, updatedAt: 2, work: {}, progress: {}, outgoing: [], messages: [{ id: 'q', role: 'student' as const, ts: 1, text: 'my question' }] };
+    await db.sessions.put(mine);
+    const first = await seedDemoStudent(Date.UTC(2026, 10, 30, 12));
+    expect(first.classes).toBe(4);
+    expect(first.chats).toBeGreaterThanOrEqual(6);
+    expect((await db.classes.get('demo-algebra-1'))!.cls.name).toBe('Algebra (mine)');
+    expect((await db.classes.get('demo-algebra-1'))!.joinedAt).toBe(5);
+    expect(await db.sessions.get('mine')).toEqual(mine);
+    expect((await db.meta.get('demoSeed'))!.value).toBe(DEMO_SEED_VERSION);
+    // Up to date: nothing more is added, even if the student deleted a seeded chat.
+    await db.sessions.delete('demo-s-geo-1');
+    expect(await seedDemoStudent()).toEqual({ classes: 0, chats: 0 });
+    expect(await db.sessions.get('demo-s-geo-1')).toBeUndefined();
   });
 });

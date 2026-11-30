@@ -352,20 +352,39 @@ export function demoChats(now = Date.now()): SessionRecord[] {
 const ORDER = ['demo-algebra-1', 'demo-geometry-1', 'demo-physics-1', 'demo-algorithms', 'demo-chemistry-1'];
 
 /**
- * Puts the demo student in the five demo classes and adds the past chats, once. A student who
- * reset their data gets them again on the next /demo.
+ * The demo seed version. Bump it when the seeded courses or chats change: a browser that
+ * opened the demo with an older version gets what is missing on its next visit (A1).
  */
-export async function seedDemoStudent(now = Date.now()): Promise<void> {
+export const DEMO_SEED_VERSION = 2;
+
+/**
+ * Puts the demo student in the five demo classes and adds the past chats. It runs when the
+ * stored seed version is older than DEMO_SEED_VERSION, and only adds what is missing: a class
+ * or a chat the student already has (and so everything they wrote) is never touched. A
+ * student who reset their data gets the demo again on the next /demo.
+ */
+export async function seedDemoStudent(now = Date.now()): Promise<{ classes: number; chats: number }> {
+  const stored = (await db.meta.get('demoSeed'))?.value;
+  if (typeof stored === 'number' && stored >= DEMO_SEED_VERSION) return { classes: 0, chats: 0 };
   const base = now - 8 * DAY;
-  const have = new Map((await db.classes.toArray()).map((c) => [c.id, c]));
-  const classes: JoinedClass[] = ORDER.flatMap((id, i) => {
-    const d = DEMO_CLASSES.find((x) => x.class.id === id);
-    if (!d) return [];
-    const old = have.get(id);
-    return [{ id, cls: old?.cls ?? d.class, packs: old?.packs ?? d.packs, source: old?.source ?? 'demo', joinedAt: base + i * 1000 }];
+  return db.transaction('rw', db.classes, db.sessions, db.meta, async () => {
+    const have = new Set((await db.classes.toArray()).map((c) => c.id));
+    const classes: JoinedClass[] = ORDER.flatMap((id, i) => {
+      const d = DEMO_CLASSES.find((x) => x.class.id === id);
+      if (!d || have.has(id)) return [];
+      return [{ id, cls: d.class, packs: d.packs, source: 'demo' as const, joinedAt: base + i * 1000 }];
+    });
+    await db.classes.bulkAdd(classes);
+    const chats = demoChats(now);
+    const there = new Set((await db.sessions.bulkGet(chats.map((c) => c.id))).filter(Boolean).map((c) => c!.id));
+    const missing = chats.filter((c) => !there.has(c.id));
+    await db.sessions.bulkAdd(missing);
+    await db.meta.put({ key: 'demoSeed', value: DEMO_SEED_VERSION });
+    return { classes: classes.length, chats: missing.length };
   });
-  await db.classes.bulkPut(classes);
-  if (await db.sessions.get(CHATS[0].id)) return;
-  await db.sessions.bulkPut(demoChats(now));
 }
 
+/** True when this device holds a demo class (so the seed may be brought up to date). */
+export function isDemoClass(c: JoinedClass): boolean {
+  return c.source === 'demo' || c.id.startsWith('demo-') || ['DEMO42', 'GEO305'].includes(c.cls.code);
+}

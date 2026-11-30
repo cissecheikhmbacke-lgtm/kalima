@@ -166,3 +166,10 @@ Aucun. Les drapeaux sont dans src/ui/features.ts (scribbleToErase, holdToStraigh
 - Déployer (commande ci-dessus), puis vérifier /demo sur le site hébergé depuis le téléphone.
 - Relancer phone.spec quand Firestore répond (la route enseignant en dépend).
 - Pistes : afficher un mini-aperçu de la page dans les onglets, et ne pas compter une figure dessinée à la main comme une ligne à lire dans « Check my work ».
+
+## Après-midi
+
+### Fait
+
+**P1**
+- A1. Version du seed de la démo : une table `meta` dans Dexie (version 2 du schéma) garde `demoSeed`. Quand la version gardée est plus ancienne que `DEMO_SEED_VERSION` (2), le seed ajoute seulement ce qui manque : les cours démo absents et les chats démo absents (par identifiant). Un cours ou un chat déjà là n'est jamais réécrit, donc rien de ce que l'élève a écrit ne bouge. Le contrôle tourne aussi depuis la barre latérale dès qu'un cours démo est présent, pour un navigateur qui revient directement sur un chat sans passer par /demo. Une fois à jour, un chat démo supprimé par l'élève ne revient pas. Test unitaire (fake-indexeddb) et e2e `demo-seed.spec.ts` qui pose d'abord l'ancien état (un cours, un chat de l'élève), cloud bloqué.

@@ -33,6 +33,10 @@ import { useRouteFade } from '../ui/reveal';
 import { terms } from '../ui/Term';
 import { Splitter, usePanelSize } from '../ui/Splitter';
 import { AccountMenu } from './AccountMenu';
+import { isDemoClass, seedDemoStudent } from '../demo/seed';
+
+/** One demo seed check per visit, whichever route opens first (A1). */
+let seedCheck: Promise<unknown> | null = null;
 
 // ---------- open / closed state ----------
 
@@ -283,6 +287,12 @@ function StudentSide({ onClose }: { onClose: () => void }) {
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState('');
   const packId = loc.pathname.split('/')[3];
+  const hasDemo = classes.some(isDemoClass);
+  // A browser that opened the demo before a new seed version gets the missing courses and
+  // chats here too, even when it comes back straight to a chat and never passes by /demo.
+  useEffect(() => {
+    if (hasDemo) seedCheck ??= seedDemoStudent().catch((e) => console.warn('[kalima] demo seed', e));
+  }, [hasDemo]);
 
   const current = classes.find((c) => c.id === classId) ?? classes[classes.length - 1];
   const course = current?.packs.find((p) => p.kind === 'course');
@@ -359,7 +369,7 @@ function StudentSide({ onClose }: { onClose: () => void }) {
       )}
       {searching && q && recents.length === 0 && <p className="side__empty">No chat matches “{q}”.</p>}
 
-      <WhoAmI name="Student" role="Student" demo={classes.some((c) => c.source === 'demo' || /demo/i.test(c.cls.name) || ['DEMO42', 'GEO305'].includes(c.cls.code))} />
+      <WhoAmI name="Student" role="Student" demo={classes.some((c) => isDemoClass(c) || /demo/i.test(c.cls.name))} />
     </>
   );
 }
