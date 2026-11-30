@@ -142,7 +142,14 @@ export function TeacherHome() {
         <div className="class-grid">
           {classes.map((c) => (
             <Link key={c.id} to={`/teach/${c.id}`} className="k-card k-card--link class-card" data-testid="teacher-class">
-              <div className="class-card__code" aria-label={`Class code ${c.code}`} translate="no">{c.code}</div>
+              {/* The demo class shows no code: the demo path never asks for one. */}
+              {c.name.endsWith('(demo)') ? (
+                <div className="class-card__code class-card__code--demo">Demo</div>
+              ) : (
+                <div className="class-card__code" aria-label={`Class code ${c.code}`} translate="no">
+                  {c.code}
+                </div>
+              )}
               <div className="grow">
                 <h3 className="class-card__name">{c.name}</h3>
                 <p className="small muted">{c.teacherName} · {c.level === 'university' ? 'University' : 'School'}</p>

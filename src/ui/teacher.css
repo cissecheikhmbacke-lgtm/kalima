@@ -22,6 +22,11 @@
   border-radius: 10px;
   background: var(--paper-deep);
 }
+.class-card__code--demo {
+  letter-spacing: 0;
+  font-size: 15px;
+  color: var(--ink-2);
+}
 .class-card__name {
   font-size: 17px;
 }

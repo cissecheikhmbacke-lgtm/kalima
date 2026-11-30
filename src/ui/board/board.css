@@ -496,6 +496,10 @@
   .board__close-label {
     display: inline;
   }
+  /* The footer keeps Next line and Show all on one row. */
+  .board__foot-label {
+    display: none;
+  }
   .board__bar::after {
     content: '';
     order: 3;
