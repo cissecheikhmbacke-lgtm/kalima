@@ -127,18 +127,42 @@ Vérifications à chaque commit : tsc, eslint, tests unitaires (123, contre 112 
 
 ## Journée Notebook
 
-### Fait (commité et poussé sur main)
-- N0. Build OK, le jeton App Check de debug n'est pas dans dist/. **Déploiement en attente** : le déploiement hosting est refusé par les permissions de Claude Code. À lancer à la main : `npm run build && npx firebase-tools deploy --only hosting`.
-- N1. Un seul tableau : la feuille est la surface d'écriture. Une couche d'encre SVG (traits vectoriels) couvre tout le papier ligné. Les lignes de Kalima et les lignes tapées se placent sur la première règle libre sous l'encre écrite avant elles (src/ui/board/notebook.ts). Barre « Type a line » en bas, la page s'allonge de 10 règles à la fois, traits enregistrés par page dans la session Dexie (`pages`). « Check my work » regroupe les traits par bande de règle et lit chaque bande (photo en cloud, champ « Type what you wrote » en Strict ou hors ligne). Undo / Redo par page (Ctrl+Z, Ctrl+Shift+Z). Tests unitaires : notebook.test.ts, gestures.test.ts.
-- N2. Poignées de redimensionnement barre latérale | chat | tableau (rôle separator, flèches de 24 px, double-clic pour réinitialiser, tailles en localStorage). Rien ne change sur téléphone.
-- N3. Menu de compte (Settings, thème clair / sombre / système, raccourcis, Install app, page /help, About, Leave this demo), flèches et Échap, le focus revient au bouton.
+Site hébergé : https://kalima-13fde.web.app (démo : /demo). **Le déploiement est en attente** : les permissions de Claude Code refusent `npx firebase-tools deploy --only hosting`, comme ce matin. Tout est commité et poussé sur main ; le build passe et le jeton App Check de debug n'est pas dans dist/. À lancer à la main depuis C:\dev\kalima : `npm run build && npx firebase-tools deploy --only hosting`. Les 14 commits du matin et ceux de la journée partiront ensemble.
+
+### Fait (un commit par tâche, tsc + eslint + 159 tests unitaires avant chaque commit)
+
+**P1**
+- N0. Build vérifié, jeton absent de dist/, déploiement en attente (voir plus haut).
+- N1. Un seul tableau. La feuille est la surface d'écriture : une couche d'encre SVG (traits vectoriels) couvre tout le papier ligné, on écrit partout, y compris à côté des lignes du tuteur. Les lignes tapées et celles de Kalima se posent sur la première règle libre sous ce qui est déjà écrit. Barre fine « Type a line » en bas (prettifier conservé), plus de poignée ni de zone séparée. La page s'allonge de 10 règles à la fois. Les traits sont enregistrés par page dans la session Dexie (points, couleur, épaisseur, outil, heure). « Check my work » regroupe les traits par bande de règle : chaque bande est lue en cloud (photo de la bande) ou tapée par l'élève sous la ligne en Strict et hors ligne. Animation d'écriture, icône du stylo, Next line, Show all, figures, papier et rythme inchangés.
+- N2. Poignées entre barre latérale, chat et tableau : zone de 6 px, trait de 2 px au survol, col-resize, role="separator", flèches de 24 px, double-clic pour réinitialiser. Limites respectées (barre 220 à 360 px, chat 380 px minimum, tableau 360 px à 70 %), tailles en localStorage. Téléphone inchangé.
+- N3. Menu de compte comme Claude : nom, rôle et état de l'appareil, Settings (apparence, papier par défaut, rythme, stylo, langue du tuteur, remise à zéro avec confirmation), thème clair / sombre / système, raccourcis (aussi avec « ? »), Install app, page /help, About (version, Apache-2.0, GitHub, Built with Firebase AI Logic), Leave this demo. Flèches, Échap, retour du focus au bouton.
+- N4. Démo vivante, sans appel cloud : cinq cours (Algebra 1, Geometry, Physics avec Mr. Faye, Intro to Algorithms, Chemistry avec Mrs. Ba ; packs Physics et Chemistry écrits à la main, indices sans corrigé), sept chats passés sur la semaine, en Assignment et en Revision, chacun ouvert sur une page déjà écrite (lignes tapées, écriture manuscrite tracée par une petite police à un trait, surligneur, lignes bleues du tuteur, marques de correction). Le chat courant (Linear equations) garde son premier message.
+
+**P2**
+- N5. Onglets du cahier : une page par exercice, « + » pour une page ou la page Draft, renommer (double-clic, F2 ou menu), supprimer avec confirmation, glisser ou Alt + flèches pour réordonner, papier et contenu propres à chaque page, le tuteur écrit sur l'onglet de son exercice. Défilement horizontal sur téléphone.
+- N6. Outils façon Goodnotes : Pen (3 couleurs, 3 épaisseurs), Highlighter (jaune, vert, bleu, sous l'encre), Eraser (trait entier ou précis, option surligneur seulement), gribouiller pour effacer, maintenir 600 ms pour redresser (segment, polygone, ellipse), Lasso (déplacer, redimensionner, couleur, dupliquer, Tidy, supprimer), Undo / Redo par page, zoom 75 à 200 % (pincement, Ctrl + molette, Fit width), rejet de la paume. Le trait en cours n'est jamais un état React (getCoalescedEvents, chemin dessiné directement, commit au pointerup).
+- N7. PDF hors ligne, sans dépendance : « Download page (PDF) » dans le menu de l'onglet, « Download notebook » sur la page du cours (couverture puis une page par onglet). A4, marges de 15 mm, en-tête, feuille complète, pied « Written with Kalima », toujours en clair, print-color-adjust: exact. Capture : docs/screenshots/print-page.png.
+
+**P3**
+- N8. Questions générales : réponse courte (3 à 6 phrases, un exemple) avec la puce « General answer · not from your course », le contenu du cours d'abord, sur l'appareil ou en cloud selon la règle de la classe. En Assignment seulement si la question ne livre pas l'exercice, et les règles anti-fuite tournent sur chaque réponse. Refus limités à ce qu'un outil scolaire refuserait. Tests unitaires avec réponses de modèle simulées dans les deux modes.
+- N9. Captures 1440 x 900 et 390 x 844, clair et sombre, dans docs/screenshots : notebook-workspace, notebook-lasso, notebook-eraser, account-menu, settings, help, course-notebook, print-view. Corrigé après relecture : Échap ferme un menu du tableau sans fermer le tableau sur téléphone, le tableau ne se décale plus de côté sur téléphone (overflow: clip), couverture du PDF centrée, rôle non répété dans le menu.
+
+### Derrière un drapeau
+Aucun. Les drapeaux sont dans src/ui/features.ts (scribbleToErase, holdToStraighten, lasso, zoom, tabs, print) et tous sont activés : chaque fonction a été testée dans Chrome avant 16 h 30.
 
 ### Décisions
-- La mise en page reste un flux de lignes DOM (pour garder le moteur d'animation tel quel) ; des espaces vides poussent chaque ligne sous l'encre plus ancienne, donc l'encre ne se fait jamais recouvrir.
-- Toutes les réponses du tuteur pour une page restent écrites sur cette page (un cahier), Next line agit sur la dernière.
-- Sur téléphone (pointeur grossier), l'outil par défaut est Type pour que le doigt fasse défiler la page ; dès qu'un stylet est utilisé, le toucher ne dessine plus.
-- Couleurs d'encre stockées par nom et dessinées avec des tokens, donc lisibles en clair et en sombre.
+- La mise en page reste un flux de lignes DOM pour garder le moteur d'animation tel quel. Des espaces vides poussent chaque ligne sous l'encre plus ancienne, donc l'encre n'est jamais recouverte.
+- Toutes les réponses du tuteur pour une page restent écrites dessus (un vrai cahier) ; Next line agit sur la dernière, ou sur celle ouverte depuis le chat.
+- Sur un écran tactile sans souris, l'outil de départ est Type pour que le doigt fasse défiler la page. Dès qu'un stylet est utilisé, le toucher ne dessine plus.
+- Les couleurs d'encre sont des noms dessinés avec des tokens, lisibles en clair comme en sombre. Le surligneur se mélange (multiply en clair, screen en sombre).
+- Une page d'exercice ne peut pas être supprimée, seulement renommée : elle revient avec son exercice. Les pages ajoutées et Draft se suppriment avec confirmation.
+- Le papier choisi sur une page est gardé par cette page et devient aussi le papier par défaut des nouvelles pages (et de la page d'accueil).
+- Le titre « Board » est réservé aux lecteurs d'écran et le bouton du stylo animé n'a plus de texte : la barre d'outils tient dans 460 px.
+- Une question qui parle de faire l'exercice (« how do I start? », « what next? ») ou qui partage les mots du cours reste au tuteur normal ; seule une vraie question hors cours reçoit une réponse générale.
+- Corrections trouvées en route : une sauvegarde en attente est écrite quand la page se ferme, et la reprise choisit le chat utilisé en dernier (en dev, StrictMode créait deux sessions).
+- Les e2e cloud n'ont pas été lancés. sheet-paper.spec passe (cloud simulé, test du rythme adapté au menu de rythme du matin). phone.spec expire sur /demo/teacher parce que Firestore est injoignable depuis ce poste aujourd'hui ; j'ai refait sa vérification de débordement à 360 et 390 px sur toutes les pages élève, tableau ouvert compris : rien ne dépasse.
 
-### Reste à faire (limite d'usage atteinte vers 11 h GMT)
-- N4 (démo vivante : cours Physics et Chemistry, chats récents avec pages écrites).
-- N5 onglets, N6 outils (surligneur, lasso, gribouiller pour effacer, maintenir pour redresser, zoom : la géométrie est déjà écrite et testée dans gestures.ts, les drapeaux sont dans src/ui/features.ts), N7 PDF, N8, N9.
+### Reste à faire
+- Déployer (commande ci-dessus), puis vérifier /demo sur le site hébergé depuis le téléphone.
+- Relancer phone.spec quand Firestore répond (la route enseignant en dépend).
+- Pistes : afficher un mini-aperçu de la page dans les onglets, et ne pas compter une figure dessinée à la main comme une ligne à lire dans « Check my work ».
