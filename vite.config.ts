@@ -15,8 +15,8 @@ export default defineConfig({
         name: 'Kalima',
         short_name: 'Kalima',
         description: 'Hints, not answers. Even offline. The AI tutor a teacher can trust in class.',
-        theme_color: '#142452',
-        background_color: '#FAF6EF',
+        theme_color: '#0A1628',
+        background_color: '#FFFFFF',
         display: 'standalone',
         start_url: '/',
         icons: [

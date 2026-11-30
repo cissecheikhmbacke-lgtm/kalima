@@ -583,3 +583,6 @@
   width: 1.5px;
   background: var(--sheet-margin);
 }
+.logo--night .logo__word {
+  color: #fff;
+}
