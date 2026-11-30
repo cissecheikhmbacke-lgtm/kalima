@@ -67,6 +67,27 @@ URL : https://kalima-13fde.web.app
 
 Spec suivie : `KALIMA_PROMPT_FINAL_MATIN.md` (avec ses deux ajouts du M5). Un commit par tâche, tsc, eslint et tests unitaires avant chaque commit, push après chaque commit. Les specs e2e cloud n'ont pas été lancées (quota Gemini réservé à la vidéo et au jury).
 
+## Fait
+
+| Tâche | Commit | Contenu |
+|---|---|---|
+| M1 | 5df29ca | Hero : hors ligne et sur l'appareil, pastille Wi-Fi off, formules de toutes les matières en fond |
+| M2 | 8859199 | Animations d'entrée, apparition au défilement, nombres qui comptent, nav collante, fondu entre les pages de l'app |
+| M3 | 9140354 | Recherche : le problème puis la promesse (carte MIT 83 %, étiquettes, ligne Gerlich, bandeau promesse, slogan du pied de page) |
+| M4 | e79731f | Matières : Geometry par défaut, dessinée par le moteur du tableau ; onglets Physics et Algebra nouveaux |
+| M5 | 4c61328 | Pied de page, FAQ hors ligne, infobulles, vocabulaire du tuteur filtré, service worker qui prend la main |
+| Addendum | c93d38c | Aucun code dans le parcours démo (`/demo/geometry`, `/demo/teacher`) |
+| M6 | 0657f84 | Mots produit jamais traduits par le navigateur |
+| M7 | (déploiement) | Build vérifié, jeton absent ; déploiement non fait, voir « Ce qui reste » |
+| M8 | cad4a8a | Landing sur téléphone |
+| M9 | ca14fa7 | App sur téléphone, test Playwright de débordement |
+| M10 | fa8f273 | Captures 390 x 844 de chaque page |
+| M11 | a8d27d7 | Installer l'app (bouton, manifest, zones sûres) |
+| M12 | efbf152 | Thème sombre |
+| M13 | (ce commit) | Build final, rapport |
+
+Vérifications à chaque commit : tsc, eslint, tests unitaires (123, contre 112 hier soir). `npm run contrast` passe dans les deux thèmes. `tests/e2e/phone.spec.ts` passe (390 et 360 px). Aucune spec e2e cloud lancée.
+
 ## Décisions
 
 - M1. Dix formules autour du hero : quatre de chimie (CH₃–CH₂–OH, éthanol développé en SVG, benzène en SVG, photosynthèse), trois de physique (F = m·a, E = mc², PV = nRT), deux d'université (∫₀¹ x² dx, la limite de sin x / x) et P(A∩B). Aucune d'algèbre, et v = d / t n'y est pas : l'onglet Physics l'écrit déjà plus bas, et la spec demande 8 à 10 éléments.
@@ -95,3 +116,11 @@ Spec suivie : `KALIMA_PROMPT_FINAL_MATIN.md` (avec ses deux ajouts du M5). Un co
 - M12. Écart avec la spec : en sombre, le texte blanc sur le bleu #4D9BFF n'a que 2,9:1 (échec AA même pour le gros texte). Les boutons bleus utilisent `--on-blue`, blanc en clair et nuit (#0A1628) en sombre (6,2:1).
 - M12. Tableau en ardoise : papier #0F1B2D, règles et grille à 8 % et 6 % de blanc, encre élève #E7EDF5, encre et marques du tuteur #6AAEFF (les traits, marques et étiquettes du tableau utilisent `--tutor-ink`), stylo clair. Le logo prend la variante sur fond nuit. Les couleurs SVG passent par `style` et non par les attributs, pour que `var()` soit bien résolu.
 - M12. `npm run contrast` lit les deux blocs de `tokens.css`, mélange les jetons translucides sur la surface du thème, et vérifie 25 paires dans chaque thème : tout passe AA. Captures sombres (regardées) : `landing-full-dark`, `workspace-revision-pythagoras-dark`, `teacher-home-dark`, `teacher-class-dark`, en 1440 x 900 et 390 x 844.
+
+## Ce qui reste
+
+1. **Les deux déploiements (M7 après le groupe A, M10 après le groupe B) et celui de M13 n'ont pas été faits.** La commande `npx firebase-tools deploy --only hosting` a été refusée par le contrôle des permissions de Claude Code (action vers l'extérieur). Tout le reste est prêt : le build de production est à jour, le jeton de debug App Check est absent de `dist/`, et tout est poussé sur `main`. À lancer à la main dans `C:\dev\kalima` : `npm run build` puis `npx firebase-tools deploy --only hosting`.
+2. **Après le déploiement, vérifier `/demo` sur un profil neuf** (fenêtre privée) sur https://kalima-13fde.web.app. En local, sur le build de production servi par `vite preview` et un profil neuf : `/demo` et `/demo/geometry` ouvrent directement l'exercice, le service worker prend la main, rien ne dit « This page doesn't exist ». Le site hébergé encore en ligne est l'ancien build : la prise de main du nouveau service worker ne jouera qu'à partir de ce déploiement.
+3. Le bouton « Install app » a été vérifié avec un `beforeinstallprompt` simulé (Chrome automatisé ne le déclenche pas). À regarder une fois sur le site hébergé, dans Chrome, sur ordinateur et sur téléphone : la boîte d'installation doit montrer les deux captures.
+4. Comme hier, les specs e2e cloud (`dev-ai`, `teacher`, `redteam`, `tutor-cloud`, `session`, `sheet-gap`, `hosted`) n'ont pas été relancées, pour garder le quota Gemini. Les sélecteurs de `teacher` et `redteam` ont été mis à jour (la classe démo n'affiche plus de code).
+5. Le thème sombre n'est pas appliqué aux pages de développement cachées (`/dev/ui`, `/dev/ai`, `/lab/photo`), qui gardent leur ancienne barre du haut.
