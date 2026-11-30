@@ -374,6 +374,8 @@
   margin: 0 auto;
 }
 .composer {
+  /* The composer adapts to its own width, not the window's (A3). */
+  container: composer / inline-size;
   border: 1px solid var(--line-card);
   border-radius: 24px;
   padding: 14px 14px 10px;
@@ -393,6 +395,10 @@
   color: var(--ink);
   padding: 0 4px;
   background: transparent;
+  /* Grows with the text (Session.tsx sets the height) up to 6 lines, then scrolls. */
+  min-height: 3em;
+  max-height: 9em;
+  overflow-y: auto;
 }
 .composer__input::placeholder {
   color: var(--ink-3);
@@ -405,7 +411,37 @@
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.composer__row > * {
+  flex-shrink: 0;
+}
+.cbtn__short {
+  display: none;
+}
+/* 420 to 560 px: icon + short label ("Check", "Hint"). */
+@container composer (max-width: 559.98px) {
+  .cbtn__full {
+    display: none;
+  }
+  .cbtn__short {
+    display: inline;
+  }
+  .cbtn--act {
+    padding: 0 10px;
+  }
+}
+/* Under 420 px: icons only (the name stays in aria-label and the tooltip). */
+@container composer (max-width: 419.98px) {
+  .cbtn__short {
+    display: none;
+  }
+  .cbtn--act {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
 }
 .cbtn {
   height: 36px;
@@ -471,47 +507,6 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-}
-/* The More menu (phones only). */
-.more {
-  display: none;
-  position: relative;
-}
-.more__menu {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
-  z-index: 30;
-  min-width: 200px;
-  padding: 6px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: var(--shadow-lift);
-  display: flex;
-  flex-direction: column;
-}
-.more__item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  color: var(--ink);
-  font-size: 14.5px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-.more__item:hover:not(:disabled) {
-  background: var(--surface-3);
-}
-.more__item:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 .send-btn:disabled {
   opacity: 0.45;
@@ -853,15 +848,6 @@
   .composer {
     border-radius: 20px;
     padding: 12px 10px 8px;
-  }
-  .composer__row {
-    flex-wrap: nowrap;
-  }
-  .cbtn--wide {
-    display: none;
-  }
-  .more {
-    display: block;
   }
   .msg__bubble {
     max-width: 88%;
