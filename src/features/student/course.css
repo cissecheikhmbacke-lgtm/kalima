@@ -313,3 +313,23 @@
     display: none;
   }
 }
+
+/* "Your chats in this course" with "Download notebook" (N7) on the same line. */
+.course__h2row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.course__h2row .course__h2 {
+  margin-bottom: 0;
+}
+.course__h2row {
+  margin: 28px 0 12px;
+}
+.course__dl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

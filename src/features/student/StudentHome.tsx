@@ -11,7 +11,7 @@
   banner explains it, as before. "Ready offline" stays: the packs are stored on this computer.
 */
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, BookOpen, CircleCheck, Cpu, FileQuestion, FileText, Lock, PencilLine } from 'lucide-react';
+import { ArrowRight, BookOpen, CircleCheck, Cpu, FileDown, FileQuestion, FileText, Lock, PencilLine } from 'lucide-react';
 import { Button, EmptyState, TypingDots, cx } from '../../ui/components';
 import { useJoinedClass } from './useJoined';
 import { useDevice } from '../../ai/device';
@@ -20,6 +20,8 @@ import { PageBar, chatTitle, useLive } from '../../app/Shell';
 import { courseLook } from '../../ui/courseStyle';
 import { db, type JoinedClass, type SessionRecord } from '../../data/db';
 import type { PackDoc } from '../../domain/schemas';
+import { FEATURES } from '../../ui/features';
+import { pagesOfSession, printPages } from '../print/printNotebook';
 import './course.css';
 
 export function StudentHome() {
@@ -121,7 +123,14 @@ export function StudentHome() {
               <p className="c-empty">No assignment yet. When your teacher publishes one, it shows up here.</p>
             )}
 
-            <h2 className="course__h2">Your chats in this course</h2>
+            <div className="course__h2row">
+              <h2 className="course__h2">Your chats in this course</h2>
+              {FEATURES.print && chats.some((s) => (s.pages ?? []).some((pg) => pg.entries.length || pg.strokes.length)) && (
+                <button type="button" className="btn-sm btn-sm--outlined course__dl" onClick={() => downloadNotebook(joined, sessions)} data-testid="download-notebook">
+                  <FileDown size={15} aria-hidden /> Download notebook
+                </button>
+              )}
+            </div>
             {chats.length ? (
               <div className="c-card c-card--list">
                 {chats.map((s) => {
@@ -155,6 +164,14 @@ export function StudentHome() {
       </div>
     </main>
   );
+}
+
+/** Every page of every chat of this course, oldest first, after a cover (N7). */
+function downloadNotebook(joined: JoinedClass, sessions: SessionRecord[]) {
+  const pages = [...sessions].sort((a, b) => a.startedAt - b.startedAt).flatMap((s) => pagesOfSession(s, joined));
+  if (!pages.length) return;
+  const dates = pages.map((p) => p.date);
+  void printPages(pages, { course: joined.cls.name, teacher: joined.cls.teacherName, from: Math.min(...dates), to: Math.max(...dates), pages: pages.length });
 }
 
 function when(ts: number): string {

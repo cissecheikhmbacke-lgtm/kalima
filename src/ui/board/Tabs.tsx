@@ -25,9 +25,11 @@ type Props = {
   onRename: (id: string, name: string) => void;
   onDelete: (id: string) => void;
   onReorder: (ids: string[]) => void;
+  /** "Download page": prints this page as a PDF (N7). */
+  onDownload?: (id: string) => void;
 };
 
-export function NotebookTabs({ tabs, active, onSelect, onAdd, onRename, onDelete, onReorder }: Props) {
+export function NotebookTabs({ tabs, active, onSelect, onAdd, onRename, onDelete, onReorder, onDownload }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   // The row scrolls sideways, so the menu is placed on the page (fixed), under its chevron.
@@ -200,6 +202,11 @@ export function NotebookTabs({ tabs, active, onSelect, onAdd, onRename, onDelete
                       <button type="button" role="menuitem" className="ntabs__item" onClick={() => (setMenu(null), setEditing(t.id))}>
                         Rename
                       </button>
+                      {onDownload && (
+                        <button type="button" role="menuitem" className="ntabs__item" onClick={() => (setMenu(null), onDownload(t.id))} data-testid="tab-download">
+                          Download page (PDF)
+                        </button>
+                      )}
                       <button type="button" role="menuitem" className="ntabs__item" disabled={i === 0} onClick={() => (setMenu(null), move(t.id, i - 1))}>
                         Move left
                       </button>

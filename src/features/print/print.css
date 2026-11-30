@@ -1,0 +1,107 @@
+/*
+  print.css: the print view of the notebook (printNotebook.tsx, N7). Hidden on screen; when
+  printing, it is the only thing on the paper: A4, 15 mm margins, one notebook page per sheet,
+  light theme, colours printed as they are.
+*/
+.print-root {
+  display: none;
+}
+.print-view {
+  font-family: var(--font-ui);
+  color: #0f1419;
+  background: #fff;
+}
+.print-page {
+  width: 180mm;
+  min-height: 262mm;
+  display: flex;
+  flex-direction: column;
+  break-after: page;
+  page-break-after: always;
+}
+.print-page:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+.print-page__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #dfe7f1;
+  font-size: 11pt;
+}
+.print-page__brand {
+  font-weight: 700;
+}
+.print-page__course,
+.print-page__date {
+  color: #5a6b80;
+}
+.print-page__title {
+  margin: 10px 0 8px;
+  font-size: 14pt;
+}
+.print-page .sheet {
+  flex: none;
+  box-shadow: none;
+  border-color: #dfe7f1;
+  overflow: visible;
+}
+.print-page .sheet__paper {
+  overflow: visible;
+  flex: none;
+}
+.print-page .ink__num {
+  color: #8a99ad;
+}
+.print-page__foot {
+  margin-top: auto;
+  padding-top: 8px;
+  text-align: center;
+  font-size: 9pt;
+  color: #8a99ad;
+}
+.print-cover {
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+.print-cover h1 {
+  margin: 18px 0 0;
+  font-size: 28pt;
+}
+.print-cover__teacher {
+  font-size: 14pt;
+  color: #3b4a5c;
+}
+.print-cover__dates,
+.print-cover__count {
+  color: #5a6b80;
+}
+
+/* While a print view is mounted, it is what the printer gets. */
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+  html.is-printing,
+  html.is-printing body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  html.is-printing body > *:not(.print-root) {
+    display: none !important;
+  }
+  html.is-printing .print-root {
+    display: block;
+  }
+  .print-view,
+  .print-view * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

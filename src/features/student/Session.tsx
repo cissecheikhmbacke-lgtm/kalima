@@ -28,6 +28,7 @@ import { OpenSidebarButton, useShell } from '../../app/Shell';
 import { Splitter, usePanelSize } from '../../ui/Splitter';
 import { NotebookTabs, type TabInfo } from '../../ui/board/Tabs';
 import { FEATURES } from '../../ui/features';
+import { pagesOfSession, printPages } from '../print/printNotebook';
 import { shortCourseName } from '../../ui/courseStyle';
 import { useJoinedClass } from './useJoined';
 import { useSession } from './useSession';
@@ -755,6 +756,18 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
                     if (id === viewId) setActivePageId(null);
                   }}
                   onReorder={(ids) => savePages(ids.map((id) => allPages.find((p) => p.id === id)!).filter(Boolean))}
+                  onDownload={
+                    FEATURES.print
+                      ? (id) => {
+                          const pg = allPages.find((p) => p.id === id);
+                          if (!pg || !rec) return;
+                          const out = pagesOfSession({ ...rec, pages: [pg] }, joined);
+                          void printPages(
+                            out.length ? out : [{ course: joined.cls.name, teacher: teacherName, title: pg.name, date: Date.now(), page: pg, tutors: [], marks: [] }],
+                          );
+                        }
+                      : undefined
+                  }
                 />
               ) : undefined
             }
