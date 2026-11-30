@@ -171,6 +171,8 @@ export const TutorReplySchema = z.object({
   missingStepAfterLine: z.number().int().min(1).optional(),
   sheet: SheetSchema.optional(),
   confidence: z.number().min(0).max(1).default(0.7),
+  /** A short general study answer, not from the course (N8): set by the app, never by the model. */
+  general: z.boolean().optional(),
 });
 
 export type Notion = z.infer<typeof NotionSchema>;

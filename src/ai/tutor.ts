@@ -41,11 +41,13 @@ import { composeTutorPrompt, type TutorAction } from './prompts/tutor';
 import { composeDevicePrompt, DeviceReplySchema, toTutorReply } from './prompts/device';
 import { guardPrompt } from './prompts/guard';
 import { collectItems, retrieve, type PackItem } from '../domain/retrieval';
-import { CANNED_REFUSAL, enforce, safeFallback, type Mode } from '../domain/policy';
+import { CANNED_REFUSAL, endsWithResult, enforce, looksLikeFinalResult, safeFallback, type Mode } from '../domain/policy';
 import { ruleGuard } from '../domain/leakRules';
 import { unlockedLevel as unlockedFor, type HintProgress } from '../domain/effortGate';
 import { plainMath } from '../domain/mathFormat';
 import { sanitizeFigure } from '../domain/figure';
+import { SCHOOL_REFUSAL, classifyGeneral, generalPrompt, trimGeneral } from '../domain/general';
+
 import {
   GuardSchema,
   TutorReplySchema,
@@ -209,6 +211,35 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner, opts
     return [...fromMessage, ...fromContext.filter((c) => !fromMessage.some((m) => m.id === c.id))].slice(0, total);
   };
 
+  const record = (purpose: ModelPurpose, r: CallResult, p: string, fallbackReason?: DeviceFailure) =>
+    calls.push({
+      purpose,
+      source: r.source,
+      bytesSent: r.bytesSent,
+      ms: r.ms,
+      promptBytes: new TextEncoder().encode(p).length,
+      fallbackReason: fallbackReason ?? r.fallbackReason,
+    });
+
+  // 2b. General study questions (N8): a short answer, marked as not from the course.
+  if (req.action === 'ask') {
+    const verdict = classifyGeneral(req.message, { mode: req.mode, pool, exercise: ex });
+    if (verdict === 'refuse')
+      return {
+        reply: { kind: 'refusal', message: SCHOOL_REFUSAL, sources: [], confidence: 1 },
+        source: 'on_device',
+        ms: Date.now() - t0,
+        calls,
+        actions: ['school_refusal'],
+        offerSendToTeacher: false,
+        guardBlocked: false,
+      };
+    if (verdict === 'general') {
+      const g = await generalAnswer(req, run, runCtx, local, strict, record);
+      if (g) return { ...g, ms: Date.now() - t0, calls };
+    }
+  }
+
   // 3. Compose (the cloud prompt is built only if the cloud is called).
   const cloudPrompt = () =>
     composeTutorPrompt({
@@ -224,16 +255,6 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner, opts
       work: req.work,
       hintLevel: req.action === 'hint' ? nextLevel : undefined,
       hintText: req.action === 'hint' ? hintText : undefined,
-    });
-
-  const record = (purpose: ModelPurpose, r: CallResult, p: string, fallbackReason?: DeviceFailure) =>
-    calls.push({
-      purpose,
-      source: r.source,
-      bytesSent: r.bytesSent,
-      ms: r.ms,
-      promptBytes: new TextEncoder().encode(p).length,
-      fallbackReason: fallbackReason ?? r.fallbackReason,
     });
 
   const ctx = {
@@ -318,7 +339,8 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner, opts
   } else if (!(await askCloud())) return fallback(['invalid_json']);
   if (!reply) return fallback(['invalid_json']);
 
-  let out: TutorReply = normalize(reply);
+  // Only the app marks a general answer.
+  let out: TutorReply = { ...normalize(reply), general: undefined };
   const extra: string[] = [];
 
   // Pipeline-specific rules that need the request context.
@@ -402,6 +424,68 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner, opts
     offerSendToTeacher: enforced.offerSendToTeacher || out.kind === 'out_of_scope',
     guardBlocked,
     hintLevelShown: out.kind === 'hint' ? out.hintLevel : undefined,
+  };
+}
+
+/**
+ * A general answer: on device when the tutor runs there, else in the cloud (the class policy
+ * decides, as for every reply). In an Assignment the leak rules check it; if it would give a
+ * value away, null is returned and the normal tutor (hints) answers instead.
+ */
+async function generalAnswer(
+  req: TutorRequest,
+  run: Runner,
+  ctx: RunContext,
+  local: boolean,
+  strict: boolean,
+  record: (purpose: ModelPurpose, r: CallResult, p: string, fallbackReason?: DeviceFailure) => void,
+): Promise<Omit<TutorResult, 'ms' | 'calls'> | null> {
+  const p = generalPrompt(req.message, req.mode);
+  const read = (r: CallResult): string | null => {
+    const j = safeJson(r.text) as { message?: unknown } | null;
+    const text = j && typeof j.message === 'string' ? j.message : /^\s*[{[]/.test(r.text) ? '' : r.text;
+    return text.trim() ? trimGeneral(plainMath(text)) : null;
+  };
+  let text: string | null = null;
+  let source: CallResult['source'] = 'in_cloud';
+  let failure: DeviceFailure | undefined;
+  if (local) {
+    try {
+      const r = await run('device', p, ctx);
+      record('device', r, p);
+      text = read(r);
+      source = r.source;
+      if (!text) failure = 'device_invalid';
+    } catch (e) {
+      failure = e instanceof AiTimeoutError ? 'device_timeout' : 'device_error';
+    }
+  }
+  if (!text && !strict) {
+    try {
+      const r = await run('cloud', p, ctx);
+      record('cloud', r, p, failure);
+      text = read(r);
+      source = r.source;
+    } catch {
+      return null;
+    }
+  }
+  if (!text) return null;
+  const actions = ['general_answer'];
+  if (req.mode === 'assignment' && req.exercise) {
+    const leak =
+      ruleGuard(text, { work: req.work, statement: req.exercise.statement, kind: 'explanation' }).verdict === 'leak' ||
+      looksLikeFinalResult(text.split(/\n/).pop() ?? '') ||
+      endsWithResult(text);
+    if (leak) return null;
+  }
+  return {
+    reply: cleanWording({ kind: 'explanation', message: text, sources: [], confidence: 0.8, general: true }),
+    source,
+    sourceReason: source === 'in_cloud' ? deviceFailureReason(failure) : undefined,
+    actions,
+    offerSendToTeacher: false,
+    guardBlocked: false,
   };
 }
 

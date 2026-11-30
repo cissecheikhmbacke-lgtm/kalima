@@ -6,6 +6,7 @@
   Counterexamples are a highlighted line. Replies with something on the board offer
   "Open on the board".
 */
+import { GENERAL_CHIP } from '../../domain/general';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Term } from '../../ui/Term';
 import { AlertTriangle, BookMarked, Cloud, Cpu, ListChecks, Lightbulb, NotebookPen, RotateCw, Send } from 'lucide-react';
@@ -208,8 +209,9 @@ function TutorMessage({
   const isCounter = r.kind === 'counterexample';
   const [firstLine, ...rest] = isCounter ? splitCounter(r.message) : [r.message];
   // The first chip says what kind of help this is, in the words of the mode.
-  const kindChip =
-    r.kind === 'hint' && r.hintLevel
+  const kindChip = r.general
+    ? GENERAL_CHIP
+    : r.kind === 'hint' && r.hintLevel
       ? `Hint ${r.hintLevel} of ${maxHints}`
       : step && step.total > 1 && r.kind !== 'step_feedback'
         ? `Step ${step.shown} of ${step.total}`
@@ -234,7 +236,9 @@ function TutorMessage({
           <p>{r.message}</p>
         )}
         <div className="msg__chips">
-          <span className="chip chip--blue">{kindChip}</span>
+          <span className={cx('chip', r.general ? 'chip--general' : 'chip--blue')} data-testid={r.general ? 'general-chip' : undefined}>
+            {kindChip}
+          </span>
           {concept && <span className="chip">{concept}</span>}
           {m.source === 'on_device' && (
             <span className="chip" title="Computed on this computer. Nothing was sent." data-testid={latest ? 'inference-chip' : undefined}>

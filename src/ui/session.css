@@ -873,3 +873,10 @@
     animation: none;
   }
 }
+
+/* A short general answer, not from the course (N8). */
+.chip--general {
+  font-weight: 600;
+  border-style: dashed;
+  color: var(--ink-2);
+}
