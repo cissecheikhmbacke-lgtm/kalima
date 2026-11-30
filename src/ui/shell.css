@@ -35,8 +35,6 @@
   align-items: center;
   gap: 10px;
   padding: 0 12px;
-  padding-top: env(safe-area-inset-top, 0px);
-  box-sizing: content-box;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
@@ -334,6 +332,17 @@
 }
 .side-device:hover {
   color: var(--blue-text);
+}
+
+.side-install {
+  margin: 4px 8px 0;
+  height: 32px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  justify-content: center;
 }
 
 /* ---------- Drawer (phones) ---------- */

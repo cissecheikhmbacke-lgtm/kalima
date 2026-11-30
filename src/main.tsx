@@ -14,10 +14,13 @@ import './ui/teacher.css';
 import { App } from './app/App';
 import { startSync } from './data/sync';
 import { registerSW } from 'virtual:pwa-register';
+import { captureInstallPrompt } from './ui/install';
 
 // The service worker (vite-plugin-pwa, autoUpdate): when a new deploy's worker takes control,
 // the page reloads once so the student never runs an old cached build. A no-op in dev.
 registerSW({ immediate: true });
+// Keep Chrome's install prompt for the "Install app" buttons (it fires once, early).
+captureInstallPrompt();
 
 startSync();
 

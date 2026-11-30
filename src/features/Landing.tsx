@@ -23,6 +23,7 @@ import { useSheetPrefs } from '../ui/sheetPrefs';
 import { cx } from '../ui/components';
 import { Doodles } from './LandingDoodles';
 import { withTerms } from '../ui/Term';
+import { InstallButton } from '../ui/install';
 import { CountUp, prefersReducedMotion, useReveal, useSeen } from '../ui/reveal';
 import { FigureView, figureTiming } from '../ui/Sheet';
 import type { Figure } from '../domain/figure';
@@ -366,6 +367,7 @@ function LandingNav() {
           ))}
         </div>
         <span className="grow" />
+        <InstallButton className="lp-nav__install" />
         <Link to="/teach" className="lp-nav__login">
           Log in
         </Link>
@@ -396,6 +398,7 @@ function LandingNav() {
             <Link to="/teach" onClick={() => setMenu(false)}>
               Log in
             </Link>
+            <InstallButton className="lp-menu__install" onDone={() => setMenu(false)} />
           </div>
         </>
       )}

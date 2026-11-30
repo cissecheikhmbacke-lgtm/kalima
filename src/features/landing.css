@@ -226,6 +226,15 @@
 .lp-pill:hover {
   border-color: var(--line-strong);
 }
+.lp-nav .lp-nav__install {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+}
 .lp-nav__login {
   text-decoration: none;
   font-size: 14px;
@@ -1314,8 +1323,19 @@
   .lp-nav__brand {
     margin-right: 0;
   }
-  .lp-nav__login {
+  .lp-nav__login,
+  .lp-nav .lp-nav__install {
     display: none;
+  }
+  .lp-menu .lp-menu__install {
+    margin-top: 10px;
+    height: 44px;
+    justify-content: center;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 15px;
   }
   .lp-nav .lp-btn--night {
     height: 38px;

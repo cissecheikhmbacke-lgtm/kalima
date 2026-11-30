@@ -17,11 +17,24 @@ export default defineConfig({
       manifest: {
         name: 'Kalima',
         short_name: 'Kalima',
-        description: 'Hints, not answers. Even offline. The AI tutor a teacher can trust in class.',
+        id: '/',
+        description:
+          'Kalima is the AI tutor teachers can trust in class: hints, not answers, one line at a time on a board. It runs in Chrome on the device and keeps working offline.',
         theme_color: '#0A1628',
         background_color: '#FFFFFF',
         display: 'standalone',
         start_url: '/',
+        scope: '/',
+        categories: ['education'],
+        // The richer install dialog: one wide and one narrow screenshot of the workspace.
+        screenshots: [
+          { src: '/screenshots/workspace-wide.png', sizes: '1440x900', type: 'image/png', form_factor: 'wide', label: 'The Kalima workspace: the tutor writes one line at a time on the board' },
+          { src: '/screenshots/workspace-narrow.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow', label: 'Kalima on a phone: hints, not answers' },
+        ],
+        shortcuts: [
+          { name: 'Join a class', short_name: 'Join', url: '/join', icons: [{ src: '/brand/kalima-icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Teacher', short_name: 'Teacher', url: '/teach', icons: [{ src: '/brand/kalima-icon-192.png', sizes: '192x192', type: 'image/png' }] },
+        ],
         icons: [
           { src: '/brand/kalima-icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/brand/kalima-icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -39,7 +52,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico,webmanifest}', 'fonts/Kalam-full.ttf'],
         // pdf.js worker is large; it is only needed by teachers (online), so skip precaching it.
-        globIgnores: ['**/pdf.worker*'],
+        // The install-dialog screenshots are never needed offline.
+        globIgnores: ['**/pdf.worker*', '**/screenshots/**'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/__/],

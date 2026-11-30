@@ -658,6 +658,40 @@ button.k-chip:hover {
   }
 }
 
+/* "Install app" (ui/install.tsx): shown only when Chrome can install Kalima. */
+.install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.install-btn:hover {
+  border-color: var(--ink-3);
+}
+
+/* Installed app on a phone (standalone): keep clear of the notch, the rounded corners and
+   the home bar. The app shell and the landing page leave room for the safe areas. */
+@media (display-mode: standalone) {
+  .shell {
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    box-sizing: border-box;
+  }
+  .lp {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .lp-navbar {
+    padding-top: env(safe-area-inset-top, 0px);
+    box-sizing: content-box;
+  }
+  .lp-hero-wrap {
+    padding-top: calc(72px + env(safe-area-inset-top, 0px));
+  }
+}
+
 /* Visible tooltips for icon buttons: <button data-tip="Writing pace" aria-label="Writing pace">.
    Shown on hover and on keyboard focus, under the button, after a short delay. */
 [data-tip] {

@@ -31,6 +31,7 @@ import { getTeacherName } from '../features/teacher/TeacherHome';
 import { cx } from '../ui/components';
 import { useRouteFade } from '../ui/reveal';
 import { terms } from '../ui/Term';
+import { InstallButton } from '../ui/install';
 
 // ---------- open / closed state ----------
 
@@ -221,6 +222,7 @@ function WhoAmI({ name, role }: { name: string; role: string }) {
         <Icon size={14} aria-hidden />
         <span data-testid="device-chip">{terms(label)}</span>
       </button>
+      <InstallButton className="side-install" />
     </div>
   );
 }
