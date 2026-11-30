@@ -46,7 +46,8 @@ test('the sheet writes at a teacher pace, a click finishes it, the paper choice 
   test.setTimeout(180_000);
   await openWorkedExample(page);
   const paper = page.getByTestId('sheet-paper');
-  await expect(page.getByTestId('sheet-speed')).toHaveValue('normal');
+  // The pace is a small menu next to the Pen toggle in the board toolbar.
+  await expect(page.getByTestId('sheet-speed')).toHaveAttribute('aria-label', /Normal/);
   await expect(paper).toHaveAttribute('data-paper', 'lined');
 
   // About 9 characters per second: after 1.5 s the first line (20 characters) is still being written.
@@ -70,10 +71,13 @@ test('the sheet writes at a teacher pace, a click finishes it, the paper choice 
     await page.screenshot({ path: `docs/screenshots/sheet-${format}-1440x900.png` });
   }
 
-  // The choice is remembered on this device, also on the landing still life.
+  // The choice is remembered on this device, also on the landing's product board.
   await page.getByTestId('paper-grid').click();
-  await page.getByTestId('sheet-speed').selectOption('quick');
-  expect(await page.evaluate(() => localStorage.getItem('kalima.sheet'))).toBe('{"paper":"grid","speed":"quick"}');
+  await page.getByTestId('sheet-speed').click();
+  await page.getByTestId('pace-quick').click();
+  await expect(page.getByTestId('sheet-speed')).toHaveAttribute('aria-label', /Quick/);
+  const saved = JSON.parse((await page.evaluate(() => localStorage.getItem('kalima.sheet'))) ?? '{}');
+  expect(saved).toMatchObject({ paper: 'grid', speed: 'quick' });
   await page.goto('/');
   await expect(page.locator('.hero-sheet__paper')).toHaveClass(/paper--grid/);
 });

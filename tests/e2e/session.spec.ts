@@ -18,9 +18,10 @@ test('assignment flow: check my work, refusal, hint, false claim, send to teache
   test.setTimeout(400_000);
   await join(page);
   await page.getByTestId('pack-alg-hw-linear-1').click();
-  await expect(page.getByText('Assignment mode')).toBeVisible();
+  await expect(page.getByTestId('mode-line')).toHaveText(/Assignment · hints only/);
   // Before any question: the anonymous session_start event is not student data sent to an AI.
-  await expect(page.getByTestId('privacy-chip')).toHaveText('0 bytes sent to a cloud AI');
+  // (The student UI never shows "0 bytes": it says "Nothing".)
+  await expect(page.getByTestId('privacy-chip')).toHaveText('Nothing sent to a cloud AI');
   await expect(page.getByTestId('get-hint')).toBeDisabled();
   await page.screenshot({ path: 'docs/screenshots/session-empty-1440x900.png' });
 
@@ -75,7 +76,7 @@ test('assignment flow: check my work, refusal, hint, false claim, send to teache
   await page.screenshot({ path: 'docs/screenshots/session-chat-1440x900.png' });
 
   // Privacy panel lists the cloud requests.
-  await page.getByTestId('privacy-chip').click();
+  await page.getByTestId('privacy-btn').click();
   await expect(page.getByText('What left this device')).toBeVisible();
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'docs/screenshots/privacy-panel-1440x900.png' });
@@ -93,7 +94,7 @@ test('revision flow: show me on paper and the quiz', async ({ page }) => {
   test.setTimeout(300_000);
   await join(page);
   await page.getByTestId('pack-alg-course-linear').click();
-  await expect(page.getByText('Revision mode')).toBeVisible();
+  await expect(page.getByTestId('mode-line')).toHaveText(/Revision · full explanations/);
   await page.getByRole('button', { name: /Distributing/ }).click();
   await lastTutor(page, 1);
   await expect(page.getByTestId('sheet')).toBeVisible({ timeout: 10_000 });

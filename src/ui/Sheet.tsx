@@ -404,7 +404,7 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
                     a.mark === 'circle' && a.note && v.inlineNotes ? null : <Mark key={j} mark={a.mark} delay={lt.marks[j] ?? 0} done={!v.marksAnim} />,
                   )}
                 </span>
-                {v.animate && <PenIcon />}
+                {v.animate && animate && <PenIcon />}
                 {v.inlineNotes && v.marks.map((a, j) => (a.note ? <MarkNote key={j} a={a} delay={lt.marks[j] ?? 0} done={!v.marksAnim} /> : null))}
               </div>
               {v.last && v.who === 'student' && below?.(v.rowId)}

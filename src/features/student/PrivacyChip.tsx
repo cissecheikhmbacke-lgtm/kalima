@@ -32,7 +32,8 @@ export function PrivacyChip({ items, strict }: { items: OutgoingItem[]; strict: 
         type="button"
         className={cx('icon-btn icon-btn--outlined privacy-btn', ai === 0 && 'is-clean')}
         onClick={() => setOpen(true)}
-        title={`${headline}. ${formatBytes(other)} of anonymous data for your teacher (never sent to an AI). See details.`}
+        title={`${headline}.${other ? ` ${formatBytes(other)} of anonymous data for your teacher (never sent to an AI).` : ''} See details.`}
+        data-testid="privacy-btn"
       >
         <ShieldCheck size={17} aria-hidden />
         <span className="sr-only" data-testid="privacy-chip">
