@@ -1,0 +1,111 @@
+{
+  "class": {
+    "id": "demo-physics-1",
+    "name": "Physics",
+    "level": "school",
+    "teacherUid": "demo-teacher",
+    "teacherName": "Mr. Faye",
+    "code": "PHYS21",
+    "createdAt": 1764460800000
+  },
+  "packs": [
+    {
+      "id": "phy-hw-motion-1",
+      "kind": "assignment",
+      "title": "Motion and forces: practice set",
+      "status": "published",
+      "version": 1,
+      "updatedAt": 1764460800000,
+      "policy": {
+        "inference": "prefer_on_device",
+        "maxHintsPerExercise": 3,
+        "allowRecalls": true,
+        "teacherVoiceRules": ["Write the formula with letters before you put numbers in", "Always write the unit next to the number"]
+      },
+      "content": {
+        "exercises": [
+          {
+            "id": "phy-ex1",
+            "title": "Exercise 1 · Average speed",
+            "statement": "A bus leaves Thiès and reaches Dakar, 72 km away, after 1 h 30 min. What is its average speed in km/h? Show every step and give the unit.",
+            "methodSkeleton": [
+              "Write the definition of average speed with letters",
+              "Convert the time into hours",
+              "Put the distance and the time in",
+              "Compute and write the unit"
+            ],
+            "hints": [
+              { "level": 1, "text": "Average speed links two quantities you are given. Which one goes on top of the fraction?" },
+              { "level": 2, "text": "The time is not a whole number of hours. How many hours is 30 minutes?" },
+              { "level": 3, "text": "Divide the distance in km by the time in hours, then check the unit you get: km per h." }
+            ],
+            "misconceptions": [
+              {
+                "id": "phy-ex1-m-minutes",
+                "pattern": "uses 1.30 h for 1 h 30 min",
+                "targetedHint": "1 h 30 min is not 1.30 h. What fraction of an hour is 30 minutes?",
+                "keywords": ["1.30", "1,30", "1.3", "minutes", "decimal"]
+              },
+              {
+                "id": "phy-ex1-m-inverse",
+                "pattern": "divides time by distance",
+                "targetedHint": "Speed tells how far you go in one hour. Should the distance be on top or at the bottom?",
+                "keywords": ["time", "distance", "inverse", "upside", "divide"]
+              }
+            ],
+            "keywords": ["speed", "average", "distance", "time", "km/h", "hours", "minutes"]
+          },
+          {
+            "id": "phy-ex2",
+            "title": "Exercise 2 · Newton's second law",
+            "statement": "A cart of mass 4 kg is pushed with a net force of 10 N on a flat floor. What is its acceleration? Show every step and give the unit.",
+            "methodSkeleton": [
+              "Write Newton's second law with letters",
+              "Rearrange it to get the acceleration alone",
+              "Put the force and the mass in",
+              "Compute and write the unit"
+            ],
+            "hints": [
+              { "level": 1, "text": "Newton's second law links force, mass and acceleration. Can you write it with letters first?" },
+              { "level": 2, "text": "You want a alone. In F = m × a, what do you do to both sides to remove the m?" },
+              { "level": 3, "text": "Put 10 N and 4 kg in your rearranged formula. A newton is a kg·m/s², so what unit is left?" }
+            ],
+            "misconceptions": [
+              {
+                "id": "phy-ex2-m-multiply",
+                "pattern": "multiplies force by mass",
+                "targetedHint": "F = m × a gives the force from the mass and the acceleration. Here you know F and m: which operation gets a?",
+                "keywords": ["40", "multiply", "times", "product"]
+              },
+              {
+                "id": "phy-ex2-m-unit",
+                "pattern": "gives the acceleration in N or in m/s",
+                "targetedHint": "Acceleration is a change of speed each second. What unit does that give?",
+                "keywords": ["unit", "m/s", "newton", "N"]
+              }
+            ],
+            "keywords": ["force", "mass", "acceleration", "newton", "second", "law", "F = ma", "kg"]
+          }
+        ],
+        "prerequisites": [
+          {
+            "id": "phy-pre-hours",
+            "title": "Minutes and hours",
+            "content": "One hour has 60 minutes, so 30 minutes is half an hour (0.5 h) and 15 minutes is a quarter of an hour (0.25 h).",
+            "fromTopic": "Measuring time",
+            "keywords": ["minutes", "hours", "half", "quarter", "convert"]
+          }
+        ],
+        "falseClaims": [
+          {
+            "id": "phy-fc-heavier",
+            "claim": "A heavier object always gets a bigger acceleration.",
+            "counterexample": "With the same push of 10 N, a 2 kg cart and a 5 kg cart do not speed up the same way: the 5 kg cart is slower to change speed.",
+            "why": "For the same force, acceleration goes down when the mass goes up.",
+            "keywords": ["heavier", "mass", "bigger", "acceleration"]
+          }
+        ]
+      }
+    }
+  ]
+}

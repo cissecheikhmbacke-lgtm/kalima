@@ -5,8 +5,10 @@ import { DEMO_CLASSES, SAMPLES, demoByCode } from './index';
 import { hintSuspectsFinalAnswer, looksLikeFinalResult } from '../domain/policy';
 
 describe('demo content', () => {
-  it('parses the three classes', () => {
-    expect(DEMO_CLASSES).toHaveLength(3);
+  it('parses the five classes', () => {
+    expect(DEMO_CLASSES).toHaveLength(5);
+    expect(demoByCode('PHYS21')?.class.teacherName).toBe('Mr. Faye');
+    expect(demoByCode('CHEM12')?.class.teacherName).toBe('Mrs. Ba');
     expect(demoByCode('GEO305')?.class.teacherName).toBe('Mrs. Sow');
     expect(demoByCode('demo42')?.class.teacherName).toBe('Ms. Diallo');
     expect(demoByCode('ALGO24')?.class.teacherName).toBe('Dr. Ndiaye');

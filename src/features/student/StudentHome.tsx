@@ -57,7 +57,7 @@ export function StudentHome() {
   const blocked = strict && device.availability !== 'available' && device.availability !== 'checking';
   const look = courseLook(joined.cls.name);
   const chats = sessions
-    .filter((s) => s.messages.some((m) => m.role === 'student') || Object.values(s.board ?? {}).some((b) => b.length))
+    .filter((s) => s.messages.some((m) => m.role === 'student') || Object.values(s.board ?? {}).some((b) => b.length) || (s.pages ?? []).some((pg) => pg.entries.length || pg.strokes.length))
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, 8);
 

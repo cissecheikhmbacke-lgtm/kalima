@@ -289,7 +289,7 @@ function StudentSide({ onClose }: { onClose: () => void }) {
   // The open chat is the one in the URL, else the latest one of the open material.
   const openId = currentSession ?? sessions.find((s) => s.packId === packId && s.classId === classId)?.id;
   const recents = sessions
-    .filter((s) => s.messages.some((m) => m.role === 'student') || Object.values(s.board ?? {}).some((b) => b.length) || s.id === openId)
+    .filter((s) => s.messages.some((m) => m.role === 'student') || Object.values(s.board ?? {}).some((b) => b.length) || (s.pages ?? []).some((pg) => pg.entries.length || pg.strokes.length) || s.id === openId)
     .map((s) => ({ s, title: chatTitle(s, classes), cls: classes.find((c) => c.id === s.classId) }))
     .filter((r) => r.cls && (!q.trim() || r.title.toLowerCase().includes(q.trim().toLowerCase())))
     .slice(0, 12);

@@ -1,0 +1,105 @@
+{
+  "class": {
+    "id": "demo-chemistry-1",
+    "name": "Chemistry",
+    "level": "school",
+    "teacherUid": "demo-teacher",
+    "teacherName": "Mrs. Ba",
+    "code": "CHEM12",
+    "createdAt": 1764460800000
+  },
+  "packs": [
+    {
+      "id": "chem-hw-balance-1",
+      "kind": "assignment",
+      "title": "Balancing equations: practice set",
+      "status": "published",
+      "version": 1,
+      "updatedAt": 1764460800000,
+      "policy": {
+        "inference": "prefer_on_device",
+        "maxHintsPerExercise": 3,
+        "allowRecalls": true,
+        "teacherVoiceRules": ["Count the atoms of each element on both sides", "Only change the numbers in front, never the small numbers inside a formula"]
+      },
+      "content": {
+        "exercises": [
+          {
+            "id": "chem-ex1",
+            "title": "Exercise 1 · Water",
+            "statement": "Balance the equation: H₂ + O₂ → H₂O. Show the atom count on each side.",
+            "methodSkeleton": [
+              "Count the H and O atoms on each side",
+              "Pick the element that is not balanced and put a number in front of a molecule",
+              "Count again and fix the other side",
+              "Check that every element is balanced"
+            ],
+            "hints": [
+              { "level": 1, "text": "Start by counting. How many oxygen atoms are on the left, and how many on the right?" },
+              { "level": 2, "text": "To get more oxygen on the right, you may put a number in front of H₂O. What does that change for hydrogen?" },
+              { "level": 3, "text": "Once oxygen is fixed, hydrogen is off on the left. Which number in front of H₂ brings it back level?" }
+            ],
+            "misconceptions": [
+              {
+                "id": "chem-ex1-m-subscript",
+                "pattern": "changes the formula, for example writes H₂O₂",
+                "targetedHint": "H₂O₂ is a different substance. You may only add numbers in front of the molecules. Which molecule could you double?",
+                "keywords": ["H2O2", "H₂O₂", "subscript", "formula", "small"]
+              },
+              {
+                "id": "chem-ex1-m-onesided",
+                "pattern": "balances one element and forgets to recount the other",
+                "targetedHint": "You fixed one element. Count the other one again on both sides: is it still equal?",
+                "keywords": ["count", "again", "hydrogen", "recount"]
+              }
+            ],
+            "keywords": ["balance", "equation", "water", "hydrogen", "oxygen", "atoms", "coefficient"]
+          },
+          {
+            "id": "chem-ex2",
+            "title": "Exercise 2 · Burning methane",
+            "statement": "Balance the equation: CH₄ + O₂ → CO₂ + H₂O. Show the atom count on each side.",
+            "methodSkeleton": [
+              "Count C, H and O on each side",
+              "Balance carbon, then hydrogen",
+              "Balance oxygen last, with the O₂ on the left",
+              "Check every element"
+            ],
+            "hints": [
+              { "level": 1, "text": "Carbon and hydrogen each appear in only one molecule on each side. Which one is easier to balance first?" },
+              { "level": 2, "text": "Four H on the left. How many H₂O molecules hold four hydrogen atoms?" },
+              { "level": 3, "text": "Now count all the oxygen atoms on the right. How many O₂ molecules give that number?" }
+            ],
+            "misconceptions": [
+              {
+                "id": "chem-ex2-m-oxygen-first",
+                "pattern": "starts with oxygen and keeps going round in circles",
+                "targetedHint": "Oxygen appears in two molecules on the right. Try the elements that appear only once first.",
+                "keywords": ["oxygen", "first", "circle", "stuck"]
+              }
+            ],
+            "keywords": ["methane", "combustion", "carbon", "balance", "CO2", "H2O", "O2"]
+          }
+        ],
+        "prerequisites": [
+          {
+            "id": "chem-pre-count",
+            "title": "Counting atoms in a formula",
+            "content": "The small number after a symbol counts that atom in one molecule: H₂O has 2 H and 1 O. The big number in front counts molecules: 3 H₂O has 6 H and 3 O.",
+            "fromTopic": "Atoms and molecules",
+            "keywords": ["count", "atoms", "subscript", "coefficient", "molecule"]
+          }
+        ],
+        "falseClaims": [
+          {
+            "id": "chem-fc-mass",
+            "claim": "A reaction can create new atoms.",
+            "counterexample": "When hydrogen burns, every H and O atom on the left is found again on the right, only arranged differently.",
+            "why": "Atoms are rearranged, never created or destroyed, which is why the counts must match.",
+            "keywords": ["create", "atoms", "mass", "conservation"]
+          }
+        ]
+      }
+    }
+  ]
+}
