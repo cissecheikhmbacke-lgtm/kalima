@@ -251,6 +251,117 @@
   color: var(--blue-text);
 }
 
+/* The exercises as tabs at the top of the chat column, under the header (A5). */
+.ex-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 2px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--surface);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ex-tab {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  max-width: 240px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ex-tab::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: transparent;
+}
+.ex-tab:hover {
+  color: var(--ink);
+}
+.ex-tab.is-on {
+  color: var(--ink);
+}
+.ex-tab.is-on::after {
+  background: var(--blue);
+}
+.ex-tab__n {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-size: 11px;
+}
+.ex-tab.is-on .ex-tab__n {
+  background: var(--fill-dark);
+  color: var(--on-fill-dark);
+}
+.ex-tab__t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ex-tab__h {
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--blue-tint);
+  color: var(--blue-text);
+}
+/* The statement: 3 lines, then "Show more". */
+.statement.is-clamped {
+  /* 3 lines of the statement's text (code blocks included), faded at the cut. */
+  max-height: calc(3 * 1.6 * 15px);
+  overflow: hidden;
+}
+.statement.is-cut {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+}
+.statement__actions {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.link-btn:hover {
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .ex-tabs {
+    padding: 0 8px;
+  }
+  .ex-tab {
+    max-width: 180px;
+  }
+}
+
 /* The exercise (assignment) or the course outline (revision), above the conversation. */
 .ex-card {
   display: flex;

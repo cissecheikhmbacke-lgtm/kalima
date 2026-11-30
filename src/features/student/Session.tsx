@@ -16,13 +16,14 @@
   Hybrid inference, the teacher's policies, the privacy counter, offline use, the quiz and
   the recap work exactly as before; only where things sit has changed.
 */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowUp,
   BookOpen,
   CheckCheck,
+  FileText,
   Flag,
   GraduationCap,
   Lightbulb,
@@ -760,18 +761,17 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   const top =
     view === 'chat' ? (
       isA ? (
-        <ExerciseCard
-          exercises={exercises}
-          exId={exId}
-          onSelect={selectExercise}
-          progress={rec.progress}
-          samples={exercise ? samplesFor(pack.id, exercise.id) : []}
+        exercise && (
+        <StatementCard
+          text={exercise.statement}
+          samples={samplesFor(pack.id, exercise.id)}
           onSample={(w) =>
             setEntries(
               entriesFromWork(w).map((e, i) => ({ ...e, id: randomId('e-'), ts: Date.now() + i })),
             )
           }
         />
+        )
       ) : (
         <OutlineCard
           pack={pack as CoursePackDoc}
@@ -849,6 +849,9 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
       >
         {chatOpen ? (
           <main className="ws__main">
+        {isA && view === 'chat' && exercises.length > 1 && (
+          <ExerciseTabs exercises={exercises} exId={exId} onSelect={selectExercise} progress={rec.progress} />
+        )}
             {view === 'recap' ? (
               <div className="ws-thread">
                 <div className="thread">
@@ -1236,57 +1239,110 @@ function TypedAsk({ onDone }: { onDone: (text: string) => void }) {
   );
 }
 
-function ExerciseCard({
+/**
+ * The exercises as a row of tabs at the top of the chat column, under the header (A5):
+ * "1 Two steps", "2 Brackets...". Arrow keys move between them, Home and End jump.
+ */
+function ExerciseTabs({
   exercises,
   exId,
   onSelect,
   progress,
-  samples,
-  onSample,
 }: {
   exercises: AssignmentPackDoc['content']['exercises'];
   exId?: string;
   onSelect: (id: string) => void;
   progress: Record<string, HintProgress>;
+}) {
+  const key = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const i = exercises.findIndex((x) => x.id === exId);
+    const to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? exercises.length - 1 : null;
+    if (to === null) return;
+    e.preventDefault();
+    const next = exercises[(to + exercises.length) % exercises.length];
+    const list = e.currentTarget;
+    onSelect(next.id);
+    requestAnimationFrame(() => list.querySelector<HTMLButtonElement>(`[data-ex="${next.id}"]`)?.focus());
+  };
+  return (
+    <div className="ex-tabs" role="tablist" aria-label="Exercises" onKeyDown={key} data-testid="ex-tabs">
+      {exercises.map((e, i) => {
+        const p = progress[e.id];
+        const on = e.id === exId;
+        return (
+          <button
+            key={e.id}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            tabIndex={on ? 0 : -1}
+            className={cx('ex-tab', on && 'is-on')}
+            onClick={() => onSelect(e.id)}
+            data-ex={e.id}
+            data-testid={`ex-tab-${i + 1}`}
+            title={e.title}
+          >
+            <span className="ex-tab__n">{i + 1}</span>
+            <span className="ex-tab__t">{e.title.replace(/^Exercise \d+\s*·\s*/, '')}</span>
+            {p?.shownLevel ? (
+              <span className="ex-tab__h" aria-label={`${p.shownLevel} hint${p.shownLevel > 1 ? 's' : ''} used`}>
+                {p.shownLevel}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The statement of the exercise in its own card (A5): 3 lines, then "Show more" when it is
+ * longer; "Open as document" when the class has course material to read next to it.
+ */
+function StatementCard({
+  text,
+  samples,
+  onSample,
+  onOpenDoc,
+}: {
+  text: string;
   samples: { id: string; label: string; shows: string; work: string }[];
   onSample: (work: string) => void;
+  onOpenDoc?: () => void;
 }) {
-  const ex = exercises.find((e) => e.id === exId);
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const [long, setLong] = useState(false);
+  useLayoutEffect(() => {
+    setMore(false);
+    const el = ref.current;
+    if (el) setLong(el.scrollHeight > el.clientHeight + 2);
+  }, [text]);
   return (
-    <div className="ex-card">
-      <nav className="ex-card__tabs" aria-label="Exercises">
-        {exercises.map((e, i) => {
-          const p = progress[e.id];
-          return (
-            <button
-              key={e.id}
-              type="button"
-              className={cx('ex-pill', e.id === exId && 'is-on')}
-              aria-current={e.id === exId}
-              onClick={() => onSelect(e.id)}
-              data-testid={`ex-tab-${i + 1}`}
-              title={e.title}
-            >
-              <span className="ex-pill__n">{i + 1}</span>
-              <span className="ex-pill__t">{e.title.replace(/^Exercise \d+\s*·\s*/, '')}</span>
-              {p?.shownLevel ? <span className="ex-pill__h">{p.shownLevel}</span> : null}
+    <div className="ex-card" data-testid="statement">
+      <div ref={ref} className={cx('statement', !more && 'is-clamped', long && !more && 'is-cut')} id="statement-text">
+        <Statement text={text} />
+      </div>
+      {(long || onOpenDoc) && (
+        <div className="statement__actions">
+          {long && (
+            <button type="button" className="link-btn" aria-expanded={more} aria-controls="statement-text" onClick={() => setMore((m) => !m)} data-testid="statement-more">
+              {more ? 'Show less' : 'Show more'}
             </button>
-          );
-        })}
-      </nav>
-      {ex && <Statement text={ex.statement} />}
+          )}
+          {onOpenDoc && (
+            <button type="button" className="link-btn" onClick={onOpenDoc} data-testid="statement-doc">
+              <FileText size={13} aria-hidden /> Open as document
+            </button>
+          )}
+        </div>
+      )}
       {samples.length > 0 && (
         <div className="samples">
           <span className="samples__label">Try a sample:</span>
           {samples.map((sm) => (
-            <button
-              key={sm.id}
-              type="button"
-              className="sample"
-              title={sm.shows}
-              onClick={() => onSample(sm.work)}
-              data-testid={`sample-${sm.id}`}
-            >
+            <button key={sm.id} type="button" className="sample" title={sm.shows} onClick={() => onSample(sm.work)} data-testid={`sample-${sm.id}`}>
               {sm.label}
             </button>
           ))}
