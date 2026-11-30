@@ -15,11 +15,35 @@ export type Paper = (typeof PAPERS)[number];
 export const SPEEDS = { calm: 6, normal: 9, quick: 14 } as const;
 export type Speed = keyof typeof SPEEDS;
 
-/** pen: show the small pen riding the writing edge (the board's Pen toggle). */
-export type SheetPrefs = { paper: Paper; speed: Speed; pen: boolean };
+/**
+ * pen: show the small pen riding the writing edge (the board's Pen toggle).
+ * The notebook tools remember their last settings too: pen colour and width, highlighter
+ * colour, eraser mode.
+ */
+export type SheetPrefs = {
+  paper: Paper;
+  speed: Speed;
+  pen: boolean;
+  penColor: 'ink' | 'blue' | 'red';
+  penWidth: number;
+  hlColor: 'yellow' | 'green' | 'sky';
+  eraseMode: 'stroke' | 'precise';
+  eraseHl: boolean;
+};
+export const PEN_WIDTHS = [1.8, 2.6, 4] as const;
 
 const KEY = 'kalima.sheet';
-export const DEFAULT_SHEET_PREFS: SheetPrefs = { paper: 'lined', speed: 'normal', pen: true };
+export const DEFAULT_SHEET_PREFS: SheetPrefs = {
+  paper: 'lined',
+  speed: 'normal',
+  pen: true,
+  penColor: 'ink',
+  penWidth: 2.6,
+  hlColor: 'yellow',
+  eraseMode: 'stroke',
+  eraseHl: false,
+};
+const oneOf = <T,>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
 
 function isPaper(v: unknown): v is Paper {
   return typeof v === 'string' && (PAPERS as readonly string[]).includes(v);
@@ -36,6 +60,11 @@ function load(): SheetPrefs {
       paper: isPaper(o.paper) ? o.paper : DEFAULT_SHEET_PREFS.paper,
       speed: isSpeed(o.speed) ? o.speed : DEFAULT_SHEET_PREFS.speed,
       pen: typeof o.pen === 'boolean' ? o.pen : DEFAULT_SHEET_PREFS.pen,
+      penColor: oneOf(o.penColor, ['ink', 'blue', 'red'] as const, 'ink'),
+      penWidth: oneOf(o.penWidth, PEN_WIDTHS, 2.6),
+      hlColor: oneOf(o.hlColor, ['yellow', 'green', 'sky'] as const, 'yellow'),
+      eraseMode: oneOf(o.eraseMode, ['stroke', 'precise'] as const, 'stroke'),
+      eraseHl: typeof o.eraseHl === 'boolean' ? o.eraseHl : false,
     };
   } catch {
     return DEFAULT_SHEET_PREFS;

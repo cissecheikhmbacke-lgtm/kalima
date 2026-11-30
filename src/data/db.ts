@@ -41,6 +41,8 @@ export type ChatMessage = {
   /** Student lines the reply refers to (for step feedback on the sheet). */
   workSnapshot?: string;
   guardBlocked?: boolean;
+  /** The notebook page the tutor wrote on (its board lines live there). */
+  pageId?: string;
   /** On an error reply: the request to send again from the "Try again" button. */
   retry?: { action: 'ask' | 'hint' | 'check' | 'paper'; text: string; waitMs: number };
 };
@@ -62,12 +64,33 @@ export type SessionRecord = {
   board?: Record<string, BoardEntry[]>;
   /** How many steps of each tutor board are shown (line by line), per message id. */
   revealed?: Record<string, number>;
+  /** The notebook: one page (tab) per exercise by default, plus pages the student adds. */
+  pages?: BoardPage[];
 };
 
 /** A handwritten line on the board: the student's strokes, cropped to 1-4 rows. */
 export type InkLine = { paths: string[]; vb: string; rows: number; w: number; typed?: string };
 /** One student line on the board: typed text, or handwriting (with its transcription once known). */
-export type BoardEntry = { id: string; text?: string; ink?: InkLine };
+export type BoardEntry = { id: string; text?: string; ink?: InkLine; ts?: number };
+
+/** Ink colours are names, drawn with theme tokens, so a page reads well in light and dark. */
+export type InkColor = 'ink' | 'blue' | 'red' | 'yellow' | 'green' | 'sky';
+/** One stroke of the student's free ink, in page pixels (y = 0 is the top of the paper). */
+export type InkStroke = { id: string; pts: [number, number][]; color: InkColor; width: number; tool: 'pen' | 'highlighter'; ts: number };
+/**
+ * One page of the notebook. `exerciseId` ties it to an exercise (the tutor writes there);
+ * `typed` keeps the text of each handwritten band once read (band id -> text).
+ */
+export type BoardPage = {
+  id: string;
+  name: string;
+  exerciseId?: string;
+  paper?: 'lined' | 'grid' | 'plain';
+  entries: BoardEntry[];
+  strokes: InkStroke[];
+  typed?: Record<string, string>;
+  createdAt?: number;
+};
 
 export type OutboxItem = {
   id?: number;

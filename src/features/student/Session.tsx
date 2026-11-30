@@ -22,7 +22,8 @@ import { ArrowLeft, ArrowUp, BookOpen, CheckCheck, Ellipsis, Flag, GraduationCap
 import { EmptyState, TypingDots, cx } from '../../ui/components';
 import { DevicePanelBody } from '../../ui/DevicePanel';
 import { Board, tutorSteps } from '../../ui/board/Board';
-import { inkToPng } from '../../ui/board/ink';
+import { inkToPng, strokesToPng } from '../../ui/board/ink';
+import { effortText, pageHasWork, studentLines, workText } from '../../ui/board/notebook';
 import { OpenSidebarButton } from '../../app/Shell';
 import { shortCourseName } from '../../ui/courseStyle';
 import { useJoinedClass } from './useJoined';
@@ -40,7 +41,7 @@ import { AiCallError } from '../../ai/call';
 import { canGetHint, hintGateReason, initialProgress, withCheck, withHintShown, withWork, type HintProgress } from '../../domain/effortGate';
 import type { AssignmentPackDoc, CoursePack, CoursePackDoc, PackDoc } from '../../domain/schemas';
 import { randomId } from '../../data/remote';
-import type { BoardEntry, ChatMessage, InkLine, JoinedClass } from '../../data/db';
+import type { BoardEntry, BoardPage, ChatMessage, JoinedClass } from '../../data/db';
 import { samplesFor } from '../../demo/samples';
 import { packBoardFor } from './workspace/packBoard';
 
@@ -119,14 +120,20 @@ const WIDE = '(min-width: 1100px)';
 const isWide = () => typeof matchMedia !== 'function' || matchMedia(WIDE).matches;
 
 /** The text of the board's lines, one per line: what "Check my work" reads. */
-export function workOf(entries: BoardEntry[]): string {
-  return entries.map((e) => e.text ?? e.ink?.typed ?? '').join('\n');
+export function workOf(page: Pick<BoardPage, 'entries' | 'strokes' | 'typed'>): string {
+  return workText(studentLines(page));
 }
 function entriesFromWork(work: string): BoardEntry[] {
   return work
     .split('\n')
     .filter((l, i, all) => l.trim() || i < all.length - 1)
     .map((text, i) => ({ id: `w${i}`, text }));
+}
+/** The notebook page of an exercise (or of the course in revision), from older sessions too. */
+export function pageFor(pages: BoardPage[] | undefined, key: string, name: string, legacy: { board?: BoardEntry[]; work?: string }, exerciseId?: string): BoardPage {
+  const found = pages?.find((p) => p.id === key);
+  if (found) return found;
+  return { id: key, name, exerciseId, entries: legacy.board ?? entriesFromWork(legacy.work ?? ''), strokes: [] };
 }
 
 function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
@@ -147,8 +154,12 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   const exId = rec?.currentExerciseId ?? exercises[0]?.id;
   const exercise = exercises.find((e) => e.id === exId);
   const key = isA ? (exId ?? 'none') : 'course';
-  const entries = useMemo(() => rec?.board?.[key] ?? entriesFromWork(rec?.work[key] ?? ''), [rec?.board, rec?.work, key]);
-  const work = workOf(entries);
+  const pageName = isA ? `Exercise ${Math.max(1, exercises.findIndex((e) => e.id === exId) + 1)}` : 'Notes';
+  const page = useMemo(
+    () => pageFor(rec?.pages, key, pageName, { board: rec?.board?.[key], work: rec?.work[key] }, isA ? exId : undefined),
+    [rec?.pages, rec?.board, rec?.work, key, pageName, isA, exId],
+  );
+  const work = workOf(page);
   const progress: HintProgress = (exId && rec?.progress[exId]) || initialProgress();
   const maxHints = pack.policy.maxHintsPerExercise;
   const cloudAllowed = pack.policy.inference === 'prefer_on_device' && device.online;
@@ -174,8 +185,9 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
 
   const messages = useMemo(() => (rec?.messages ?? []).filter((m) => !isA || !m.exerciseId || m.exerciseId === exId), [rec?.messages, isA, exId]);
 
-  // The board shows the chosen reply, else the latest one that wrote something.
-  const boardMsgs = messages.filter((m) => m.role === 'tutor' && tutorSteps(m.reply?.sheet) > 0);
+  // The board shows every reply that wrote on this page; Next line acts on the chosen one,
+  // else the latest.
+  const boardMsgs = messages.filter((m) => m.role === 'tutor' && tutorSteps(m.reply?.sheet) > 0 && (m.pageId ?? key) === key);
   const tutorMsg = boardMsgs.find((m) => m.id === sheetMsgId) ?? boardMsgs[boardMsgs.length - 1];
   const revealedOf = useCallback((m: ChatMessage) => Math.min(rec?.revealed?.[m.id] ?? 1, tutorSteps(m.reply?.sheet)), [rec?.revealed]);
   // Marks of the latest check, while the student's lines are still the ones it read.
@@ -188,25 +200,33 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   const seeded = Boolean(rec?.messages.some((m) => m.source === 'pack' && (isA ? m.exerciseId === exId : true)));
   useEffect(() => {
     if (!seed || seeded || !rec) return;
-    const m = s.addMessage({ role: 'tutor', text: seed.message, reply: seed.reply, source: 'pack', exerciseId: isA ? exId : undefined, action: 'paper' });
+    const m = s.addMessage({ role: 'tutor', text: seed.message, reply: seed.reply, source: 'pack', exerciseId: isA ? exId : undefined, action: 'paper', pageId: key });
     setFreshId(m.id);
     setBoardOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Boolean(seed), seeded, Boolean(rec), exId]);
 
-  const setEntries = useCallback(
-    (next: BoardEntry[]) => {
-      const text = workOf(next);
+  // Every change to the page is saved with the session (IndexedDB, through Dexie).
+  const setPage = useCallback(
+    (next: BoardPage) => {
+      const lines = studentLines(next);
       s.update((r) => {
-        const out = { ...r, board: { ...(r.board ?? {}), [key]: next }, work: { ...r.work, [key]: text } };
+        const pages = r.pages ?? [];
+        const i = pages.findIndex((x) => x.id === next.id);
+        const out = {
+          ...r,
+          pages: i >= 0 ? pages.map((x, j) => (j === i ? next : x)) : [...pages, { createdAt: Date.now(), ...next }],
+          work: { ...r.work, [next.id]: workText(lines) },
+        };
         // A handwritten line not read yet still counts as a real try for the hint gate.
-        const effort = next.map((e) => e.text ?? e.ink?.typed ?? (e.ink ? '(handwritten line)' : '')).join('\n');
-        if (isA && exId) out.progress = { ...r.progress, [exId]: withWork(r.progress[exId] ?? initialProgress(), effort) };
+        const ex = next.exerciseId;
+        if (isA && ex) out.progress = { ...r.progress, [ex]: withWork(r.progress[ex] ?? initialProgress(), effortText(lines)) };
         return out;
       });
     },
-    [s, key, isA, exId],
+    [s, isA],
   );
+  const setEntries = useCallback((entries: BoardEntry[]) => setPage({ ...page, entries }), [setPage, page]);
 
   function selectExercise(id: string) {
     s.update((r) => ({ ...r, currentExerciseId: id }));
@@ -218,10 +238,13 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
     s.update((r) => ({ ...r, revealed: { ...(r.revealed ?? {}), [m.id]: n } }));
   }
 
-  /** Handwritten lines are read before a check: in the cloud when allowed, else typed by the student. */
-  async function readHandwriting(list: BoardEntry[]): Promise<BoardEntry[] | null> {
-    const missing = list.filter((e) => e.ink && !e.ink.typed?.trim());
-    if (!missing.length) return list;
+  /**
+   * Handwritten lines are read before a check: each handwritten band of the page is
+   * rasterised and read in the cloud when allowed, else typed by the student under it.
+   */
+  async function readHandwriting(pg: BoardPage): Promise<BoardPage | null> {
+    const missing = studentLines(pg).filter((l) => l.unread);
+    if (!missing.length) return pg;
     if (!cloudAllowed) {
       setNeedTyped(missing.map((e) => e.id));
       setNote(
@@ -231,18 +254,21 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
       );
       return null;
     }
-    const out = [...list];
-    for (const e of missing) {
-      const png = await inkToPng(e.ink!);
+    let out: BoardPage = { ...pg, typed: { ...(pg.typed ?? {}) } };
+    for (const l of missing) {
+      const png = l.kind === 'entry' ? await inkToPng(l.entry.ink!) : await strokesToPng(pg.strokes.filter((k) => l.band.strokeIds.includes(k.id)));
       const t = await transcribeImage(png, 'image/png', 'cloud');
       s.update((r) => ({
         ...r,
         outgoing: t.bytesSent ? [...r.outgoing, { ts: Date.now(), type: 'ai_cloud', bytes: t.bytesSent, reason: 'Cloud: reading a handwritten line (photo of work)' }] : r.outgoing,
       }));
-      const i = out.findIndex((x) => x.id === e.id);
-      out[i] = { ...e, ink: { ...e.ink!, typed: t.lines.join(' ') } };
+      const text = t.lines.join(' ');
+      out =
+        l.kind === 'entry'
+          ? { ...out, entries: out.entries.map((e) => (e.id === l.id && e.ink ? { ...e, ink: { ...e.ink, typed: text } } : e)) }
+          : { ...out, typed: { ...out.typed, [l.id]: text } };
     }
-    setEntries(out);
+    setPage(out);
     return out;
   }
 
@@ -250,19 +276,19 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
     if (!rec || busy) return;
     const msgText = (text ?? message).trim();
     if (action === 'ask' && !msgText) return;
-    if (action === 'check' && !entries.some((e) => e.text?.trim() || e.ink)) return;
+    if (action === 'check' && !pageHasWork(page)) return;
     if (action === 'hint' && !canGetHint(progress, maxHints)) return;
 
     let checkWork = work;
     if (action === 'check' && !retryOf) {
       setBusy('check');
-      let read: BoardEntry[] | null;
+      let read: BoardPage | null;
       try {
-        read = await readHandwriting(entries);
+        read = await readHandwriting(page);
       } catch (e) {
         setBusy(null);
         setNote((e as Error).message || 'Kalima could not read your handwriting. Type what you wrote under the line.');
-        setNeedTyped(entries.filter((x) => x.ink && !x.ink.typed).map((x) => x.id));
+        setNeedTyped(studentLines(page).filter((l) => l.unread).map((l) => l.id));
         return;
       }
       setBusy(null);
@@ -319,6 +345,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
         offerSendToTeacher: r.offerSendToTeacher,
         workSnapshot: action === 'check' ? checkWork : undefined,
         guardBlocked: r.guardBlocked,
+        pageId: key,
       });
       // Anonymous events for the teacher's report.
       if (r.hintLevelShown && exId) {
@@ -368,7 +395,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
       if (t.bytesSent) s.update((r) => ({ ...r, outgoing: [...r.outgoing, { ts: Date.now(), type: 'ai_cloud', bytes: t.bytesSent, reason: 'Cloud: reading a photo of your work' }] }));
       if (!t.lines.length) setNote('Kalima could not read any line in this photo. Try a sharper one, or type your steps.');
       else {
-        setEntries([...entries, ...t.lines.map((text) => ({ id: randomId('e-'), text }))]);
+        setEntries([...page.entries, ...t.lines.map((text, i) => ({ id: randomId('e-'), text, ts: Date.now() + i }))]);
         setBoardOpen(true);
         setNote(null);
       }
@@ -386,7 +413,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   const coursePack = joined.packs.find((p) => p.kind === 'course');
   const assignPack = joined.packs.find((p) => p.kind === 'assignment');
   const title = pack.title.replace(/\s*:\s*/, ' · ');
-  const boardEmpty = !entries.some((e) => e.text?.trim() || e.ink);
+  const boardEmpty = !pageHasWork(page);
   const geometry = /triangle|pythag|angle|hypotenuse/i.test(`${exercise?.statement ?? ''} ${pack.title}`);
   const stepHint = geometry ? 'Type a step, e.g. c^2 = 3^2 + 4^2' : 'Type a step, e.g. 3x = 20 - 5';
 
@@ -432,7 +459,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
           onSelect={selectExercise}
           progress={rec.progress}
           samples={exercise ? samplesFor(pack.id, exercise.id) : []}
-          onSample={(w) => setEntries(entriesFromWork(w).map((e) => ({ ...e, id: randomId('e-') })))}
+          onSample={(w) => setEntries(entriesFromWork(w).map((e, i) => ({ ...e, id: randomId('e-'), ts: Date.now() + i })))}
         />
       ) : (
         <OutlineCard pack={pack as CoursePackDoc} busy={!!busy} onExplain={(t) => void send('paper', `Explain "${t}" and show me a worked example on paper.`)} onQuiz={() => setView('quiz')} />
@@ -649,20 +676,25 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
             key={key}
             mode={mode}
             title={isA ? (exercise?.title ?? title) : (tutorMsg?.reply?.sheet?.title || title)}
-            entries={entries}
-            tutor={tutorMsg?.reply?.sheet ? { msgId: tutorMsg.id, sheet: tutorMsg.reply.sheet } : null}
-            revealed={tutorMsg ? revealedOf(tutorMsg) : 0}
-            onReveal={(n) => tutorMsg && reveal(tutorMsg, n)}
+            page={page}
+            onPage={setPage}
+            tutors={boardMsgs.map((m) => ({ msgId: m.id, ts: m.ts, sheet: m.reply!.sheet!, revealed: revealedOf(m) }))}
+            currentId={tutorMsg?.id ?? null}
+            onReveal={(id, n) => {
+              const m = boardMsgs.find((x) => x.id === id);
+              if (m) reveal(m, n);
+            }}
             marks={marks}
             fresh={Boolean(tutorMsg && tutorMsg.id === freshId)}
-            onAddText={(t) => setEntries([...entries, { id: randomId('e-'), text: t }])}
-            onAddInk={(ink: InkLine) => setEntries([...entries, { id: randomId('e-'), ink }])}
-            onErase={(id) => setEntries(entries.filter((e) => e.id !== id))}
             below={(id) =>
               needTyped.includes(id) ? (
                 <TypedAsk
                   onDone={(t) => {
-                    setEntries(entries.map((e) => (e.id === id && e.ink ? { ...e, ink: { ...e.ink, typed: t } } : e)));
+                    setPage(
+                      id.startsWith('band:')
+                        ? { ...page, typed: { ...(page.typed ?? {}), [id]: t } }
+                        : { ...page, entries: page.entries.map((e) => (e.id === id && e.ink ? { ...e, ink: { ...e.ink, typed: t } } : e)) },
+                    );
                     setNeedTyped((n) => n.filter((x) => x !== id));
                   }}
                 />

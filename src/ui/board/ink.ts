@@ -13,7 +13,7 @@
 export type Pt = [number, number];
 export type Stroke = { d: string; pts: Pt[] };
 export type { InkLine } from '../../data/db';
-import type { InkLine } from '../../data/db';
+import type { InkLine, InkStroke } from '../../data/db';
 
 export const ROW = 38;
 
@@ -83,4 +83,21 @@ export async function inkToPng(ink: InkLine, height = 120): Promise<string> {
   c.height = H;
   c.getContext('2d')!.drawImage(img, 0, 0);
   return c.toDataURL('image/png').split(',')[1];
+}
+
+/**
+ * PNG (base64, no prefix) of one handwritten band of the notebook page, dark ink on white,
+ * for the photo reading path of "Check my work" in the cloud. Highlighter is left out.
+ */
+export async function strokesToPng(strokes: InkStroke[], height = 120): Promise<string> {
+  const pen = strokes.filter((s) => s.tool === 'pen' && s.pts.length);
+  const all = pen.flatMap((s) => s.pts);
+  if (!all.length) throw new Error('Nothing written on this line.');
+  const xs = all.map((p) => p[0]);
+  const ys = all.map((p) => p[1]);
+  const x0 = Math.min(...xs) - 4;
+  const y0 = Math.min(...ys) - 4;
+  const w = Math.max(...xs) - x0 + 4;
+  const h = Math.max(...ys) - y0 + 4;
+  return inkToPng({ paths: pen.map((s) => toPath(s.pts)), vb: `${x0} ${y0} ${w} ${h}`, rows: 1, w }, Math.max(height, Math.min(240, h * 2)));
 }

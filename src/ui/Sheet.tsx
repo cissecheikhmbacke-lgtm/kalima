@@ -39,10 +39,11 @@ import {
 } from 'react';
 import type { Sheet as SheetData } from '../domain/schemas';
 import { FIGURE_H, FIGURE_W, shapeLength, shapePath, type Figure } from '../domain/figure';
-import { SPEEDS, useReducedMotion, useSheetPrefs } from './sheetPrefs';
+import { SPEEDS, useReducedMotion, useSheetPrefs, type Paper } from './sheetPrefs';
 import { PACE, scheduleSheet, type LineInput, type LineTiming } from './sheetTiming';
 import { kalamMeasure, wrapLine } from './board/wrap';
 import type { InkLine } from './board/ink';
+import { pageRows } from './board/notebook';
 import './sheet.css';
 
 export type Annotation = NonNullable<SheetData['annotations']>[number];
@@ -62,9 +63,15 @@ export type PaperRow =
       animate?: boolean;
       /** Its marks are drawn in this run. */
       marksAnimate?: boolean;
+      minRow?: number;
     }
-  | { id: string; type: 'ink'; ink: InkLine; num?: number; marks?: Annotation[]; marksAnimate?: boolean }
-  | { id: string; type: 'figure'; figure: Figure; animate?: boolean };
+  | { id: string; type: 'ink'; ink: InkLine; num?: number; marks?: Annotation[]; marksAnimate?: boolean; minRow?: number }
+  | { id: string; type: 'figure'; figure: Figure; animate?: boolean; minRow?: number };
+/*
+  minRow (notebook, N1): the first content row (0 = the rule under the header) this row may
+  start on. Rows go down the page in order; when ink was written before a row, the row is
+  moved under it, on the first free rule, so it never covers the student's handwriting.
+*/
 
 export type SheetProps = {
   title: string;
@@ -80,6 +87,15 @@ export type SheetProps = {
   below?: (id: string) => ReactNode;
   /** Shown on an empty paper. */
   empty?: ReactNode;
+  /** Content rows used by the free ink, so the page grows under it. */
+  inkEnd?: number;
+  /**
+   * The ink layer over the paper (notebook, N1). It gets the number of rules on the page and
+   * where each row ended up (row id -> page y of its rule), to place marks next to the ink.
+   */
+  layer?: (rows: number, rowY: Map<string, number>) => ReactNode;
+  /** This page's paper (notebook tabs keep their own); the student's default otherwise. */
+  paper?: Paper;
 };
 
 const ROW = 38;
@@ -93,10 +109,15 @@ type Visual =
   | { k: 'note'; key: string; rowId: string; text: string; mark: Annotation['mark']; parentKey: string; markIndex: number; animate: boolean }
   | { k: 'gap'; key: string; note: string; line?: number; animate: boolean }
   | { k: 'ink'; key: string; rowId: string; ink: InkLine; num?: number; marks: Annotation[]; line?: number; marksAnim: boolean }
-  | { k: 'figure'; key: string; figure: Figure; animate: boolean };
+  | { k: 'figure'; key: string; figure: Figure; animate: boolean }
+  | { k: 'space'; key: string; rows: number };
 
-export function Sheet({ title, progress, rows, runKey, plain = false, erasing = false, onErase, below, empty }: SheetProps) {
-  const { speed, pen, paper } = useSheetPrefs();
+const visualRows = (v: Visual) => (v.k === 'space' ? v.rows : v.k === 'figure' ? 4 : v.k === 'ink' ? v.ink.rows : 1);
+
+export function Sheet({ title, progress, rows, runKey, plain = false, erasing = false, onErase, below, empty, inkEnd = 0, layer, paper: pagePaper }: SheetProps) {
+  const prefs = useSheetPrefs();
+  const { speed, pen } = prefs;
+  const paper = pagePaper ?? prefs.paper;
   const reduced = useReducedMotion();
   const cps = SPEEDS[speed];
 
@@ -136,16 +157,22 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
     const hand = kalamMeasure(HAND);
     const small = kalamMeasure(NOTE);
     const out: Visual[] = [];
+    let at = 0;
+    const push = (v: Visual) => {
+      out.push(v);
+      at += visualRows(v);
+    };
     for (const r of rows) {
+      if (r.minRow !== undefined && r.minRow > at) push({ k: 'space', key: `${r.id}:space`, rows: r.minRow - at });
       if (r.type === 'figure') {
-        out.push({ k: 'figure', key: r.id, figure: r.figure, animate: Boolean(r.animate) });
+        push({ k: 'figure', key: r.id, figure: r.figure, animate: Boolean(r.animate) });
         continue;
       }
       const marks = (r.marks ?? []).filter((a) => a.mark !== 'gap');
       const gap = (r.marks ?? []).find((a) => a.mark === 'gap');
       const marksAnim = Boolean(r.marksAnimate);
       if (r.type === 'ink') {
-        out.push({ k: 'ink', key: r.id, rowId: r.id, ink: r.ink, num: r.num, marks, marksAnim });
+        push({ k: 'ink', key: r.id, rowId: r.id, ink: r.ink, num: r.num, marks, marksAnim });
       } else {
         const size = r.note ? NOTE : HAND;
         const parts = wrapLine(r.text, avail - (r.note ? 24 : 0), r.note ? small : hand);
@@ -154,7 +181,7 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
         const lastW = (size === HAND ? hand : small)(parts[parts.length - 1]);
         const inlineNotes = !noteText || lastW + 30 + small(noteText) + 24 <= avail;
         parts.forEach((p, i) =>
-          out.push({
+          push({
             k: 'line',
             key: `${r.id}:${i}`,
             rowId: r.id,
@@ -173,14 +200,27 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
           marks.forEach((a, mi) => {
             if (!a.note) return;
             wrapLine(a.note, avail - 24, small).forEach((p, j) =>
-              out.push({ k: 'note', key: `${r.id}:n${mi}:${j}`, rowId: r.id, text: p, mark: a.mark, parentKey: `${r.id}:${parts.length - 1}`, markIndex: mi, animate: marksAnim }),
+              push({ k: 'note', key: `${r.id}:n${mi}:${j}`, rowId: r.id, text: p, mark: a.mark, parentKey: `${r.id}:${parts.length - 1}`, markIndex: mi, animate: marksAnim }),
             );
           });
       }
-      if (gap) out.push({ k: 'gap', key: `${r.id}:gap`, note: gap.note || 'a step is missing here', animate: marksAnim });
+      if (gap) push({ k: 'gap', key: `${r.id}:gap`, note: gap.note || 'a step is missing here', animate: marksAnim });
     }
     return out;
   }, [rows, avail, fontsReady]);
+
+  // Where each row ended up: row id -> page y of the rule under its last part. And the page
+  // length: the content, the ink, then room to write (it grows 10 rules at a time).
+  const { rowY, contentRows } = useMemo(() => {
+    const m = new Map<string, number>();
+    let at = 0;
+    for (const v of visuals) {
+      at += visualRows(v);
+      if (v.k === 'line' || v.k === 'ink') m.set(v.rowId, (at + 1) * ROW);
+    }
+    return { rowY: m, contentRows: at };
+  }, [visuals]);
+  const total = pageRows(Math.max(contentRows, inkEnd));
 
   // The schedule: one engine line per written rule, plus silent entries carrying marks.
   const { timing, lineOf } = useMemo(() => {
@@ -320,6 +360,7 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
         </div>
         {visuals.length === 0 && empty}
         {visuals.map((v) => {
+          if (v.k === 'space') return <div key={v.key} className="sheet__space" style={{ height: v.rows * ROW }} aria-hidden />;
           if (v.k === 'figure') return <FigureView key={v.key} figure={v.figure} animate={animate && v.animate} />;
           if (v.k === 'gap') {
             const li = lineOf.get(v.key);
@@ -341,6 +382,7 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
           const erasable = erasing && onErase && (v.k === 'ink' || v.who === 'student');
           const rowProps = erasable
             ? {
+                'data-row-id': v.rowId,
                 role: 'button',
                 tabIndex: 0,
                 'aria-label': 'Erase this line',
@@ -411,6 +453,8 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
             </Fragment>
           );
         })}
+        <div className="sheet__more" style={{ height: Math.max(0, total - contentRows) * ROW }} aria-hidden />
+        {layer?.(total + 1, rowY)}
       </div>
     </section>
   );
@@ -486,7 +530,7 @@ function markLabel(m: string) {
 }
 
 /** Hand-drawn marks: SVG paths revealed with stroke-dasharray, slightly irregular on purpose. */
-function Mark({ mark, delay, done }: { mark: Annotation['mark']; delay: number; done?: boolean }) {
+export function Mark({ mark, delay, done }: { mark: Annotation['mark']; delay: number; done?: boolean }) {
   const style = { '--delay': sec(delay), '--mdur': sec(PACE.markMs) } as CSSProperties;
   const cls = done ? ' is-done' : '';
   if (mark === 'circle')
@@ -510,7 +554,7 @@ function Mark({ mark, delay, done }: { mark: Annotation['mark']; delay: number; 
 }
 
 /** The tutor's word next to a student's line. A circle mark with a note circles the note ("sign?"). */
-function MarkNote({ a, delay, done }: { a: Annotation; delay: number; done: boolean }) {
+export function MarkNote({ a, delay, done }: { a: Annotation; delay: number; done: boolean }) {
   return (
     <span
       className={`sheet__note sheet__note--${a.mark} ${done ? 'is-done' : ''}`}

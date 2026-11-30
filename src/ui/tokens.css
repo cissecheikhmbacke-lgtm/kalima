@@ -66,6 +66,12 @@
   --paper-grid: #e6ecf3; /* 19 px grid */
   --student-ink: #0f1419;
   --tutor-ink: #1877f2;
+  /* The student's pen colours and highlighters (notebook tools) */
+  --ink-blue: #1d5fd1;
+  --ink-red: #d92d20;
+  --hl-yellow: #facc15;
+  --hl-green: #4ade80;
+  --hl-sky: #60a5fa;
 
   /* Course tiles */
   --tile-blue: #1877f2;
@@ -202,6 +208,11 @@
   --paper-grid: rgba(255, 255, 255, 0.06);
   --student-ink: #e7edf5;
   --tutor-ink: #6aaeff;
+  --ink-blue: #8fc1ff;
+  --ink-red: #ff8a80;
+  --hl-yellow: #fde047;
+  --hl-green: #86efac;
+  --hl-sky: #93c5fd;
 
   --success: #22c55e;
   --success-text: #4ade80;

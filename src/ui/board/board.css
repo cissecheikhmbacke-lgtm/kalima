@@ -1,5 +1,5 @@
 /*
-  board.css: the board panel (Board.tsx) and the writing tray (WritingTray.tsx).
+  board.css: the board panel (Board.tsx), its type bar and the ink layer (InkLayer.tsx).
   460 px wide on the right of the workspace, --surface-2 background, its own scroll.
 */
 .board {
@@ -184,6 +184,12 @@
   padding: 14px;
 }
 .board__empty {
+  position: absolute;
+  top: 38px;
+  left: 18px;
+  right: 18px;
+  margin: 0;
+  pointer-events: none;
   height: 38px;
   display: flex;
   align-items: flex-end;
@@ -268,82 +274,33 @@
   color: var(--on-fill-dark);
 }
 
-/* ---------- Writing tray ---------- */
-.tray {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  background: var(--surface);
-  border: 1px solid var(--line-card);
-  border-radius: 14px;
-  padding: 2px 10px 10px;
-  transition:
-    flex-basis 0.25s var(--ease),
-    height 0.25s var(--ease);
-}
-.tray.is-dragging {
-  transition: none;
-}
-.tray__grip {
-  height: 16px;
+/* ---------- Type bar: "Type a line", written in Kalam on the next free rule ---------- */
+.typebar {
   flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: ns-resize;
-  touch-action: none;
-  border-radius: 8px;
-}
-.tray__grip span {
-  width: 44px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--ink-4);
-}
-.tray__grip:hover span,
-.tray__grip:focus-visible span {
-  background: var(--blue);
-}
-.tray__type {
   display: flex;
   gap: 8px;
 }
-.tray__input {
+.typebar__input {
   flex: 1;
   min-width: 0;
-  height: 42px;
-  border-radius: var(--r-input);
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  padding: 0 14px;
-  font-size: 14px;
-  outline: none;
-}
-.tray__input:focus {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(24, 119, 242, 0.14);
-}
-.tray__input::placeholder {
-  color: var(--ink-3);
-}
-.tray__penbtn {
-  width: 42px;
-  height: 42px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  height: 38px;
   border-radius: var(--r-input);
   border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink);
-  cursor: pointer;
+  padding: 0 14px;
+  font-size: 14px;
+  outline: none;
 }
-.tray__penbtn:hover {
-  border-color: var(--ink-3);
+.typebar__input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-tint);
 }
-.tray__write {
-  height: 42px;
+.typebar__input::placeholder {
+  color: var(--ink-3);
+}
+.typebar__write {
+  height: 38px;
   flex: none;
   border-radius: var(--r-input);
   border: 0;
@@ -354,65 +311,121 @@
   padding: 0 16px;
   cursor: pointer;
 }
-.tray__write:disabled {
+.typebar__write:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
-.tray__pad-wrap {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.tray__pad {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  border-radius: 10px;
-  border: 1px dashed var(--line-strong);
-  touch-action: none;
-  cursor: crosshair;
-  background: var(--paper-bg);
-}
-.tray__pad.paper--lined {
-  background: repeating-linear-gradient(var(--paper-bg) 0 37px, var(--paper-rule) 37px 38px);
-}
-.tray__pad.paper--grid {
-  background:
-    linear-gradient(var(--paper-grid) 1px, transparent 1px) 0 0 / 19px 19px,
-    linear-gradient(90deg, var(--paper-grid) 1px, var(--paper-bg) 1px) 0 0 / 19px 19px;
-}
-.tray__pad path {
-  fill: none;
-  stroke: var(--student-ink);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+
+/* ---------- Ink layer: the student's strokes over the whole page (InkLayer.tsx) ---------- */
+.ink {
+  position: absolute;
+  inset: 0 0 auto 0;
   pointer-events: none;
+  z-index: 2;
 }
-.tray__pad.is-erasing {
+.ink__svg {
+  display: block;
+  overflow: visible;
+}
+.ink.is-drawing .ink__svg {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.ink--erase.is-drawing .ink__svg {
   cursor: cell;
 }
-.tray__pad.is-erasing path {
-  pointer-events: stroke;
-  stroke-width: 2.4;
-  cursor: pointer;
+.ink--lasso.is-drawing .ink__svg {
+  cursor: default;
 }
-.tray__pad.is-erasing path:hover {
-  stroke: var(--danger);
+.ink__svg path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.tray__actions {
+.ink__hl path {
+  opacity: 0.3;
+  stroke-linecap: square;
+}
+.ink__pen path.is-fading {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+.ink__svg path.is-selected {
+  filter: drop-shadow(0 0 2px var(--blue));
+}
+.ink-live {
+  stroke: var(--student-ink);
+  stroke-width: 2.6;
+}
+.ink-live--highlighter {
+  opacity: 0.3;
+  stroke-linecap: square;
+}
+.ink-live--lasso {
+  stroke: var(--blue) !important;
+  stroke-width: 1.5 !important;
+  stroke-dasharray: 5 4;
+}
+.ink-live--erase {
+  stroke: none !important;
+}
+.ink__num {
+  position: absolute;
+  left: 18px;
+  width: 16px;
+  text-align: right;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--ink-4);
+}
+.ink__marks {
+  position: absolute;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-top: 8px;
+  align-items: flex-end;
+  padding-bottom: 3px;
+  pointer-events: none;
+  white-space: nowrap;
 }
-.tray__note {
-  flex: 1;
-  font-size: 12.5px;
-  color: var(--ink-3);
-  line-height: 1.3;
+.ink__markbox {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
+.ink__marks .sheet__note {
+  position: absolute;
+  left: calc(100% + 8px);
+  bottom: 4px;
+  opacity: 1;
+  animation: none;
+}
+.ink__gap {
+  position: absolute;
+  height: 38px;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 6px;
+  font-family: var(--font-hand);
+  font-size: 18px;
+  color: var(--tutor-ink);
+}
+.ink__below {
+  position: absolute;
+  left: 0;
+  right: 18px;
+  pointer-events: auto;
+}
+.sheet__space,
+.sheet__more {
+  flex: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink__pen path.is-fading {
+    transition: none;
+  }
+}
+
 .btn-sm {
   height: 34px;
   border-radius: 10px;
@@ -462,11 +475,6 @@
   background: var(--paper-bg);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tray {
-    transition: none;
-  }
-}
 
 /* Narrow screens: the toolbar wraps onto two rows instead of running off the edge. */
 @media (max-width: 760px) {
@@ -513,7 +521,7 @@
   .board__body {
     padding: 10px;
   }
-  .tray__write {
+  .typebar__write {
     padding: 0 12px;
   }
 }
