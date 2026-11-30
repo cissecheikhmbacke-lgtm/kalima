@@ -9,7 +9,7 @@
   Moving and resizing preview through `onPreview` (a re-render per pointer move is fine here:
   it is a handful of strokes, not live ink) and commit once on pointerup.
 */
-import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { Copy, Move, Send, Sparkles, Trash2, X } from 'lucide-react';
 import type { InkColor, InkStroke, SheetNote } from '../../data/db';
 import { ROW, boxOf } from './notebook';
@@ -34,6 +34,20 @@ const COLORS: InkColor[] = ['ink', 'blue', 'red'];
 export function LassoSelection({ strokes, ids, zoom, onPreview, onCommit, onAsk }: Props) {
   const [ask, setAsk] = useState<{ q: string; typed: string; needText: boolean; busy: boolean; error?: string } | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const toolRef = useRef<HTMLDivElement>(null);
+  // Keep the bar and the question field inside the page on narrow boards (phones).
+  useLayoutEffect(() => {
+    for (const el of [toolRef.current, barRef.current]) {
+      const page = el?.offsetParent as HTMLElement | null;
+      if (!el || !page) continue;
+      // Too wide for the page: the bar drops its "Move" hint.
+      if (el === toolRef.current) {
+        el.classList.remove('is-tight');
+        if (el.offsetWidth > page.clientWidth - 4) el.classList.add('is-tight');
+      }
+      el.style.left = `${Math.max(0, Math.min(parseFloat(el.dataset.left ?? '0'), page.clientWidth - el.offsetWidth - 4))}px`;
+    }
+  });
   const set = new Set(ids);
   const sel = strokes.filter((s) => set.has(s.id));
   const drag = useRef<{ x: number; y: number; mode: 'move' | 'size'; w: number } | null>(null);
@@ -98,7 +112,7 @@ export function LassoSelection({ strokes, ids, zoom, onPreview, onCommit, onAsk 
         />
       </div>
       {!busy && (
-        <div className="lasso-bar" role="toolbar" aria-label="Selection" style={{ left: Math.max(0, box.left), top: Math.max(0, box.top - 44) }} data-testid="lasso-bar">
+        <div ref={toolRef} className="lasso-bar" role="toolbar" aria-label="Selection" data-left={box.left} style={{ left: Math.max(0, box.left), top: Math.max(0, box.top - 44) }} data-testid="lasso-bar">
           <span className="lasso-bar__hint" title="Drag the box to move it">
             <Move size={14} aria-hidden /> Move
           </span>
@@ -145,6 +159,7 @@ export function LassoSelection({ strokes, ids, zoom, onPreview, onCommit, onAsk 
         <form
           ref={barRef as never}
           className="lasso-ask"
+          data-left={box.left}
           style={{ left: Math.max(0, box.left), top: box.top + box.height + 8 }}
           onPointerDown={(e) => e.stopPropagation()}
           onSubmit={async (e) => {
@@ -204,10 +219,12 @@ export function SheetNoteView({ note, animate }: { note: SheetNote; animate: boo
   const top = note.row * ROW;
   const b = note.box;
   const mid = top + ROW * 0.62;
+  // The bracket's stem stays left of both the circled part and the reply (phones put the reply further left).
+  const vx = Math.max(2, Math.min(b.left - 12, note.x - 8));
   // The bracket: along the left of the circled part (under) or its right (beside), to the reply.
   const d =
     note.side === 'under'
-      ? `M${b.left - 4} ${b.top - 2} H${b.left - 12} V${mid} H${note.x - 4}`
+      ? `M${b.left - 4} ${b.top - 2} H${vx} V${mid} H${note.x - 4}`
       : `M${b.right + 6} ${b.top - 2} H${b.right + 12} V${b.bottom + 2} H${b.right + 6} M${b.right + 12} ${(b.top + b.bottom) / 2} H${note.x - 6}`;
   return (
     <div className="sheet-note" data-testid="sheet-note" role="note" aria-label={`Kalima: ${note.lines.join(' ')}`}>

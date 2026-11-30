@@ -824,7 +824,8 @@
   position: absolute;
   border: 1.5px dashed var(--blue);
   border-radius: 6px;
-  background: var(--blue-tint);
+  /* Translucent: --blue-tint is opaque in light theme and hid the selected ink. */
+  background: color-mix(in srgb, var(--blue) 9%, transparent);
   pointer-events: auto;
   cursor: move;
   touch-action: none;
@@ -1140,8 +1141,8 @@
   white-space: nowrap;
 }
 .dict__text {
-  flex: 1;
-  min-width: 140px;
+  flex: 1 1 100%;
+  min-width: 0;
   height: 34px;
   padding: 0 10px;
   border: 1px solid var(--line);
@@ -1156,6 +1157,7 @@
   border-color: var(--blue);
 }
 .dict__keys {
+  flex-basis: 100%;
   font-size: 11.5px;
   color: var(--ink-3);
 }
@@ -1178,4 +1180,15 @@
     animation: none;
     box-shadow: 0 0 0 3px var(--blue-tint);
   }
+}
+
+.lasso-bar.is-tight .lasso-bar__hint,
+.lasso-bar.is-tight .lasso-bar__hint + .lasso-bar__sep {
+  display: none;
+}
+/* The mic is the last button of the type bar: its tooltip opens to the left. */
+.typebar__mic[data-tip]::before {
+  left: auto;
+  right: 0;
+  translate: none;
 }
