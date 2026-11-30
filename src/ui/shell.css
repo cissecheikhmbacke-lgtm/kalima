@@ -415,3 +415,283 @@ body:has(.splitter.is-active) {
     transition: none;
   }
 }
+
+/* ---------- Account menu (N3), like Claude: the user block opens a menu above it ---------- */
+.acct {
+  position: relative;
+}
+.acct__btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.acct__btn:hover,
+.acct__btn.is-open {
+  background: var(--selected);
+}
+.acct__btn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.acct__chev {
+  margin-left: auto;
+  flex: none;
+  color: var(--ink-3);
+}
+.acct__menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 40;
+  min-width: 236px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+  animation: k-rise var(--t) var(--ease);
+}
+.acct__who {
+  padding: 8px 10px 6px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.acct__who b {
+  display: block;
+  color: var(--ink);
+}
+.acct__who span {
+  color: var(--ink-3);
+}
+.acct__sep {
+  height: 1px;
+  margin: 5px 4px;
+  background: var(--line);
+}
+.acct__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.acct__item:hover,
+.acct__item:focus-visible {
+  background: var(--surface-3);
+  outline: none;
+}
+.acct__item svg {
+  color: var(--ink-2);
+  flex: none;
+}
+.acct__kbd,
+.shortcuts kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  line-height: 18px;
+  text-align: center;
+}
+.acct__theme {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding: 0 6px 0 36px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.tswitch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--surface-3);
+}
+.tswitch__btn {
+  width: 28px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.tswitch__btn.is-on {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(10, 22, 40, 0.12);
+}
+.tswitch__btn:focus-visible {
+  outline: 2px solid var(--blue);
+}
+
+/* Settings, shortcuts and about dialogs */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.settings__row label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.settings__row label span {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.settings__row select {
+  height: 34px;
+  min-width: 150px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0 8px;
+  font-size: 13.5px;
+}
+.switch {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--blue);
+}
+.settings__danger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--danger-tint);
+}
+.settings__danger b {
+  font-size: 14px;
+  color: var(--ink);
+}
+.settings__danger p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.settings__confirm {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.btn-sm--danger {
+  border: 0;
+  background: var(--danger);
+  color: #fff;
+}
+.shortcuts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.shortcuts__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 14px;
+}
+.shortcuts__row dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+.shortcuts__note {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.about p {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.about dl {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 6px 12px;
+  margin: 14px 0;
+  font-size: 14px;
+}
+.about dt {
+  color: var(--ink-3);
+}
+.about dd {
+  margin: 0;
+  color: var(--ink);
+}
+.about a {
+  color: var(--blue-text);
+}
+.about__built {
+  font-weight: 600;
+}
+@media (max-width: 759px) {
+  .settings__row,
+  .settings__danger {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .acct__menu {
+    animation: none;
+  }
+}
+
+/* ---------- Help page ---------- */
+.help__block {
+  margin-top: 26px;
+}
+.help__block h2 {
+  font-size: 18px;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+.help__block p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  margin: 0 0 10px;
+}

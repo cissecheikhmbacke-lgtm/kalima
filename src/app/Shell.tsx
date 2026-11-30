@@ -22,7 +22,7 @@ import { liveQuery } from 'dexie';
 import { Cloud, Cpu, Download, PanelLeft, Plus, Search, WifiOff, X } from 'lucide-react';
 import { Logo } from '../ui/Logo';
 import { DevicePanelProvider, deviceChipLabel, useOpenDevicePanel } from '../ui/DevicePanel';
-import { courseLook, initials, shortCourseName } from '../ui/courseStyle';
+import { courseLook, shortCourseName } from '../ui/courseStyle';
 import { db, type JoinedClass, type SessionRecord } from '../data/db';
 import { listMyClasses } from '../data/remote';
 import { useDevice } from '../ai/device';
@@ -31,9 +31,8 @@ import { getTeacherName } from '../features/teacher/TeacherHome';
 import { cx } from '../ui/components';
 import { useRouteFade } from '../ui/reveal';
 import { terms } from '../ui/Term';
-import { InstallButton } from '../ui/install';
-import { ThemeToggle } from '../ui/theme';
 import { Splitter, usePanelSize } from '../ui/Splitter';
+import { AccountMenu } from './AccountMenu';
 
 // ---------- open / closed state ----------
 
@@ -124,6 +123,27 @@ export function Shell() {
 
   // The drawer closes on navigation and with Escape.
   useEffect(() => setDrawer(false), [loc.pathname, loc.search]);
+  // Shortcuts anywhere in the app (N3): "?" lists them, N starts a new chat (students).
+  const navTo = useNavigate();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))) return;
+      if (document.querySelector('.k-modal')) return;
+      if (e.key === '?') {
+        e.preventDefault();
+        window.dispatchEvent(new Event('kalima:shortcuts'));
+      } else if (e.key.toLowerCase() === 'n' && !teacher) {
+        const btn = document.querySelector<HTMLButtonElement>('[data-testid="new-chat"]:not(:disabled)');
+        if (btn) {
+          e.preventDefault();
+          btn.click();
+        } else if (/^\/learn\//.test(loc.pathname)) navTo(loc.pathname.split('/').slice(0, 3).join('/'));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [teacher, loc.pathname, navTo]);
   useEffect(() => {
     if (!mobile || !drawer) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false);
@@ -211,31 +231,22 @@ function CourseRow({ to, name, teacher, selected, testId }: { to: string; name: 
   );
 }
 
-/** Bottom row: who is using Kalima, and the device status that opens the device panel. */
-function WhoAmI({ name, role }: { name: string; role: string }) {
+/**
+ * Bottom row: the account menu (N3: who is using Kalima, settings, theme, shortcuts, help,
+ * about, leave), and the device status that opens the device panel.
+ */
+function WhoAmI({ name, role, demo = false }: { name: string; role: 'Student' | 'Teacher'; demo?: boolean }) {
   const s = useDevice();
   const openPanel = useOpenDevicePanel();
   const label = deviceChipLabel(s);
   const Icon = s.availability === 'available' ? Cpu : !s.online ? WifiOff : s.availability === 'downloading' ? Download : Cloud;
   return (
     <div className="side__foot">
-      <div className="side-user">
-        <span className="side-user__avatar" aria-hidden>
-          {initials(name)}
-        </span>
-        <span className="side-user__text">
-          <b>{name}</b>
-          <span>{role}</span>
-        </span>
-      </div>
       <button type="button" className="side-device" onClick={openPanel} aria-label={`${label}. Open device panel`} data-testid="device-status">
         <Icon size={14} aria-hidden />
         <span data-testid="device-chip">{terms(label)}</span>
       </button>
-      <div className="side__tools">
-        <InstallButton className="side-install" />
-        <ThemeToggle className="icon-btn" />
-      </div>
+      <AccountMenu name={name} role={role} demo={demo} />
     </div>
   );
 }
@@ -348,7 +359,7 @@ function StudentSide({ onClose }: { onClose: () => void }) {
       )}
       {searching && q && recents.length === 0 && <p className="side__empty">No chat matches “{q}”.</p>}
 
-      <WhoAmI name="Student" role="On this computer" />
+      <WhoAmI name="Student" role="Student" demo={classes.some((c) => c.source === 'demo' || /demo/i.test(c.cls.name) || ['DEMO42', 'GEO305'].includes(c.cls.code))} />
     </>
   );
 }

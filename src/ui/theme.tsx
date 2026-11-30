@@ -83,3 +83,22 @@ export function ThemeToggle({ className, withLabel = false }: { className?: stri
     </button>
   );
 }
+
+// ---------- Appearance in Settings: light, dark, or follow the system (N3) ----------
+export type ThemeChoice = Theme | 'system';
+
+export function setThemeChoice(c: ThemeChoice) {
+  if (c !== 'system') return setTheme(c);
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* storage blocked */
+  }
+  applyTheme(system());
+}
+
+/** What the student picked: a theme, or the system's. */
+export function useThemeChoice(): ThemeChoice {
+  useTheme(); // re-render when the theme changes
+  return stored() ?? 'system';
+}

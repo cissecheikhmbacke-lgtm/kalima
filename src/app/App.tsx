@@ -20,6 +20,7 @@ import { DevUI } from '../features/dev/DevUI';
 import { DevAI } from '../features/dev/DevAI';
 import { PhotoLab } from '../features/dev/PhotoLab';
 import { NotFound } from './NotFound';
+import { Help } from '../features/Help';
 
 export function App() {
   return (
@@ -33,6 +34,7 @@ export function App() {
           {/* Students and teachers work inside the sidebar shell. */}
           <Route element={<Shell />}>
             <Route path="/join" element={<Join />} />
+            <Route path="/help" element={<Help />} />
             <Route path="/demo" element={<DemoStart />} />
             <Route path="/demo/geometry" element={<DemoStart key="geo" code="GEO305" />} />
             <Route path="/learn/:classId" element={<StudentHome />} />
