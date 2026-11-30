@@ -1,0 +1,315 @@
+/*
+  course.css: the course page (StudentHome.tsx, design section 5).
+  A night banner, then two columns: assignments and chats on the left, documents and the
+  teacher's rules on the right (one column under 1100 px).
+*/
+.course {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  background: var(--surface);
+}
+.course__inner {
+  max-width: 1028px;
+  margin: 0 auto;
+  padding: 28px 32px 48px;
+}
+.course-banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 26px 28px;
+  border-radius: 24px;
+  background: var(--night);
+  color: #fff;
+}
+.course-banner__tile {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+}
+.course-banner__text {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+.course-banner__title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  color: #fff;
+  line-height: 1.2;
+}
+.course-banner__meta {
+  margin-top: 4px;
+  font-size: 14px;
+  color: #b8c4d4;
+}
+.course-banner__status {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b8c4d4;
+  white-space: nowrap;
+}
+.course-banner__cta {
+  position: relative;
+  z-index: 1;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 18px;
+  border-radius: var(--r-pill);
+  background: var(--blue);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.course-banner__cta:hover {
+  background: var(--blue-hover);
+}
+.course-banner__squiggle {
+  position: absolute;
+  right: -10px;
+  bottom: -12px;
+  width: 220px;
+  height: 80px;
+  fill: none;
+  stroke: #24344d;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.course__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
+  margin-top: 28px;
+  align-items: start;
+}
+.course__col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.course__h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--night);
+  letter-spacing: 0;
+}
+.course__col > .course__h2:not(:first-child) {
+  margin-top: 16px;
+}
+.c-card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.c-empty {
+  font-size: 14px;
+  color: var(--ink-3);
+  padding: 4px 2px;
+}
+.c-assign,
+.c-chat,
+.c-doc {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.c-assign {
+  padding: 16px 18px;
+}
+.c-assign + .c-assign,
+.c-chat + .c-chat {
+  border-top: 1px solid var(--line-soft);
+}
+.c-assign:hover,
+.c-chat:hover,
+.c-doc:hover {
+  background: var(--surface-2);
+}
+.c-assign__icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--night);
+  color: #fff;
+}
+.c-assign__text,
+.c-chat__text,
+.c-doc__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.c-assign__title,
+.c-chat__title,
+.c-doc__title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.c-doc__title {
+  font-size: 14px;
+}
+.c-assign__meta,
+.c-chat__meta,
+.c-doc__meta {
+  font-size: 13px;
+  color: var(--ink-3);
+  line-height: 1.35;
+}
+.c-doc__meta {
+  font-size: 12px;
+}
+.c-assign__lock {
+  color: var(--ink-3);
+}
+.c-open {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 15px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--surface);
+}
+.c-assign:hover .c-open {
+  border-color: var(--ink-3);
+}
+.c-chat {
+  padding: 12px 18px;
+}
+.badge {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 5px 9px;
+  border-radius: var(--r-pill);
+}
+.badge--night {
+  background: var(--night);
+  color: #fff;
+}
+.badge--blue {
+  background: var(--blue-tint);
+  color: var(--blue-text);
+}
+.c-card--docs {
+  padding: 8px;
+}
+.c-doc {
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.c-doc__tile {
+  width: 36px;
+  height: 40px;
+  flex: none;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+.c-doc__tile--notes {
+  background: var(--blue-tint);
+  color: var(--blue-text);
+}
+.c-doc__tile--sheet {
+  background: var(--success-tint);
+  color: var(--success-text);
+}
+.c-doc__go {
+  color: var(--ink-4);
+  flex: none;
+}
+.c-doc:hover .c-doc__go {
+  color: var(--blue);
+}
+.c-rules {
+  padding: 18px 20px;
+}
+.c-rules__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--night);
+  margin-bottom: 8px;
+}
+.c-rules ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.course .strict-block {
+  margin-top: 20px;
+}
+
+@media (max-width: 1100px) {
+  .course__cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .course__inner {
+    padding: 64px 16px 40px;
+  }
+  .course-banner {
+    flex-wrap: wrap;
+    padding: 20px;
+    gap: 14px;
+  }
+  .course-banner__title {
+    font-size: 23px;
+  }
+  .course-banner__text {
+    flex-basis: calc(100% - 74px);
+  }
+  .c-assign {
+    flex-wrap: wrap;
+  }
+  .c-assign .badge {
+    display: none;
+  }
+}
