@@ -65,7 +65,15 @@ export type PaperRow =
       marksAnimate?: boolean;
       minRow?: number;
     }
-  | { id: string; type: 'ink'; ink: InkLine; num?: number; marks?: Annotation[]; marksAnimate?: boolean; minRow?: number }
+  | {
+      id: string;
+      type: 'ink';
+      ink: InkLine;
+      num?: number;
+      marks?: Annotation[];
+      marksAnimate?: boolean;
+      minRow?: number;
+    }
   | { id: string; type: 'figure'; figure: Figure; animate?: boolean; minRow?: number };
 /*
   minRow (notebook, N1): the first content row (0 = the rule under the header) this row may
@@ -96,6 +104,8 @@ export type SheetProps = {
   layer?: (rows: number, rowY: Map<string, number>) => ReactNode;
   /** This page's paper (notebook tabs keep their own); the student's default otherwise. */
   paper?: Paper;
+  /** Zoom of the page (N6), 0.75 to 2. The page keeps its layout; only its size changes. */
+  zoom?: number;
 };
 
 const ROW = 38;
@@ -105,16 +115,62 @@ const sec = (ms: number) => `${(ms / 1000).toFixed(3)}s`;
 
 /** A visual row on one rule (or several, for ink and drawings). */
 type Visual =
-  | { k: 'line'; key: string; rowId: string; text: string; who: 'student' | 'tutor'; note: boolean; num?: number; last: boolean; marks: Annotation[]; marksAnim: boolean; inlineNotes: boolean; animate: boolean }
-  | { k: 'note'; key: string; rowId: string; text: string; mark: Annotation['mark']; parentKey: string; markIndex: number; animate: boolean }
+  | {
+      k: 'line';
+      key: string;
+      rowId: string;
+      text: string;
+      who: 'student' | 'tutor';
+      note: boolean;
+      num?: number;
+      last: boolean;
+      marks: Annotation[];
+      marksAnim: boolean;
+      inlineNotes: boolean;
+      animate: boolean;
+    }
+  | {
+      k: 'note';
+      key: string;
+      rowId: string;
+      text: string;
+      mark: Annotation['mark'];
+      parentKey: string;
+      markIndex: number;
+      animate: boolean;
+    }
   | { k: 'gap'; key: string; note: string; line?: number; animate: boolean }
-  | { k: 'ink'; key: string; rowId: string; ink: InkLine; num?: number; marks: Annotation[]; line?: number; marksAnim: boolean }
+  | {
+      k: 'ink';
+      key: string;
+      rowId: string;
+      ink: InkLine;
+      num?: number;
+      marks: Annotation[];
+      line?: number;
+      marksAnim: boolean;
+    }
   | { k: 'figure'; key: string; figure: Figure; animate: boolean }
   | { k: 'space'; key: string; rows: number };
 
-const visualRows = (v: Visual) => (v.k === 'space' ? v.rows : v.k === 'figure' ? 4 : v.k === 'ink' ? v.ink.rows : 1);
+const visualRows = (v: Visual) =>
+  v.k === 'space' ? v.rows : v.k === 'figure' ? 4 : v.k === 'ink' ? v.ink.rows : 1;
 
-export function Sheet({ title, progress, rows, runKey, plain = false, erasing = false, onErase, below, empty, inkEnd = 0, layer, paper: pagePaper }: SheetProps) {
+export function Sheet({
+  title,
+  progress,
+  rows,
+  runKey,
+  plain = false,
+  erasing = false,
+  onErase,
+  below,
+  empty,
+  inkEnd = 0,
+  layer,
+  paper: pagePaper,
+  zoom = 1,
+}: SheetProps) {
   const prefs = useSheetPrefs();
   const { speed, pen } = prefs;
   const paper = pagePaper ?? prefs.paper;
@@ -126,7 +182,9 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
   const [run, setRun] = useState(() => ({ key: runKey, cps }));
   if (run.key !== runKey) setRun({ key: runKey, cps });
   const [doneRun, setDoneRun] = useState<object | null>(null);
-  const anyAnim = rows.some((r) => (r.type !== 'ink' && r.animate) || (r.type !== 'figure' && r.marksAnimate));
+  const anyAnim = rows.some(
+    (r) => (r.type !== 'ink' && r.animate) || (r.type !== 'figure' && r.marksAnimate),
+  );
   const animate = !plain && !reduced && anyAnim && doneRun !== run;
 
   // Width available for the handwriting, to wrap long lines onto the next rule.
@@ -146,7 +204,10 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
   }, [plain]);
   useEffect(() => {
     let alive = true;
-    document.fonts?.load(`${HAND}px Kalam`).then(() => alive && setFontsReady((n) => n + 1), () => {});
+    document.fonts?.load(`${HAND}px Kalam`).then(
+      () => alive && setFontsReady((n) => n + 1),
+      () => {},
+    );
     return () => {
       alive = false;
     };
@@ -163,7 +224,8 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
       at += visualRows(v);
     };
     for (const r of rows) {
-      if (r.minRow !== undefined && r.minRow > at) push({ k: 'space', key: `${r.id}:space`, rows: r.minRow - at });
+      if (r.minRow !== undefined && r.minRow > at)
+        push({ k: 'space', key: `${r.id}:space`, rows: r.minRow - at });
       if (r.type === 'figure') {
         push({ k: 'figure', key: r.id, figure: r.figure, animate: Boolean(r.animate) });
         continue;
@@ -177,7 +239,10 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
         const size = r.note ? NOTE : HAND;
         const parts = wrapLine(r.text, avail - (r.note ? 24 : 0), r.note ? small : hand);
         // Notes of the marks stay on the line when they fit, else they take the next rules.
-        const noteText = marks.map((a) => a.note).filter(Boolean).join('  ');
+        const noteText = marks
+          .map((a) => a.note)
+          .filter(Boolean)
+          .join('  ');
         const lastW = (size === HAND ? hand : small)(parts[parts.length - 1]);
         const inlineNotes = !noteText || lastW + 30 + small(noteText) + 24 <= avail;
         parts.forEach((p, i) =>
@@ -200,11 +265,26 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
           marks.forEach((a, mi) => {
             if (!a.note) return;
             wrapLine(a.note, avail - 24, small).forEach((p, j) =>
-              push({ k: 'note', key: `${r.id}:n${mi}:${j}`, rowId: r.id, text: p, mark: a.mark, parentKey: `${r.id}:${parts.length - 1}`, markIndex: mi, animate: marksAnim }),
+              push({
+                k: 'note',
+                key: `${r.id}:n${mi}:${j}`,
+                rowId: r.id,
+                text: p,
+                mark: a.mark,
+                parentKey: `${r.id}:${parts.length - 1}`,
+                markIndex: mi,
+                animate: marksAnim,
+              }),
             );
           });
       }
-      if (gap) push({ k: 'gap', key: `${r.id}:gap`, note: gap.note || 'a step is missing here', animate: marksAnim });
+      if (gap)
+        push({
+          k: 'gap',
+          key: `${r.id}:gap`,
+          note: gap.note || 'a step is missing here',
+          animate: marksAnim,
+        });
     }
     return out;
   }, [rows, avail, fontsReady]);
@@ -246,12 +326,15 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
     });
     const t = scheduleSheet(inputs, run.cps);
     // A drawing made in this run comes first: everything else waits for it.
-    const fig = visuals.find((v): v is Extract<Visual, { k: 'figure' }> => v.k === 'figure' && v.animate);
+    const fig = visuals.find(
+      (v): v is Extract<Visual, { k: 'figure' }> => v.k === 'figure' && v.animate,
+    );
     const figMs = fig ? figureTiming(fig.figure).total : 0;
-    if (figMs) for (const l of t.lines) {
-      l.start += figMs;
-      l.marks = l.marks.map((m) => m + figMs);
-    }
+    if (figMs)
+      for (const l of t.lines) {
+        l.start += figMs;
+        l.marks = l.marks.map((m) => m + figMs);
+      }
     return { timing: t, lineOf };
   }, [visuals, run.cps]);
 
@@ -315,7 +398,12 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
 
   if (plain)
     return (
-      <section className="sheet sheet--plain" aria-label={`Board: ${title}`} data-testid="sheet" translate="no">
+      <section
+        className="sheet sheet--plain"
+        aria-label={`Board: ${title}`}
+        data-testid="sheet"
+        translate="no"
+      >
         <div className="sheet__plainhead">
           <span>{title}</span>
           {progress && <span>{progress}</span>}
@@ -323,9 +411,14 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
         <ol className="sheet__plain">
           {rows.map((r) =>
             r.type === 'figure' ? (
-              <li key={r.id} className="is-figure">Drawing: {r.figure.alt}</li>
+              <li key={r.id} className="is-figure">
+                Drawing: {r.figure.alt}
+              </li>
             ) : (
-              <li key={r.id} className={r.type === 'text' && r.who === 'tutor' ? 'is-tutor' : undefined}>
+              <li
+                key={r.id}
+                className={r.type === 'text' && r.who === 'tutor' ? 'is-tutor' : undefined}
+              >
                 {r.type === 'text' ? r.text : r.ink.typed || 'Handwritten line'}
                 {(r.marks ?? []).map((a, j) => (
                   <span key={j} className="sheet__plain-ann">
@@ -342,11 +435,17 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
     );
 
   return (
-    <section ref={boxRef} className="sheet" aria-label={`Board: ${title}`} data-testid="sheet" translate="no">
+    <section
+      ref={boxRef}
+      className="sheet"
+      aria-label={`Board: ${title}`}
+      data-testid="sheet"
+      translate="no"
+    >
       <div
         ref={paperRef}
         key={String(run.key)}
-        className={`sheet__paper paper--${paper} ${animate ? 'is-writing' : 'is-static'} ${pen ? '' : 'pen-off'} ${erasing ? 'is-erasing' : ''}`}
+        className={`sheet__paper ${animate ? 'is-writing' : 'is-static'} ${pen ? '' : 'pen-off'} ${erasing ? 'is-erasing' : ''}`}
         data-paper={paper}
         data-testid="sheet-paper"
         tabIndex={0}
@@ -354,107 +453,158 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
         onClick={animate ? finish : undefined}
         onKeyDown={onPaperKey}
       >
-        <div className="sheet__head">
-          <span className="sheet__head-title">{title}</span>
-          {progress && <span data-testid="board-progress">{progress}</span>}
-        </div>
-        {visuals.length === 0 && empty}
-        {visuals.map((v) => {
-          if (v.k === 'space') return <div key={v.key} className="sheet__space" style={{ height: v.rows * ROW }} aria-hidden />;
-          if (v.k === 'figure') return <FigureView key={v.key} figure={v.figure} animate={animate && v.animate} />;
-          if (v.k === 'gap') {
-            const li = lineOf.get(v.key);
-            const delay = li !== undefined ? timing.lines[li].marks[0] : 0;
-            return <Gap key={v.key} note={v.note} delay={delay} done={!v.animate} />;
-          }
-          if (v.k === 'note') {
-            const pl = lineOf.get(v.parentKey);
-            const at = pl !== undefined ? (timing.lines[pl].marks[v.markIndex] ?? 0) + PACE.markMs * 0.75 : 0;
-            return (
-              <div key={v.key} className={`sheet__line sheet__line--note-row ${v.animate ? '' : 'is-done'}`}>
-                <span className="sheet__num" aria-hidden />
-                <span className={`sheet__note sheet__note--${v.mark}`} style={{ '--delay': sec(at) } as CSSProperties}>
-                  {v.text}
-                </span>
-              </div>
-            );
-          }
-          const erasable = erasing && onErase && (v.k === 'ink' || v.who === 'student');
-          const rowProps = erasable
-            ? {
-                'data-row-id': v.rowId,
-                role: 'button',
-                tabIndex: 0,
-                'aria-label': 'Erase this line',
-                onClick: (e: React.MouseEvent) => {
-                  e.stopPropagation();
-                  onErase!(v.rowId);
-                },
-                onKeyDown: (e: KeyboardEvent) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
+        {/* The page itself: the rules, the rows and the ink, zoomed together (N6). */}
+        <div className={`sheet__zoom paper--${paper}`} style={zoom !== 1 ? { zoom } : undefined}>
+          <div className="sheet__head">
+            <span className="sheet__head-title">{title}</span>
+            {progress && <span data-testid="board-progress">{progress}</span>}
+          </div>
+          {visuals.length === 0 && empty}
+          {visuals.map((v) => {
+            if (v.k === 'space')
+              return (
+                <div
+                  key={v.key}
+                  className="sheet__space"
+                  style={{ height: v.rows * ROW }}
+                  aria-hidden
+                />
+              );
+            if (v.k === 'figure')
+              return <FigureView key={v.key} figure={v.figure} animate={animate && v.animate} />;
+            if (v.k === 'gap') {
+              const li = lineOf.get(v.key);
+              const delay = li !== undefined ? timing.lines[li].marks[0] : 0;
+              return <Gap key={v.key} note={v.note} delay={delay} done={!v.animate} />;
+            }
+            if (v.k === 'note') {
+              const pl = lineOf.get(v.parentKey);
+              const at =
+                pl !== undefined
+                  ? (timing.lines[pl].marks[v.markIndex] ?? 0) + PACE.markMs * 0.75
+                  : 0;
+              return (
+                <div
+                  key={v.key}
+                  className={`sheet__line sheet__line--note-row ${v.animate ? '' : 'is-done'}`}
+                >
+                  <span className="sheet__num" aria-hidden />
+                  <span
+                    className={`sheet__note sheet__note--${v.mark}`}
+                    style={{ '--delay': sec(at) } as CSSProperties}
+                  >
+                    {v.text}
+                  </span>
+                </div>
+              );
+            }
+            const erasable = erasing && onErase && (v.k === 'ink' || v.who === 'student');
+            const rowProps = erasable
+              ? {
+                  'data-row-id': v.rowId,
+                  role: 'button',
+                  tabIndex: 0,
+                  'aria-label': 'Erase this line',
+                  onClick: (e: React.MouseEvent) => {
+                    e.stopPropagation();
                     onErase!(v.rowId);
-                  }
-                },
-              }
-            : {};
-          if (v.k === 'ink') {
-            const li = lineOf.get(v.key);
-            const lt = li !== undefined ? timing.lines[li] : undefined;
+                  },
+                  onKeyDown: (e: KeyboardEvent) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onErase!(v.rowId);
+                    }
+                  },
+                }
+              : {};
+            if (v.k === 'ink') {
+              const li = lineOf.get(v.key);
+              const lt = li !== undefined ? timing.lines[li] : undefined;
+              return (
+                <Fragment key={v.key}>
+                  <div
+                    className={`sheet__line sheet__line--ink ${erasable ? 'is-erasable' : ''}`}
+                    style={{ height: v.ink.rows * ROW }}
+                    {...rowProps}
+                  >
+                    <span className="sheet__num" aria-hidden>
+                      {v.num}
+                    </span>
+                    <span className="sheet__ink sheet__ink--hand">
+                      <svg
+                        viewBox={v.ink.vb}
+                        style={{ height: v.ink.rows * ROW - 4, width: v.ink.w }}
+                        preserveAspectRatio="xMinYMax meet"
+                        role="img"
+                        aria-label={
+                          v.ink.typed ? `Handwritten: ${v.ink.typed}` : 'Handwritten line'
+                        }
+                      >
+                        {v.ink.paths.map((d, j) => (
+                          <path key={j} d={d} />
+                        ))}
+                      </svg>
+                      {v.marks.map((a, j) =>
+                        a.mark === 'circle' && a.note ? null : (
+                          <Mark
+                            key={j}
+                            mark={a.mark}
+                            delay={lt?.marks[j] ?? 0}
+                            done={!v.marksAnim}
+                          />
+                        ),
+                      )}
+                    </span>
+                    {v.marks.map((a, j) =>
+                      a.note ? (
+                        <MarkNote key={j} a={a} delay={lt?.marks[j] ?? 0} done={!v.marksAnim} />
+                      ) : null,
+                    )}
+                  </div>
+                  {below?.(v.rowId)}
+                </Fragment>
+              );
+            }
+            const li = lineOf.get(v.key)!;
+            const lt = timing.lines[li];
+            const tutor = v.who === 'tutor';
             return (
               <Fragment key={v.key}>
-                <div className={`sheet__line sheet__line--ink ${erasable ? 'is-erasable' : ''}`} style={{ height: v.ink.rows * ROW }} {...rowProps}>
+                <div
+                  className={`sheet__line sheet__line--${v.who} ${v.note ? 'sheet__line--note' : ''} ${erasable ? 'is-erasable' : ''}`}
+                  data-testid={tutor ? 'tutor-line' : 'student-line'}
+                  {...rowProps}
+                >
                   <span className="sheet__num" aria-hidden>
                     {v.num}
                   </span>
-                  <span className="sheet__ink sheet__ink--hand">
-                    <svg
-                      viewBox={v.ink.vb}
-                      style={{ height: v.ink.rows * ROW - 4, width: v.ink.w }}
-                      preserveAspectRatio="xMinYMax meet"
-                      role="img"
-                      aria-label={v.ink.typed ? `Handwritten: ${v.ink.typed}` : 'Handwritten line'}
-                    >
-                      {v.ink.paths.map((d, j) => (
-                        <path key={j} d={d} />
-                      ))}
-                    </svg>
-                    {v.marks.map((a, j) => (a.mark === 'circle' && a.note ? null : <Mark key={j} mark={a.mark} delay={lt?.marks[j] ?? 0} done={!v.marksAnim} />))}
+                  <span className="sheet__ink" data-line={v.animate ? li : undefined}>
+                    {v.text}
+                    {v.marks.map((a, j) =>
+                      a.mark === 'circle' && a.note && v.inlineNotes ? null : (
+                        <Mark key={j} mark={a.mark} delay={lt.marks[j] ?? 0} done={!v.marksAnim} />
+                      ),
+                    )}
                   </span>
-                  {v.marks.map((a, j) => (a.note ? <MarkNote key={j} a={a} delay={lt?.marks[j] ?? 0} done={!v.marksAnim} /> : null))}
+                  {v.animate && animate && <PenIcon />}
+                  {v.inlineNotes &&
+                    v.marks.map((a, j) =>
+                      a.note ? (
+                        <MarkNote key={j} a={a} delay={lt.marks[j] ?? 0} done={!v.marksAnim} />
+                      ) : null,
+                    )}
                 </div>
-                {below?.(v.rowId)}
+                {v.last && v.who === 'student' && below?.(v.rowId)}
               </Fragment>
             );
-          }
-          const li = lineOf.get(v.key)!;
-          const lt = timing.lines[li];
-          const tutor = v.who === 'tutor';
-          return (
-            <Fragment key={v.key}>
-              <div
-                className={`sheet__line sheet__line--${v.who} ${v.note ? 'sheet__line--note' : ''} ${erasable ? 'is-erasable' : ''}`}
-                data-testid={tutor ? 'tutor-line' : 'student-line'}
-                {...rowProps}
-              >
-                <span className="sheet__num" aria-hidden>
-                  {v.num}
-                </span>
-                <span className="sheet__ink" data-line={v.animate ? li : undefined}>
-                  {v.text}
-                  {v.marks.map((a, j) =>
-                    a.mark === 'circle' && a.note && v.inlineNotes ? null : <Mark key={j} mark={a.mark} delay={lt.marks[j] ?? 0} done={!v.marksAnim} />,
-                  )}
-                </span>
-                {v.animate && animate && <PenIcon />}
-                {v.inlineNotes && v.marks.map((a, j) => (a.note ? <MarkNote key={j} a={a} delay={lt.marks[j] ?? 0} done={!v.marksAnim} /> : null))}
-              </div>
-              {v.last && v.who === 'student' && below?.(v.rowId)}
-            </Fragment>
-          );
-        })}
-        <div className="sheet__more" style={{ height: Math.max(0, total - contentRows) * ROW }} aria-hidden />
-        {layer?.(total + 1, rowY)}
+          })}
+          <div
+            className="sheet__more"
+            style={{ height: Math.max(0, total - contentRows) * ROW }}
+            aria-hidden
+          />
+          {layer?.(total + 1, rowY)}
+        </div>
       </div>
     </section>
   );
@@ -526,28 +676,62 @@ function writeLine(ink: HTMLElement, lt: LineTiming): Animation[] {
 }
 
 function markLabel(m: string) {
-  return m === 'circle' ? 'look here' : m === 'strike' ? 'not right' : m === 'check' ? 'correct' : 'a step is missing';
+  return m === 'circle'
+    ? 'look here'
+    : m === 'strike'
+      ? 'not right'
+      : m === 'check'
+        ? 'correct'
+        : 'a step is missing';
 }
 
 /** Hand-drawn marks: SVG paths revealed with stroke-dasharray, slightly irregular on purpose. */
-export function Mark({ mark, delay, done }: { mark: Annotation['mark']; delay: number; done?: boolean }) {
+export function Mark({
+  mark,
+  delay,
+  done,
+}: {
+  mark: Annotation['mark'];
+  delay: number;
+  done?: boolean;
+}) {
   const style = { '--delay': sec(delay), '--mdur': sec(PACE.markMs) } as CSSProperties;
   const cls = done ? ' is-done' : '';
   if (mark === 'circle')
     return (
-      <svg className={`sheet__mark sheet__mark--circle${cls}`} viewBox="0 0 200 60" preserveAspectRatio="none" style={style} aria-hidden>
-        <path pathLength={1} d="M14 34 C 12 10, 110 2, 184 14 C 204 22, 196 50, 112 56 C 40 60, 4 50, 10 30 C 13 22, 30 14, 52 10" />
+      <svg
+        className={`sheet__mark sheet__mark--circle${cls}`}
+        viewBox="0 0 200 60"
+        preserveAspectRatio="none"
+        style={style}
+        aria-hidden
+      >
+        <path
+          pathLength={1}
+          d="M14 34 C 12 10, 110 2, 184 14 C 204 22, 196 50, 112 56 C 40 60, 4 50, 10 30 C 13 22, 30 14, 52 10"
+        />
       </svg>
     );
   if (mark === 'strike')
     return (
-      <svg className={`sheet__mark sheet__mark--strike${cls}`} viewBox="0 0 200 20" preserveAspectRatio="none" style={style} aria-hidden>
+      <svg
+        className={`sheet__mark sheet__mark--strike${cls}`}
+        viewBox="0 0 200 20"
+        preserveAspectRatio="none"
+        style={style}
+        aria-hidden
+      >
         <path pathLength={1} d="M2 12 C 50 8, 120 13, 198 7" />
       </svg>
     );
   if (mark === 'gap') return null;
   return (
-    <svg className={`sheet__mark sheet__mark--check${cls}`} viewBox="0 0 30 30" style={style} aria-hidden>
+    <svg
+      className={`sheet__mark sheet__mark--check${cls}`}
+      viewBox="0 0 30 30"
+      style={style}
+      aria-hidden
+    >
       <path pathLength={1} d="M4 16 L 12 24 L 27 5" />
     </svg>
   );
@@ -559,7 +743,9 @@ export function MarkNote({ a, delay, done }: { a: Annotation; delay: number; don
     <span
       className={`sheet__note sheet__note--${a.mark} ${done ? 'is-done' : ''}`}
       title={a.note}
-      style={{ '--delay': sec(delay + (a.mark === 'circle' ? 0 : PACE.markMs * 0.75)) } as CSSProperties}
+      style={
+        { '--delay': sec(delay + (a.mark === 'circle' ? 0 : PACE.markMs * 0.75)) } as CSSProperties
+      }
     >
       {a.note}
       {a.mark === 'circle' && <Mark mark="circle" delay={delay} done={done} />}
@@ -570,7 +756,10 @@ export function MarkNote({ a, delay, done }: { a: Annotation; delay: number; don
 /** Gap marker between this line and the next: a caret in the margin and a note. */
 function Gap({ note, delay, done }: { note: string; delay: number; done: boolean }) {
   return (
-    <div className={`sheet__line sheet__gap ${done ? 'is-done' : ''}`} style={{ '--delay': sec(delay), '--mdur': sec(PACE.markMs) } as CSSProperties}>
+    <div
+      className={`sheet__line sheet__gap ${done ? 'is-done' : ''}`}
+      style={{ '--delay': sec(delay), '--mdur': sec(PACE.markMs) } as CSSProperties}
+    >
       <svg className="sheet__caret" viewBox="0 0 40 24" aria-hidden>
         <path pathLength={1} d="M4 20 L 20 4 L 36 20" />
       </svg>
@@ -606,7 +795,9 @@ export function FigureView({ figure, animate }: { figure: Figure; animate: boole
   const tm = figureTiming(figure);
   // Shapes in drawing order: strokes keep their order, labels come after.
   const order = figure.shapes.map((s, i) => ({ s, i }));
-  const first = figure.shapes.findIndex((s) => s.type === 'polygon' || s.type === 'segment' || s.type === 'circle');
+  const first = figure.shapes.findIndex(
+    (s) => s.type === 'polygon' || s.type === 'segment' || s.type === 'circle',
+  );
   const firstPath = first >= 0 ? shapePath(figure.shapes[first]) : '';
   const strokeIdx = order.filter((o) => o.s.type !== 'label').map((o) => o.i);
   const labelIdx = order.filter((o) => o.s.type === 'label').map((o) => o.i);
@@ -614,24 +805,43 @@ export function FigureView({ figure, animate }: { figure: Figure; animate: boole
     const k = strokeIdx.indexOf(i);
     if (k >= 0) return { start: tm.starts[k], dur: tm.durs[k] };
     const j = labelIdx.indexOf(i);
-    const base = strokeIdx.length ? tm.starts[strokeIdx.length - 1] + tm.durs[strokeIdx.length - 1] + 80 : PACE.start;
+    const base = strokeIdx.length
+      ? tm.starts[strokeIdx.length - 1] + tm.durs[strokeIdx.length - 1] + 80
+      : PACE.start;
     return { start: base + j * 200, dur: 300 };
   };
   // The drawing area: 230 x 152 px, the 200 x 150 figure box with room for labels.
   const vb = `-15 -1 ${FIGURE_W + 30} ${FIGURE_H + 2}`;
   return (
-    <div className={`sheet__figure ${animate ? 'is-drawing' : 'is-done'}`} data-testid="board-figure">
+    <div
+      className={`sheet__figure ${animate ? 'is-drawing' : 'is-done'}`}
+      data-testid="board-figure"
+    >
       <svg viewBox={vb} width={FIGURE_W + 30} height={ROW * 4} role="img" aria-label={figure.alt}>
         {figure.shapes.map((s, i) => {
           const t = timeOf(i);
           const style = { '--delay': sec(t.start), '--mdur': sec(t.dur) } as CSSProperties;
           if (s.type === 'label')
             return (
-              <text key={i} className="fig__label" x={s.points[0].x} y={s.points[0].y} style={style}>
+              <text
+                key={i}
+                className="fig__label"
+                x={s.points[0].x}
+                y={s.points[0].y}
+                style={style}
+              >
                 {s.text}
               </text>
             );
-          return <path key={i} className={`fig__stroke fig__stroke--${s.type}`} d={shapePath(s)} pathLength={1} style={style} />;
+          return (
+            <path
+              key={i}
+              className={`fig__stroke fig__stroke--${s.type}`}
+              d={shapePath(s)}
+              pathLength={1}
+              style={style}
+            />
+          );
         })}
       </svg>
       {animate && firstPath && (

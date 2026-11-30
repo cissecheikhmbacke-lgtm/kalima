@@ -26,9 +26,14 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 0 18px;
   background: var(--paper-bg);
-  background-attachment: local;
+}
+/* The page inside the scrolling paper: it carries the rules so they zoom with the writing. */
+.sheet__zoom {
+  position: relative;
+  min-height: 100%;
+  padding: 0 18px;
+  background-color: var(--paper-bg);
 }
 .sheet__paper:focus-visible {
   box-shadow: inset 0 0 0 2px var(--blue);
@@ -36,17 +41,17 @@
 .sheet__paper.is-writing {
   cursor: pointer;
 }
-.sheet__paper.paper--lined {
+.sheet__zoom.paper--lined {
   background-image: repeating-linear-gradient(var(--paper-bg) 0 37px, var(--paper-rule) 37px 38px);
 }
-.sheet__paper.paper--grid {
+.sheet__zoom.paper--grid {
   background-image:
     linear-gradient(var(--paper-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--paper-grid) 1px, var(--paper-bg) 1px);
   background-size: 19px 19px;
   background-position: 0 -1px;
 }
-.sheet__paper.paper--plain {
+.sheet__zoom.paper--plain {
   background-image: none;
 }
 

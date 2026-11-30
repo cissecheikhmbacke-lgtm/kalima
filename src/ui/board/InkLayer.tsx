@@ -21,7 +21,7 @@ import type { Annotation } from '../Sheet';
 import { Mark, MarkNote } from '../Sheet';
 import { toPath } from './ink';
 import { ROW, boxOf, type Band } from './notebook';
-import { cutStrokes, inLasso, isScribble, straighten, strokesUnder, type P } from './gestures';
+import { cutStrokes, densifyLine, inLasso, isScribble, straighten, strokesUnder, type P } from './gestures';
 import { randomId } from '../../data/remote';
 import { useReducedMotion } from '../sheetPrefs';
 
@@ -69,7 +69,6 @@ export function InkLayer(p: Props) {
   const penSeen = useRef(false);
   const [hidden, setHidden] = useState<string[]>([]);
   const [fading, setFading] = useState<string[]>([]);
-  const [lassoPath, setLassoPath] = useState<string>('');
   const reduced = useReducedMotion();
   const drawing = p.tool !== 'type';
 
@@ -145,7 +144,7 @@ export function InkLayer(p: Props) {
       c.hold = window.setTimeout(() => {
         const sh = straighten(c.pts);
         if (sh && cur.current === c) {
-          c.pts = sh.pts;
+          c.pts = sh.kind === 'ellipse' ? sh.pts : densifyLine(sh.pts);
           c.tool = 'pen';
           live.current?.setAttribute('d', sh.kind === 'ellipse' || sh.kind === 'polygon' ? `M${sh.pts.map((q) => q.join(' ')).join('L')}` : `M${sh.pts[0].join(' ')}L${sh.pts[1].join(' ')}`);
           (c as { snapped?: boolean }).snapped = true;
@@ -178,7 +177,6 @@ export function InkLayer(p: Props) {
     }
     if (c.tool === 'lasso') {
       p.onSelect(inLasso(p.strokes.filter((s) => !hidden.includes(s.id)), c.pts));
-      setLassoPath('');
       return;
     }
     if (c.pts.length === 0) return;
@@ -202,7 +200,6 @@ export function InkLayer(p: Props) {
     p.onStrokes([...p.strokes, stroke]);
   };
 
-  void lassoPath;
   const shown = p.strokes.filter((s) => !hidden.includes(s.id));
   const sel = new Set(p.selection);
   const H = p.rows * ROW;

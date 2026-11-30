@@ -351,7 +351,7 @@
   transition: opacity 200ms ease-out;
 }
 .ink__svg path.is-selected {
-  filter: drop-shadow(0 0 2px var(--blue));
+  opacity: 0.7;
 }
 .ink-live {
   stroke: var(--student-ink);
@@ -676,4 +676,275 @@
   font-size: 12.5px;
   color: var(--ink-2);
   white-space: normal;
+}
+
+/* ---------- Tool options (N6): colours, widths, eraser mode ---------- */
+.board__toolwrap {
+  position: relative;
+  display: inline-flex;
+}
+.board__tools .board__tool {
+  position: relative;
+  min-width: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7px;
+}
+.board__tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.board__tool:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -1px;
+}
+.board__tooldot {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--surface);
+}
+.board__toolsep {
+  width: 1px;
+  margin: 4px 3px;
+  background: var(--line);
+}
+.toolpop {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: -6px;
+  z-index: 35;
+  width: 220px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+  font-size: 13px;
+  color: var(--ink);
+}
+.toolpop__head {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-3);
+  margin-bottom: 8px;
+}
+.toolpop__row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.toolpop__color,
+.toolpop__width {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+}
+.toolpop__color span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.toolpop__width span {
+  width: 18px;
+  border-radius: 3px;
+  background: var(--student-ink);
+}
+.toolpop__color.is-on,
+.toolpop__width.is-on {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px var(--blue-tint);
+}
+.toolpop__seg {
+  display: flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--surface-3);
+  margin-bottom: 8px;
+}
+.toolpop__seg button {
+  flex: 1;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.toolpop__seg button.is-on {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(10, 22, 40, 0.12);
+}
+.toolpop__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+.toolpop__check input {
+  accent-color: var(--blue);
+}
+.toolpop__note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+.toolpop button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+/* Highlighter under the ink: it tints what is on the paper instead of covering it. */
+.ink__hl path,
+.ink-live--highlighter {
+  mix-blend-mode: multiply;
+}
+:root[data-theme='dark'] .ink__hl path,
+:root[data-theme='dark'] .ink-live--highlighter {
+  mix-blend-mode: screen;
+}
+
+/* ---------- Lasso (N6) ---------- */
+.lasso-box {
+  position: absolute;
+  border: 1.5px dashed var(--blue);
+  border-radius: 6px;
+  background: var(--blue-tint);
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+}
+.lasso-box.is-busy {
+  background: transparent;
+}
+.lasso-box__handle {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  background: var(--blue);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.lasso-bar {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 3px 4px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+  pointer-events: auto;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+}
+.lasso-bar__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.lasso-bar__sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--line);
+}
+.lasso-bar__btn,
+.lasso-bar__color {
+  height: 28px;
+  min-width: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lasso-bar__color span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.lasso-bar__btn:hover,
+.lasso-bar__color:hover {
+  background: var(--surface-3);
+}
+.lasso-bar__btn.is-danger {
+  color: var(--danger);
+}
+
+/* ---------- Zoom (N6) ---------- */
+.zoomer {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin-left: 6px;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+}
+.zoomer button {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.zoomer button:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+.zoomer button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.zoomer__val {
+  min-width: 40px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+@media (max-width: 760px) {
+  .board__toolsep {
+    display: none;
+  }
+  .zoomer {
+    display: none;
+  }
 }

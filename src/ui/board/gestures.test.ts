@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InkStroke } from '../../data/db';
-import { cutStrokes, inLasso, isScribble, moveStrokes, scaleStrokes, straighten, strokesUnder, tidy, type P } from './gestures';
+import { cutStrokes, densifyLine, inLasso, isScribble, moveStrokes, scaleStrokes, straighten, strokesUnder, tidy, type P } from './gestures';
 import { ROW, boxOf } from './notebook';
 
 const stroke = (id: string, pts: P[], tool: InkStroke['tool'] = 'pen'): InkStroke => ({ id, pts, color: 'ink', width: 2.6, tool, ts: 1 });
@@ -83,5 +83,13 @@ describe('lasso', () => {
     const bottoms = out.map((k) => boxOf(k.pts).bottom);
     expect(Math.abs(bottoms[0] - bottoms[1])).toBeLessThan(4);
     expect(Math.max(...bottoms)).toBeCloseTo(ROW * 2 - 4, 0);
+  });
+});
+
+describe('straight sides stay straight', () => {
+  it('puts points every few pixels along each side', () => {
+    const d = densifyLine([[0, 0], [30, 0], [30, 30]], 3);
+    expect(d.length).toBe(21);
+    expect(d.every(([x, y]) => y === 0 || x === 30)).toBe(true);
   });
 });

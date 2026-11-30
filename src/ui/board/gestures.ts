@@ -164,6 +164,21 @@ export function straighten(pts: P[]): { kind: 'segment' | 'polygon' | 'ellipse';
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
+/**
+ * Points every `step` px along a polyline. A straightened shape keeps straight sides once the
+ * ink is smoothed into curves (the smoothing goes through midpoints of close points).
+ */
+export function densifyLine(pts: P[], step = 3): P[] {
+  const out: P[] = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1];
+    const [bx, by] = pts[i];
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / step));
+    for (let k = 1; k <= n; k++) out.push([round(ax + ((bx - ax) * k) / n), round(ay + ((by - ay) * k) / n)]);
+  }
+  return out;
+}
+
 /** Is a point inside a closed loop (even-odd rule)? */
 export function inPolygon(p: P, poly: P[]): boolean {
   let inside = false;

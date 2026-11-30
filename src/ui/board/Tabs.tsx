@@ -65,7 +65,12 @@ export function NotebookTabs({ tabs, active, onSelect, onAdd, onRename, onDelete
 
   // Keep the open tab in view when the row scrolls (phones).
   useEffect(() => {
-    wrap.current?.querySelector<HTMLElement>('.ntab.is-on')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    // Only the row scrolls (scrollIntoView would also move the panels around it).
+    const row = wrap.current;
+    const tab = row?.querySelector<HTMLElement>('.ntab.is-on');
+    if (!row || !tab) return;
+    if (tab.offsetLeft < row.scrollLeft) row.scrollLeft = tab.offsetLeft - 8;
+    else if (tab.offsetLeft + tab.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = tab.offsetLeft + tab.offsetWidth - row.clientWidth + 8;
   }, [active]);
 
   const move = (id: string, to: number) => {

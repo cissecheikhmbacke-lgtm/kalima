@@ -25,9 +25,13 @@
   which keeps the page as it was on a stack per page. Ctrl+Z / Ctrl+Shift+Z.
 */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Gauge, PencilLine, Type, X } from 'lucide-react';
+import { Eraser, Gauge, Highlighter, Lasso, Maximize2, Minus, PenLine, PencilLine, Plus, Redo2, Type, Undo2, X, type LucideIcon } from 'lucide-react';
 import { Sheet, type Annotation, type PaperRow } from '../Sheet';
-import { PAPERS, SPEEDS, setSheetPrefs, useReducedMotion, useSheetPrefs, type Paper, type Speed } from '../sheetPrefs';
+import { PAPERS, PEN_WIDTHS, SPEEDS, setSheetPrefs, useReducedMotion, useSheetPrefs, type Paper, type SheetPrefs, type Speed } from '../sheetPrefs';
+import { FEATURES } from '../features';
+import { LassoSelection } from './Lasso';
+import { INK_VAR } from './InkLayer';
+import type { InkStroke } from '../../data/db';
 import type { Sheet as SheetData } from '../../domain/schemas';
 import type { BoardPage } from '../../data/db';
 import { plainMath } from '../../domain/mathFormat';
@@ -106,14 +110,73 @@ export function Board(p: BoardProps) {
   const [tool, setToolState] = useState<InkTool>(() => lastTool ?? (coarse() ? 'type' : 'pen'));
   const [draft, setDraft] = useState('');
   const [selection, setSelection] = useState<string[]>([]);
+  const [preview, setPreview] = useState<InkStroke[] | null>(null);
+  const [pop, setPop] = useState<InkTool | null>(null);
+  const [zoom, setZoomState] = useState(1);
+  const setZoom = useCallback((z: number) => setZoomState(Math.round(Math.max(0.75, Math.min(2, z)) * 100) / 100), []);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [, bump] = useState(0);
   const typeRef = useRef<HTMLInputElement>(null);
   const setTool = useCallback((t: InkTool) => {
     lastTool = t;
     setToolState(t);
     setSelection([]);
+    setPop(null);
     if (t === 'type') requestAnimationFrame(() => typeRef.current?.focus());
   }, []);
+  // A second click on the tool in use opens its options (colours, widths, eraser mode).
+  const clickTool = (t: InkTool) => {
+    if (t === tool && (t === 'pen' || t === 'highlighter' || t === 'erase')) setPop((x) => (x === t ? null : t));
+    else setTool(t);
+  };
+  useEffect(() => {
+    if (!pop) return;
+    const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.('.toolpop, .board__tool') && setPop(null);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setPop(null);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [pop]);
+
+  // Zoom (N6): Ctrl + wheel on desktop, a pinch on touch screens, 75 % to 200 %.
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el || !FEATURES.zoom) return;
+    let z = zoom;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      z = Math.max(0.75, Math.min(2, z * Math.exp(-e.deltaY / 400)));
+      setZoom(z);
+    };
+    let pinch: { d: number; z: number } | null = null;
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) pinch = { d: dist(e.touches), z };
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      z = Math.max(0.75, Math.min(2, (pinch.z * dist(e.touches)) / pinch.d));
+      setZoom(z);
+    };
+    const onEnd = () => {
+      pinch = null;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+    };
+  }, [zoom, setZoom]);
   const assignment = p.mode === 'assignment';
   const current = p.tutors.find((t) => t.msgId === p.currentId) ?? null;
   const total = tutorSteps(current?.sheet);
@@ -183,7 +246,14 @@ export function Board(p: BoardProps) {
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const map: Record<string, InkTool> = { p: 'pen', e: 'erase', t: 'type' };
+      const map: Record<string, InkTool> = { p: 'pen', h: 'highlighter', e: 'erase', t: 'type', ...(FEATURES.lasso ? { l: 'lasso' as const } : {}) };
+      if ((k === 'delete' || k === 'backspace') && selectionRef.current.length) {
+        e.preventDefault();
+        const ids = new Set(selectionRef.current);
+        commit({ strokes: pageRef.current.strokes.filter((s) => !ids.has(s.id)) });
+        setSelection([]);
+        return;
+      }
       if (map[k]) {
         e.preventDefault();
         setTool(map[k]);
@@ -191,7 +261,11 @@ export function Board(p: BoardProps) {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [undo, redo, setTool]);
+  }, [undo, redo, setTool, commit]);
+  const selectionRef = useRef<string[]>([]);
+  useEffect(() => {
+    selectionRef.current = selection;
+  }, [selection]);
 
   // What is on the paper now, and what was there before: only the difference is written.
   const snap: Snap = {
@@ -271,41 +345,59 @@ export function Board(p: BoardProps) {
   };
   const eraseRow = (id: string) => commit({ entries: pageRef.current.entries.filter((e) => e.id !== id) });
 
-  const TOOLS: { id: InkTool; label: string; key: string }[] = [
-    { id: 'pen', label: 'Pen', key: 'P' },
-    { id: 'erase', label: 'Eraser', key: 'E' },
-    { id: 'type', label: 'Type', key: 'T' },
+  const TOOLS: { id: InkTool; label: string; key: string; icon: LucideIcon }[] = [
+    { id: 'pen', label: 'Pen', key: 'P', icon: PenLine },
+    { id: 'highlighter', label: 'Highlighter', key: 'H', icon: Highlighter },
+    { id: 'erase', label: 'Eraser', key: 'E', icon: Eraser },
+    ...(FEATURES.lasso ? [{ id: 'lasso' as const, label: 'Lasso', key: 'L', icon: Lasso }] : []),
+    { id: 'type', label: 'Type', key: 'T', icon: Type },
   ];
 
   return (
     <section className="board" aria-label="Board" data-testid="board" style={p.width ? { width: p.width, flexBasis: p.width } : undefined}>
       <div className="board__bar">
-        <h2 className="board__title">Board</h2>
+        {/* The tabs say which page is open; the title stays for screen readers. */}
+        <h2 className="sr-only">Board</h2>
         <div className="board__tools" role="group" aria-label="Tool">
           {TOOLS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={cx('board__tool', tool === t.id && 'is-on')}
-              aria-pressed={tool === t.id}
-              onClick={() => setTool(t.id)}
-              title={`${t.label} (${t.key})`}
-              data-testid={`tool-${t.id}`}
-            >
-              {t.label}
-            </button>
+            <span key={t.id} className="board__toolwrap">
+              <button
+                type="button"
+                className={cx('board__tool', tool === t.id && 'is-on')}
+                aria-pressed={tool === t.id}
+                aria-label={t.label}
+                aria-haspopup={t.id === 'pen' || t.id === 'highlighter' || t.id === 'erase' ? 'dialog' : undefined}
+                aria-expanded={pop === t.id ? true : undefined}
+                onClick={() => clickTool(t.id)}
+                data-tip={`${t.label} (${t.key})`}
+                data-testid={`tool-${t.id}`}
+              >
+                <t.icon size={16} aria-hidden />
+                {t.id === 'pen' && <span className="board__tooldot" style={{ background: INK_VAR[prefs.penColor] }} aria-hidden />}
+                {t.id === 'highlighter' && <span className="board__tooldot" style={{ background: INK_VAR[prefs.hlColor] }} aria-hidden />}
+              </button>
+              {pop === t.id && <ToolPop tool={t.id} prefs={prefs} />}
+            </span>
           ))}
+          <span className="board__toolsep" aria-hidden />
+          <button type="button" className="board__tool" aria-label="Undo" data-tip="Undo (Ctrl+Z)" disabled={!hist.undo.length} onClick={undo} data-testid="undo">
+            <Undo2 size={16} aria-hidden />
+          </button>
+          <button type="button" className="board__tool" aria-label="Redo" data-tip="Redo (Ctrl+Shift+Z)" disabled={!hist.redo.length} onClick={redo} data-testid="redo">
+            <Redo2 size={16} aria-hidden />
+          </button>
         </div>
         <span className="grow" />
         <button
           type="button"
           className={cx('board__pen', pen && 'is-on')}
           aria-pressed={pen}
-          title="Show the pen while Kalima writes"
+          aria-label="Show the pen while Kalima writes"
+          data-tip="Show the pen while Kalima writes"
           onClick={() => setSheetPrefs({ pen: !pen })}
           data-testid="pen-toggle"
         >
-          <PencilLine size={15} aria-hidden /> Pen
+          <PencilLine size={15} aria-hidden />
         </button>
         {!plain && !reduced && <PaceMenu speed={speed} />}
         <div className="board__papers" role="group" aria-label="Paper" data-testid="sheet-paper-format">
@@ -333,8 +425,9 @@ export function Board(p: BoardProps) {
       </div>
       {p.tabs}
 
-      <div className="board__body">
+      <div className="board__body" ref={bodyRef}>
         <Sheet
+          zoom={FEATURES.zoom ? zoom : 1}
           title={p.title}
           progress={total ? `Kalima · step ${shown} of ${total}` : undefined}
           rows={plainRows}
@@ -353,20 +446,33 @@ export function Board(p: BoardProps) {
           layer={(n) => (
             <InkLayer
               rows={n}
-              strokes={page.strokes}
+              strokes={preview ?? page.strokes}
               tool={tool}
               pen={{ color: prefs.penColor, width: prefs.penWidth }}
               highlighter={{ color: prefs.hlColor, width: 16 }}
               eraseMode={prefs.eraseMode}
               eraseHighlighterOnly={prefs.eraseHl}
-              scribble={false}
-              straightenOn={false}
+              scribble={FEATURES.scribbleToErase}
+              straightenOn={FEATURES.holdToStraighten}
               onStrokes={(next) => commit({ strokes: next })}
               onEraseRow={eraseRow}
               bands={bands}
               selection={selection}
               onSelect={setSelection}
-            />
+            >
+              {tool === 'lasso' && selection.length > 0 && (
+                <LassoSelection
+                  strokes={page.strokes}
+                  ids={selection}
+                  zoom={FEATURES.zoom ? zoom : 1}
+                  onPreview={setPreview}
+                  onCommit={(next, sel) => {
+                    commit({ strokes: next });
+                    setSelection(sel ?? []);
+                  }}
+                />
+              )}
+            </InkLayer>
           )}
         />
         <form
@@ -400,6 +506,22 @@ export function Board(p: BoardProps) {
           <button type="button" className={cx('board__plain', plain && 'is-on')} aria-pressed={plain} onClick={() => setPlain((v) => !v)} title="Show the board as plain text">
             <Type size={13} aria-hidden /> Plain text
           </button>
+          {FEATURES.zoom && !plain && (
+            <span className="zoomer" role="group" aria-label="Zoom">
+              <button type="button" aria-label="Zoom out" disabled={zoom <= 0.75} onClick={() => setZoom(zoom - 0.25)} data-testid="zoom-out">
+                <Minus size={13} aria-hidden />
+              </button>
+              <span className="zoomer__val" aria-live="polite" data-testid="zoom-value">
+                {Math.round(zoom * 100)} %
+              </span>
+              <button type="button" aria-label="Zoom in" disabled={zoom >= 2} onClick={() => setZoom(zoom + 0.25)} data-testid="zoom-in">
+                <Plus size={13} aria-hidden />
+              </button>
+              <button type="button" aria-label="Fit width" data-tip="Fit width" disabled={zoom === 1} onClick={() => setZoom(1)} data-testid="zoom-fit">
+                <Maximize2 size={13} aria-hidden />
+              </button>
+            </span>
+          )}
           <span className="grow" />
           <button
             type="button"
@@ -429,6 +551,87 @@ export function Board(p: BoardProps) {
         {hist.undo.length}
       </span>
     </section>
+  );
+}
+
+const PEN_COLORS: { id: SheetPrefs['penColor']; label: string }[] = [
+  { id: 'ink', label: 'Ink' },
+  { id: 'blue', label: 'Blue' },
+  { id: 'red', label: 'Red' },
+];
+const HL_COLORS: { id: SheetPrefs['hlColor']; label: string }[] = [
+  { id: 'yellow', label: 'Yellow' },
+  { id: 'green', label: 'Green' },
+  { id: 'sky', label: 'Blue' },
+];
+
+/** The options of a tool, under its button: colours and widths, or the eraser's mode. */
+function ToolPop({ tool, prefs }: { tool: InkTool; prefs: SheetPrefs }) {
+  if (tool === 'erase')
+    return (
+      <div className="toolpop" role="dialog" aria-label="Eraser options" data-testid="eraser-pop">
+        <div className="toolpop__head">Eraser</div>
+        <div className="toolpop__seg" role="radiogroup" aria-label="Eraser mode">
+          {(
+            [
+              ['stroke', 'Whole stroke'],
+              ['precise', 'Precise'],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} type="button" role="radio" aria-checked={prefs.eraseMode === id} className={cx(prefs.eraseMode === id && 'is-on')} onClick={() => setSheetPrefs({ eraseMode: id })} data-testid={`erase-${id}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <label className="toolpop__check">
+          <input type="checkbox" checked={prefs.eraseHl} onChange={(e) => setSheetPrefs({ eraseHl: e.target.checked })} /> Erase highlighter only
+        </label>
+        <p className="toolpop__note">With the Pen, a quick zig-zag over your ink erases it too.</p>
+      </div>
+    );
+  const hl = tool === 'highlighter';
+  return (
+    <div className="toolpop" role="dialog" aria-label={hl ? 'Highlighter options' : 'Pen options'} data-testid={hl ? 'highlighter-pop' : 'pen-pop'}>
+      <div className="toolpop__head">{hl ? 'Highlighter' : 'Pen'}</div>
+      <div className="toolpop__row" role="radiogroup" aria-label="Colour">
+        {(hl ? HL_COLORS : PEN_COLORS).map((c) => {
+          const on = hl ? prefs.hlColor === c.id : prefs.penColor === c.id;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={c.label}
+              title={c.label}
+              className={cx('toolpop__color', on && 'is-on')}
+              onClick={() => setSheetPrefs(hl ? { hlColor: c.id as SheetPrefs['hlColor'] } : { penColor: c.id as SheetPrefs['penColor'] })}
+            >
+              <span style={{ background: INK_VAR[c.id], opacity: hl ? 0.55 : 1 }} />
+            </button>
+          );
+        })}
+      </div>
+      {!hl && (
+        <div className="toolpop__row" role="radiogroup" aria-label="Width">
+          {PEN_WIDTHS.map((w, i) => (
+            <button
+              key={w}
+              type="button"
+              role="radio"
+              aria-checked={prefs.penWidth === w}
+              aria-label={['Fine', 'Medium', 'Bold'][i]}
+              title={['Fine', 'Medium', 'Bold'][i]}
+              className={cx('toolpop__width', prefs.penWidth === w && 'is-on')}
+              onClick={() => setSheetPrefs({ penWidth: w })}
+            >
+              <span style={{ height: w + 0.5 }} />
+            </button>
+          ))}
+        </div>
+      )}
+      {!hl && <p className="toolpop__note">Draw a line, triangle or circle and hold still: it straightens.</p>}
+    </div>
   );
 }
 
