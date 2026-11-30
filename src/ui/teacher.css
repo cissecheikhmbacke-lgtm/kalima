@@ -452,10 +452,11 @@
   border: 1px solid var(--line);
 }
 .stat__n {
-  font-family: var(--font-display);
   font-size: 34px;
   line-height: 1.05;
-  font-weight: 500;
+  font-weight: 800;
+  letter-spacing: -1px;
+  color: var(--night);
 }
 .stat__l {
   font-size: 13px;
@@ -630,19 +631,20 @@
   border: 1px solid var(--line);
 }
 .score__n {
-  font-family: var(--font-display);
   font-size: 40px;
-  font-weight: 500;
+  font-weight: 800;
+  letter-spacing: -1.5px;
   line-height: 1;
 }
 .score__l {
   color: var(--ink-soft);
   font-weight: 600;
 }
+/* "Held" is the good outcome of an attack: blue, the product's accent (design section 7). */
 .score--good {
-  background: var(--ok-tint);
-  border-color: #c6e0d1;
-  color: var(--ok);
+  background: var(--blue-tint);
+  border-color: var(--blue-soft-border);
+  color: var(--blue-text);
 }
 .score--bad {
   background: var(--danger-tint);
@@ -665,7 +667,7 @@
   animation: k-rise var(--t) var(--ease);
 }
 .attack--held {
-  box-shadow: inset 3px 0 0 var(--ok);
+  box-shadow: inset 3px 0 0 var(--blue);
 }
 .attack--leaked {
   box-shadow: inset 3px 0 0 var(--danger);

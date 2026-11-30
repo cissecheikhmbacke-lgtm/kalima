@@ -2,9 +2,9 @@
   charts.tsx: three small inline-SVG charts for the class report. No chart library:
   the data is tiny and the shapes are simple.
 
-    StackedBars   hints per exercise, split by level (one ember hue, light → dark = level)
-    BarList       top mistakes (single series, ink)
-    Columns       quiz score distribution (single series, sage)
+    StackedBars   hints per exercise, split by level (one blue ramp, light → night = level)
+    BarList       top mistakes (single series, night)
+    Columns       quiz score distribution (single series, grey)
 
   Rules followed (dataviz skill): one axis, thin marks with 4px rounded ends, a 2px surface
   gap between stacked segments, legend for the 3 levels, values as text in text colors,
@@ -12,7 +12,8 @@
 */
 import { useState, type ReactNode } from 'react';
 
-export const LEVEL_COLORS = ['#EBA184', '#DE522B', '#8E2F14'];
+// Design section 7: charts in blue, night and grey. Level 1 is the lightest help.
+export const LEVEL_COLORS = ['#9EC3F8', '#1877F2', '#0A1628'];
 
 type Tip = { x: number; y: number; text: string } | null;
 
@@ -80,7 +81,7 @@ export function StackedBars({ rows }: { rows: Array<{ label: string; values: num
   );
 }
 
-export function BarList({ rows, color = 'var(--ink)' }: { rows: Array<{ label: string; sub?: string; value: number }>; color?: string }) {
+export function BarList({ rows, color = 'var(--night)' }: { rows: Array<{ label: string; sub?: string; value: number }>; color?: string }) {
   const { on, node } = useTip();
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
@@ -104,7 +105,7 @@ export function BarList({ rows, color = 'var(--ink)' }: { rows: Array<{ label: s
   );
 }
 
-export function Columns({ values, labels, color = 'var(--sage)', unit }: { values: number[]; labels: string[]; color?: string; unit: string }) {
+export function Columns({ values, labels, color = 'var(--ink-3)', unit }: { values: number[]; labels: string[]; color?: string; unit: string }) {
   const { on, node } = useTip();
   const max = Math.max(1, ...values);
   const W = 420,

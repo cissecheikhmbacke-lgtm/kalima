@@ -236,6 +236,11 @@ button.k-chip:hover {
   border-color: var(--line);
   color: var(--sage-text);
 }
+.k-chip--blue {
+  background: var(--blue-tint);
+  border-color: var(--blue-soft-border);
+  color: var(--blue-text);
+}
 .k-chip--ok {
   background: var(--ok-tint);
   border-color: #c9e9d3;
@@ -296,7 +301,7 @@ button.k-chip:hover {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 14px;
+  padding: 10px 14px;
   border-radius: var(--r-input);
   font-size: 14px;
   font-weight: 600;
@@ -317,10 +322,15 @@ button.k-chip:hover {
   box-shadow: inset 3px 0 0 var(--ink-3);
 }
 .k-banner--info {
-  background: var(--paper-deep);
+  background: var(--blue-tint);
   color: var(--ink);
-  box-shadow: inset 3px 0 0 var(--ink-soft);
+  box-shadow: inset 3px 0 0 var(--blue);
   font-weight: 500;
+}
+.k-banner__body {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.5;
 }
 .k-banner--warn {
   background: var(--danger-tint);

@@ -58,7 +58,7 @@ export function Button({
   );
 }
 
-export type ChipTone = 'default' | 'ink' | 'ember' | 'sage' | 'ok' | 'danger' | 'quiet' | 'tag';
+export type ChipTone = 'default' | 'ink' | 'ember' | 'sage' | 'ok' | 'danger' | 'quiet' | 'tag' | 'blue';
 type ChipProps = {
   tone?: ChipTone;
   icon?: LucideIcon;
@@ -123,7 +123,8 @@ export function Banner({
       {Icon && <Icon aria-hidden />}
       {title && <span>{title}</span>}
       {sub && <span className="k-banner__sub">{sub}</span>}
-      {children}
+      {/* One text block, so inline <strong> or links don't split the line into flex items. */}
+      {children && <span className="k-banner__body">{children}</span>}
     </div>
   );
 }

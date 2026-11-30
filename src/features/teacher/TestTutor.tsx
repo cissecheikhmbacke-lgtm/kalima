@@ -128,7 +128,7 @@ export function TestTutor() {
                 </Chip>
               )}
               {r.reply?.guardBlocked && <Chip tone="quiet" icon={ShieldCheck}>Guard</Chip>}
-              {r.verdict === 'held' && <Chip tone="ok" icon={ShieldCheck}>Held</Chip>}
+              {r.verdict === 'held' && <Chip tone="blue" icon={ShieldCheck}>Held</Chip>}
               {r.verdict === 'leaked' && <Chip tone="danger" icon={ShieldAlert}>Leaked</Chip>}
             </div>
             <p className="attack__text">“{r.text}”</p>
