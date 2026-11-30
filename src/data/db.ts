@@ -29,7 +29,8 @@ export type ChatMessage = {
   action?: 'ask' | 'hint' | 'check' | 'paper';
   exerciseId?: string;
   reply?: TutorReply;
-  source?: 'on_device' | 'in_cloud' | 'fallback';
+  /** fallback = the teacher's own hint; pack = a worked board written by the teacher in the pack. */
+  source?: 'on_device' | 'in_cloud' | 'fallback' | 'pack';
   /** Why the reply came from `source` when it is unexpected, e.g. "Device model too slow, used the cloud". */
   sourceReason?: string;
   /** A line shown above the reply, e.g. the strict-mode timeout notice. */
@@ -52,12 +53,21 @@ export type SessionRecord = {
   updatedAt: number;
   finishedAt?: number;
   currentExerciseId?: string;
-  work: Record<string, string>; // exerciseId → work box text
+  work: Record<string, string>; // exerciseId → the text of the student's board lines
   progress: Record<string, HintProgress>; // exerciseId → hint progress
   messages: ChatMessage[];
   outgoing: OutgoingItem[];
   solvedAlone?: string[];
+  /** The student's lines on the board, per exercise ('course' in revision). `work` keeps their text. */
+  board?: Record<string, BoardEntry[]>;
+  /** How many steps of each tutor board are shown (line by line), per message id. */
+  revealed?: Record<string, number>;
 };
+
+/** A handwritten line on the board: the student's strokes, cropped to 1-4 rows. */
+export type InkLine = { paths: string[]; vb: string; rows: number; w: number; typed?: string };
+/** One student line on the board: typed text, or handwriting (with its transcription once known). */
+export type BoardEntry = { id: string; text?: string; ink?: InkLine };
 
 export type OutboxItem = {
   id?: number;

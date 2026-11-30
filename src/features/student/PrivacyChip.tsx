@@ -1,5 +1,7 @@
 /*
-  PrivacyChip.tsx: "0 bytes sent to a cloud AI" (spec 4.6). The headline counts only what
+  PrivacyChip.tsx: the privacy counter (spec 4.6), a shield button in the workspace header.
+  It says "Nothing sent to a cloud AI" until a cloud call happens (the UI never shows
+  "0 bytes"), then how much left this device. The headline counts only what
   a cloud AI received from this student (prompts of cloud calls). Anonymous events for the
   teacher (session started, hint used...) are real traffic too, but they carry no name and
   nothing the student wrote, so they are listed in the details instead of the headline:
@@ -8,7 +10,7 @@
 */
 import { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import { Chip, Modal } from '../../ui/components';
+import { Modal, cx } from '../../ui/components';
 import { aiBytes, formatBytes, totalBytes, type OutgoingItem } from '../../domain/privacy';
 
 const TYPE_LABEL: Record<OutgoingItem['type'], string> = {
@@ -23,33 +25,36 @@ export function PrivacyChip({ items, strict }: { items: OutgoingItem[]; strict: 
   const total = totalBytes(items);
   const ai = aiBytes(items);
   const other = total - ai;
+  const headline = ai === 0 ? 'Nothing sent to a cloud AI' : `${formatBytes(ai)} sent to a cloud AI`;
   return (
     <>
-      <Chip
-        tone={ai === 0 ? 'sage' : 'default'}
-        icon={ShieldCheck}
+      <button
+        type="button"
+        className={cx('icon-btn icon-btn--outlined privacy-btn', ai === 0 && 'is-clean')}
         onClick={() => setOpen(true)}
-        title={`${formatBytes(other)} of anonymous data for your teacher (not sent to an AI)`}
-        aria-label={`${formatBytes(ai)} of your data sent to a cloud AI. ${formatBytes(other)} of anonymous data for your teacher. See details`}
+        title={`${headline}. ${formatBytes(other)} of anonymous data for your teacher (never sent to an AI). See details.`}
       >
-        <span data-testid="privacy-chip">{formatBytes(ai)} sent to a cloud AI</span>
-      </Chip>
+        <ShieldCheck size={17} aria-hidden />
+        <span className="sr-only" data-testid="privacy-chip">
+          {headline}
+        </span>
+      </button>
       <Modal open={open} title="What left this device" onClose={() => setOpen(false)} width={600}>
         <div className="privacy">
           <div className="privacy__sum">
             <div>
-              <div className="privacy__big" data-testid="privacy-ai-bytes">{formatBytes(ai)}</div>
+              <div className="privacy__big" data-testid="privacy-ai-bytes">{ai === 0 ? 'Nothing' : formatBytes(ai)}</div>
               <div className="tiny muted">of your data sent to a cloud AI</div>
             </div>
             <div>
-              <div className="privacy__big" data-testid="privacy-other-bytes">{formatBytes(other)}</div>
+              <div className="privacy__big" data-testid="privacy-other-bytes">{other === 0 ? 'Nothing' : formatBytes(other)}</div>
               <div className="tiny muted">anonymous data for your teacher (events, quiz scores, questions you chose to send). Never sent to an AI.</div>
             </div>
           </div>
           <p className="small muted" style={{ margin: '14px 0' }}>
             {strict
               ? 'Your teacher chose the strict rule: the tutor runs only on this computer, so your messages and work never go to a cloud AI.'
-              : 'When this computer can run Gemini Nano, the tutor runs here and nothing is sent. Otherwise Kalima asks Gemini in the cloud, and the request is counted below.'}{' '}
+              : 'When this computer can run the tutor, it runs here and nothing is sent. Otherwise Kalima asks the cloud, and the request is counted below.'}{' '}
             Events never contain your name or what you wrote.
           </p>
           {items.length === 0 ? (

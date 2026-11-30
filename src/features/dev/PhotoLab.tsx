@@ -1,40 +1,16 @@
 /*
   PhotoLab.tsx: hidden test page /lab/photo (task 18). A photo of handwritten math steps
   is sent with "Transcribe these handwritten math steps line by line" to the tutor model.
-  On device, Gemini Nano accepts text + image (JPEG or PNG only). Not wired into the
-  session: this page exists so the founder can judge transcription quality first.
+  On device, Gemini Nano accepts text + image (JPEG or PNG only). The same reading path
+  (ai/transcribe.ts) is used by the workspace for photos and handwritten lines.
 */
 import { useState } from 'react';
 import { Camera, Cloud, Cpu, ScanText } from 'lucide-react';
-import { InferenceMode, getGenerativeModel } from 'firebase/ai';
 import { Banner, Button, Card, Chip, TypingDots } from '../../ui/components';
-import { cloudModels, getAIService } from '../../ai/firebase';
+import { TRANSCRIBE_PROMPT as PROMPT, fileToBase64 as toBase64, photoModel, type Where } from '../../ai/transcribe';
 import { humanizeAiError } from '../../ai/call';
 
-const PROMPT = 'Transcribe these handwritten math steps line by line. Output one line per written line, as plain text math (for example "3x + 5 = 20"). Do not correct anything and do not solve anything.';
-
-type Mode = 'device' | 'cloud';
-
-/** A model that expects an image input on device (needed for availability with images). */
-function photoModel(mode: Mode) {
-  return getGenerativeModel(getAIService(), {
-    mode: mode === 'device' ? InferenceMode.ONLY_ON_DEVICE : InferenceMode.ONLY_IN_CLOUD,
-    onDeviceParams: {
-      createOptions: {
-        expectedInputs: [{ type: 'text', languages: ['en'] }, { type: 'image' }],
-        expectedOutputs: [{ type: 'text', languages: ['en'] }],
-      },
-    },
-    inCloudParams: { model: cloudModels.tutor },
-  });
-}
-
-async function toBase64(file: File): Promise<string> {
-  const buf = new Uint8Array(await file.arrayBuffer());
-  let s = '';
-  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  return btoa(s);
-}
+type Mode = Where;
 
 export function PhotoLab() {
   const [file, setFile] = useState<File | null>(null);

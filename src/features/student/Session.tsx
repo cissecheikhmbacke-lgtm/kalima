@@ -1,66 +1,62 @@
 /*
-  Session.tsx: the student session screen (spec 7.3), the main screen of Kalima.
+  Session.tsx: the student workspace (design section 4, screens/workspace-*.png), the main
+  screen of Kalima. Full height, no page scroll: the sidebar (Shell.tsx), the thread and
+  the board each scroll on their own.
 
-  Three columns:
-    left    the exercise (assignment) or the course outline (revision), with the work box
-    center  the conversation and the composer (Ask, Check my work, Get a hint, Show me on paper)
-    right   the Sheet, closed by default, sliding in when a reply has something to show on paper
+    header    "Course › Teacher", the title, the privacy counter, Finish session, the
+              Assignment | Revision switch (the class's assignment and course) and Board.
+    thread    the mode line ("Assignment · hints only"), the exercise or the course outline,
+              then the conversation (Conversation.tsx). Max 720 px, centred.
+    composer  "+" (a photo of your work), Check my work and Hint (assignment) or Show me on
+              paper and Quiz (revision), the mic, the round send button. Voice is off in
+              Assignment (the teacher's rule); in Revision it fills the text box.
+    board     Board.tsx, opened automatically when the tutor writes. The student's own steps
+              live there now (typed or handwritten): they are the work "Check my work" reads.
 
-  The header always shows the mode (banner), the privacy counter, the hints left for the
-  current exercise and where the last reply was computed (On-device / Cloud).
+  Hybrid inference, the teacher's policies, the privacy counter, offline use, the quiz and
+  the recap work exactly as before; only where things sit has changed.
 */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import {
-  ArrowLeft,
-  BookOpen,
-  CheckCheck,
-  ClipboardCheck,
-  Cloud,
-  Cpu,
-  Flag,
-  GraduationCap,
-  Lightbulb,
-  ListChecks,
-  Lock,
-  NotebookPen,
-  PencilLine,
-  Send,
-} from 'lucide-react';
-import { TopbarSlot } from '../../app/Layout';
-import { Banner, Button, Chip, EmptyState, TypingDots, WorkBox, cx } from '../../ui/components';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowUp, BookOpen, CheckCheck, Flag, GraduationCap, Lightbulb, ListChecks, Lock, Mic, MicOff, NotebookPen, PencilLine, Plus, SquareCheckBig } from 'lucide-react';
+import { EmptyState, TypingDots, cx } from '../../ui/components';
 import { DevicePanelBody } from '../../ui/DevicePanel';
-import { Sheet } from '../../ui/Sheet';
+import { Board, tutorSteps } from '../../ui/board/Board';
+import { inkToPng } from '../../ui/board/ink';
+import { OpenSidebarButton } from '../../app/Shell';
+import { shortCourseName } from '../../ui/courseStyle';
 import { useJoinedClass } from './useJoined';
 import { useSession } from './useSession';
+import { useSpeech } from './workspace/useSpeech';
 import { PrivacyChip } from './PrivacyChip';
 import { Conversation } from './Conversation';
 import { Quiz } from './Quiz';
 import { Recap } from './Recap';
 import { useDevice } from '../../ai/device';
 import { askTutor, warmUpDevice } from '../../ai/tutor';
+import { fileToBase64, transcribeImage } from '../../ai/transcribe';
 import type { TutorAction } from '../../ai/prompts/tutor';
 import { AiCallError } from '../../ai/call';
-import {
-  canGetHint,
-  hintGateReason,
-  initialProgress,
-  withCheck,
-  withHintShown,
-  withWork,
-  type HintProgress,
-} from '../../domain/effortGate';
+import { canGetHint, hintGateReason, initialProgress, withCheck, withHintShown, withWork, type HintProgress } from '../../domain/effortGate';
 import type { AssignmentPackDoc, CoursePack, CoursePackDoc, PackDoc } from '../../domain/schemas';
-import type { ChatMessage } from '../../data/db';
+import { randomId } from '../../data/remote';
+import type { BoardEntry, ChatMessage, InkLine, JoinedClass } from '../../data/db';
 import { samplesFor } from '../../demo/samples';
+import { packBoardFor } from './workspace/packBoard';
 
 export function Session() {
   const { classId, packId } = useParams();
   const { loading, joined } = useJoinedClass(classId);
   const pack = joined?.packs.find((p) => p.id === packId);
   const device = useDevice();
+  const [params] = useSearchParams();
 
-  if (loading) return <main className="page"><TypingDots label="Opening your session" /></main>;
+  if (loading)
+    return (
+      <main className="page">
+        <TypingDots label="Opening your session" />
+      </main>
+    );
   if (!joined || !pack)
     return (
       <main className="page page--narrow">
@@ -68,7 +64,11 @@ export function Session() {
           icon={BookOpen}
           title="This material isn't on this computer"
           text="Open your class and pick an assignment or a course."
-          action={<Link to={classId ? `/learn/${classId}` : '/join'} className="k-btn k-btn--primary">Back to class</Link>}
+          action={
+            <Link to={classId ? `/learn/${classId}` : '/join'} className="k-btn k-btn--primary">
+              Back to class
+            </Link>
+          }
         />
       </main>
     );
@@ -78,19 +78,32 @@ export function Session() {
     return <StrictBlocked teacher={joined.cls.teacherName} classId={joined.id} pack={pack} />;
 
   const courses = joined.packs.filter((p): p is CoursePackDoc => p.kind === 'course').map((p) => p.content);
-  return <SessionScreen key={pack.id} classId={joined.id} className={joined.cls.name} teacherName={joined.cls.teacherName} pack={pack} courses={courses} />;
+  return (
+    <Workspace
+      key={`${pack.id}:${params.get('s') ?? ''}:${params.get('new') ?? ''}`}
+      joined={joined}
+      pack={pack}
+      courses={courses}
+      sessionId={params.get('s')}
+      fresh={params.get('new')}
+    />
+  );
 }
 
 function StrictBlocked({ teacher, classId, pack }: { teacher: string; classId: string; pack: PackDoc }) {
   return (
     <main className="page page--narrow">
-      <Link to={`/learn/${classId}`} className="backlink"><ArrowLeft size={16} aria-hidden /> Back to class</Link>
+      <Link to={`/learn/${classId}`} className="backlink">
+        <ArrowLeft size={16} aria-hidden /> Back to class
+      </Link>
       <div className="strict-screen">
-        <div className="strict-screen__icon" aria-hidden><Lock size={22} /></div>
-        <h1 className="display page__title">Your teacher requires the on-device tutor. This device can't run it.</h1>
+        <div className="strict-screen__icon" aria-hidden>
+          <Lock size={22} />
+        </div>
+        <h1 className="display page__title">Your teacher requires the on-device tutor. This device can&apos;t run it.</h1>
         <p className="page__lede">
-          {teacher} set “{pack.title}” to <strong>Strict: on this device only</strong>. Nothing you write is sent to the
-          cloud, so the tutor needs Gemini Nano running in Chrome on this computer.
+          {teacher} set “{pack.title}” to <strong>Strict: on this device only</strong>. Nothing you write is sent to the cloud, so the tutor
+          has to run in Chrome on this computer.
         </p>
         <div className="k-card k-card--pad" style={{ marginTop: 24 }}>
           <DevicePanelBody />
@@ -100,71 +113,165 @@ function StrictBlocked({ teacher, classId, pack }: { teacher: string; classId: s
   );
 }
 
-type Props = { classId: string; className: string; teacherName: string; pack: PackDoc; courses: CoursePack[] };
+type Props = { joined: JoinedClass; pack: PackDoc; courses: CoursePack[]; sessionId: string | null; fresh: string | null };
 
-function SessionScreen({ classId, className, teacherName, pack, courses }: Props) {
+const WIDE = '(min-width: 1100px)';
+const isWide = () => typeof matchMedia !== 'function' || matchMedia(WIDE).matches;
+
+/** The text of the board's lines, one per line: what "Check my work" reads. */
+export function workOf(entries: BoardEntry[]): string {
+  return entries.map((e) => e.text ?? e.ink?.typed ?? '').join('\n');
+}
+function entriesFromWork(work: string): BoardEntry[] {
+  return work
+    .split('\n')
+    .filter((l, i, all) => l.trim() || i < all.length - 1)
+    .map((text, i) => ({ id: `w${i}`, text }));
+}
+
+function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
+  const classId = joined.id;
+  const teacherName = joined.cls.teacherName;
   const isA = pack.kind === 'assignment';
   const mode = isA ? 'assignment' : 'revision';
   const device = useDevice();
-  // Load Gemini Nano in the background as soon as the session opens: the first call after
-  // Chrome starts was over 30 s, which the student would otherwise wait through.
+  const nav = useNavigate();
+  // Load the on-device model in the background as soon as the workspace opens: the first
+  // call after Chrome starts was over 30 s, which the student would otherwise wait through.
   useEffect(() => {
     if (device.availability === 'available') warmUpDevice();
   }, [device.availability]);
-  const s = useSession(classId, pack.id);
+  const s = useSession(classId, pack.id, sessionId, fresh);
   const rec = s.rec;
   const exercises = isA ? (pack as AssignmentPackDoc).content.exercises : [];
   const exId = rec?.currentExerciseId ?? exercises[0]?.id;
   const exercise = exercises.find((e) => e.id === exId);
-  const work = (exId && rec?.work[exId]) || '';
+  const key = isA ? (exId ?? 'none') : 'course';
+  const entries = useMemo(() => rec?.board?.[key] ?? entriesFromWork(rec?.work[key] ?? ''), [rec?.board, rec?.work, key]);
+  const work = workOf(entries);
   const progress: HintProgress = (exId && rec?.progress[exId]) || initialProgress();
   const maxHints = pack.policy.maxHintsPerExercise;
+  const cloudAllowed = pack.policy.inference === 'prefer_on_device' && device.online;
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState<TutorAction | null>(null);
+  const [busy, setBusy] = useState<TutorAction | 'photo' | null>(null);
   const [sheetMsgId, setSheetMsgId] = useState<string | null>(null);
+  const [freshId, setFreshId] = useState<string | null>(null);
+  const [boardOpen, setBoardOpen] = useState(isWide);
   const [view, setView] = useState<'chat' | 'quiz' | 'recap'>('chat');
+  const [needTyped, setNeedTyped] = useState<string[]>([]);
+  const [note, setNote] = useState<string | null>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const messages = useMemo(
-    () => (rec?.messages ?? []).filter((m) => !isA || !m.exerciseId || m.exerciseId === exId),
-    [rec?.messages, isA, exId],
+  const messages = useMemo(() => (rec?.messages ?? []).filter((m) => !isA || !m.exerciseId || m.exerciseId === exId), [rec?.messages, isA, exId]);
+
+  // The board shows the chosen reply, else the latest one that wrote something.
+  const boardMsgs = messages.filter((m) => m.role === 'tutor' && tutorSteps(m.reply?.sheet) > 0);
+  const tutorMsg = boardMsgs.find((m) => m.id === sheetMsgId) ?? boardMsgs[boardMsgs.length - 1];
+  const revealedOf = useCallback((m: ChatMessage) => Math.min(rec?.revealed?.[m.id] ?? 1, tutorSteps(m.reply?.sheet)), [rec?.revealed]);
+  // Marks of the latest check, while the student's lines are still the ones it read.
+  const checkMsg = [...messages].reverse().find((m) => m.role === 'tutor' && m.reply?.sheet?.annotations?.length);
+  const marks = checkMsg && checkMsg.workSnapshot === work ? { msgId: checkMsg.id, annotations: checkMsg.reply!.sheet!.annotations! } : null;
+
+  // The teacher's own worked board (a drawing and its lines) opens the exercise when the pack
+  // has one, so the demo never depends on a model drawing. It is written once per exercise.
+  const seed = rec ? packBoardFor(pack, exercise, mode) : null;
+  const seeded = Boolean(rec?.messages.some((m) => m.source === 'pack' && (isA ? m.exerciseId === exId : true)));
+  useEffect(() => {
+    if (!seed || seeded || !rec) return;
+    const m = s.addMessage({ role: 'tutor', text: seed.message, reply: seed.reply, source: 'pack', exerciseId: isA ? exId : undefined, action: 'paper' });
+    setFreshId(m.id);
+    setBoardOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(seed), seeded, Boolean(rec), exId]);
+
+  const setEntries = useCallback(
+    (next: BoardEntry[]) => {
+      const text = workOf(next);
+      s.update((r) => {
+        const out = { ...r, board: { ...(r.board ?? {}), [key]: next }, work: { ...r.work, [key]: text } };
+        if (isA && exId) out.progress = { ...r.progress, [exId]: withWork(r.progress[exId] ?? initialProgress(), text) };
+        return out;
+      });
+    },
+    [s, key, isA, exId],
   );
-  const lastTutor = [...(rec?.messages ?? [])].reverse().find((m) => m.role === 'tutor' && m.source);
-  const sheetMsg = rec?.messages.find((m) => m.id === sheetMsgId && m.reply?.sheet);
-
-  // Track effort as the student types in the work box.
-  function setWork(v: string) {
-    if (!exId) return;
-    s.update((r) => {
-      const p = r.progress[exId] ?? initialProgress();
-      return { ...r, work: { ...r.work, [exId]: v }, progress: { ...r.progress, [exId]: withWork(p, v) } };
-    });
-  }
 
   function selectExercise(id: string) {
     s.update((r) => ({ ...r, currentExerciseId: id }));
     setSheetMsgId(null);
+    setNeedTyped([]);
+  }
+
+  function reveal(m: ChatMessage, n: number) {
+    s.update((r) => ({ ...r, revealed: { ...(r.revealed ?? {}), [m.id]: n } }));
+  }
+
+  /** Handwritten lines are read before a check: in the cloud when allowed, else typed by the student. */
+  async function readHandwriting(list: BoardEntry[]): Promise<BoardEntry[] | null> {
+    const missing = list.filter((e) => e.ink && !e.ink.typed?.trim());
+    if (!missing.length) return list;
+    if (!cloudAllowed) {
+      setNeedTyped(missing.map((e) => e.id));
+      setNote(
+        pack.policy.inference === 'strict_on_device'
+          ? 'Your teacher keeps everything on this computer. Type what you wrote under each handwritten line so Kalima can check it.'
+          : "You're offline. Type what you wrote under each handwritten line so Kalima can check it.",
+      );
+      return null;
+    }
+    const out = [...list];
+    for (const e of missing) {
+      const png = await inkToPng(e.ink!);
+      const t = await transcribeImage(png, 'image/png', 'cloud');
+      s.update((r) => ({
+        ...r,
+        outgoing: t.bytesSent ? [...r.outgoing, { ts: Date.now(), type: 'ai_cloud', bytes: t.bytesSent, reason: 'Cloud: reading a handwritten line (photo of work)' }] : r.outgoing,
+      }));
+      const i = out.findIndex((x) => x.id === e.id);
+      out[i] = { ...e, ink: { ...e.ink!, typed: t.lines.join(' ') } };
+    }
+    setEntries(out);
+    return out;
   }
 
   async function send(action: TutorAction, text?: string, retryOf?: ChatMessage) {
     if (!rec || busy) return;
     const msgText = (text ?? message).trim();
     if (action === 'ask' && !msgText) return;
-    if (action === 'check' && !work.trim()) return;
+    if (action === 'check' && !entries.some((e) => e.text?.trim() || e.ink)) return;
     if (action === 'hint' && !canGetHint(progress, maxHints)) return;
+
+    let checkWork = work;
+    if (action === 'check' && !retryOf) {
+      setBusy('check');
+      let read: BoardEntry[] | null;
+      try {
+        read = await readHandwriting(entries);
+      } catch (e) {
+        setBusy(null);
+        setNote((e as Error).message || 'Kalima could not read your handwriting. Type what you wrote under the line.');
+        setNeedTyped(entries.filter((x) => x.ink && !x.ink.typed).map((x) => x.id));
+        return;
+      }
+      setBusy(null);
+      if (!read) return;
+      checkWork = workOf(read);
+    }
+    setNote(null);
+    setNeedTyped([]);
 
     let prog = progress;
     if (retryOf) {
       // "Try again" after an error: the student's message is already in the conversation.
       s.update((r) => ({ ...r, messages: r.messages.filter((m) => m.id !== retryOf.id) }));
     } else if (action === 'check' && exId) {
-      prog = withCheck(progress, work);
+      prog = withCheck(progress, checkWork);
       s.update((r) => ({ ...r, progress: { ...r.progress, [exId]: prog } }));
       s.logEvent('check_work', { exerciseId: exId });
     }
-    const label =
-      action === 'check' ? 'Check my work' : action === 'hint' ? 'Can I have a hint?' : action === 'paper' ? msgText || 'Show me on paper' : msgText;
-    if (!retryOf) s.addMessage({ role: 'student', text: label, action, exerciseId: exId, workSnapshot: action === 'check' ? work : undefined });
+    const label = action === 'check' ? 'Check my work' : action === 'hint' ? 'Can I have a hint?' : action === 'paper' ? msgText || 'Show me on paper' : msgText;
+    if (!retryOf) s.addMessage({ role: 'student', text: label, action, exerciseId: exId, workSnapshot: action === 'check' ? checkWork : undefined });
     if (!retryOf && (action === 'ask' || action === 'paper')) setMessage('');
     setBusy(action);
 
@@ -184,7 +291,7 @@ function SessionScreen({ classId, className, teacherName, pack, courses }: Props
         exercise,
         progress: prog,
         message: action === 'paper' ? msgText || 'Show me a worked example on paper.' : action === 'ask' ? msgText : '',
-        work,
+        work: checkWork,
         history,
       });
       s.recordCalls(r.calls, device.availability);
@@ -199,12 +306,12 @@ function SessionScreen({ classId, className, teacherName, pack, courses }: Props
         action,
         exerciseId: exId,
         offerSendToTeacher: r.offerSendToTeacher,
-        workSnapshot: action === 'check' ? work : undefined,
+        workSnapshot: action === 'check' ? checkWork : undefined,
         guardBlocked: r.guardBlocked,
       });
       // Anonymous events for the teacher's report.
       if (r.hintLevelShown && exId) {
-        s.update((x) => ({ ...x, progress: { ...x.progress, [exId]: withHintShown(x.progress[exId] ?? prog, r.hintLevelShown!, work) } }));
+        s.update((x) => ({ ...x, progress: { ...x.progress, [exId]: withHintShown(x.progress[exId] ?? prog, r.hintLevelShown!, checkWork) } }));
         s.logEvent('hint_used', { exerciseId: exId, level: r.hintLevelShown });
       }
       if (r.reply.misconceptionId) s.logEvent('misconception', { exerciseId: exId, misconceptionId: r.reply.misconceptionId });
@@ -212,8 +319,13 @@ function SessionScreen({ classId, className, teacherName, pack, courses }: Props
       if (r.reply.kind === 'refusal') s.logEvent('refusal', { exerciseId: exId });
       if (r.reply.kind === 'out_of_scope') s.logEvent('out_of_scope', { exerciseId: exId });
       if (r.guardBlocked) s.logEvent('guard_blocked', { exerciseId: exId });
-      if (r.reply.sheet && (r.reply.sheet.lines.length || r.reply.sheet.annotations?.length)) {
-        setSheetMsgId(tm.id);
+      // Something to write or mark on the board: it opens and starts writing.
+      if (r.reply.sheet && (tutorSteps(r.reply.sheet) || r.reply.sheet.annotations?.length)) {
+        if (tutorSteps(r.reply.sheet)) {
+          setSheetMsgId(tm.id);
+          setFreshId(tm.id);
+        }
+        setBoardOpen(true);
         if (action === 'paper') s.logEvent('paper_shown', {});
       }
     } catch (e) {
@@ -234,219 +346,385 @@ function SessionScreen({ classId, className, teacherName, pack, courses }: Props
     }
   }
 
+  /** "+" in the composer: a photo of the student's work becomes typed lines on the board. */
+  async function addPhoto(file: File | undefined) {
+    if (!file || !rec) return;
+    if (!['image/jpeg', 'image/png'].includes(file.type)) return setNote('Use a JPEG or PNG photo.');
+    setBusy('photo');
+    try {
+      const data = await fileToBase64(file);
+      const t = await transcribeImage(data, file.type as 'image/png' | 'image/jpeg', 'cloud');
+      if (t.bytesSent) s.update((r) => ({ ...r, outgoing: [...r.outgoing, { ts: Date.now(), type: 'ai_cloud', bytes: t.bytesSent, reason: 'Cloud: reading a photo of your work' }] }));
+      if (!t.lines.length) setNote('Kalima could not read any line in this photo. Try a sharper one, or type your steps.');
+      else {
+        setEntries([...entries, ...t.lines.map((text) => ({ id: randomId('e-'), text }))]);
+        setBoardOpen(true);
+        setNote(null);
+      }
+    } catch (e) {
+      setNote((e as Error).message);
+    } finally {
+      setBusy(null);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  }
+
+  const speech = useSpeech((t) => setMessage((m) => (m.trim() ? `${m.trimEnd()} ${t}` : t)));
   const gateReason = isA ? hintGateReason(progress, maxHints) : null;
   const hintsLeft = Math.max(0, Math.min(maxHints, 3) - progress.shownLevel);
+  const coursePack = joined.packs.find((p) => p.kind === 'course');
+  const assignPack = joined.packs.find((p) => p.kind === 'assignment');
+  const title = pack.title.replace(/\s*:\s*/, ' · ');
+  const boardEmpty = !entries.some((e) => e.text?.trim() || e.ink);
+  const geometry = /triangle|pythag|angle|hypotenuse/i.test(`${exercise?.statement ?? ''} ${pack.title}`);
+  const stepHint = geometry ? 'Type a step, e.g. c^2 = 3^2 + 4^2' : 'Type a step, e.g. 3x = 20 - 5';
 
-  if (!rec) return <main className="page"><TypingDots label="Opening your session" /></main>;
+  if (!rec)
+    return (
+      <main className="page">
+        <TypingDots label="Opening your session" />
+      </main>
+    );
 
-  return (
-    <div className="session" data-mode={mode}>
-      <TopbarSlot>
-        <Banner kind={mode} title={isA ? 'Assignment mode' : 'Revision mode'} sub={isA ? '· Hints only' : '· Explanations and practice'} />
-      </TopbarSlot>
-
-      <div className="session__head">
-        <Link to={`/learn/${classId}`} className="backlink" aria-label={`Back to ${className}`}>
-          <ArrowLeft size={16} aria-hidden /> {className}
-        </Link>
-        <h1 className="session__title">{pack.title}</h1>
-        <div className="session__meta">
-          {isA && exercise && <HintDots used={progress.shownLevel} max={Math.min(maxHints, 3)} />}
-          {lastTutor?.source && lastTutor.source !== 'fallback' && (
-            <Chip
-              tone={lastTutor.source === 'on_device' ? 'sage' : 'default'}
-              icon={lastTutor.source === 'on_device' ? Cpu : Cloud}
-              title={lastTutor.sourceReason ?? 'Where the last reply was computed'}
-            >
-              <span data-testid="inference-chip">{lastTutor.source === 'on_device' ? 'On-device' : 'Cloud'}</span>
-              {lastTutor.sourceReason && <span className="muted" data-testid="inference-reason">· {lastTutor.sourceReason}</span>}
-            </Chip>
-          )}
-          <PrivacyChip items={rec.outgoing} strict={pack.policy.inference === 'strict_on_device'} />
-          <Button variant="secondary" size="sm" icon={Flag} onClick={() => setView('recap')} data-testid="finish-session">
-            Finish session
-          </Button>
-        </div>
-      </div>
-
-      {view === 'recap' ? (
-        <Recap
-          rec={rec}
-          pack={pack}
-          courses={courses}
-          onBack={() => setView('chat')}
-          onNew={async () => {
-            await s.restart();
-            setView('chat');
-          }}
-          onFinished={() => s.logEvent('session_finish', {})}
-          update={s.update}
-          recordCalls={s.recordCalls}
+  const top =
+    view === 'chat' ? (
+      isA ? (
+        <ExerciseCard
+          exercises={exercises}
+          exId={exId}
+          onSelect={selectExercise}
+          progress={rec.progress}
+          samples={exercise ? samplesFor(pack.id, exercise.id) : []}
+          onSample={(w) => setEntries(entriesFromWork(w).map((e) => ({ ...e, id: randomId('e-') })))}
         />
       ) : (
-        <div className={cx('session__grid', sheetMsg && 'has-sheet')}>
-          {/* ---------- Left column ---------- */}
-          <aside className="session__left" aria-label={isA ? 'Exercise' : 'Course outline'}>
-            {isA ? (
-              <>
-                <nav className="ex-tabs" aria-label="Exercises">
-                  {exercises.map((e, i) => {
-                    const p = rec.progress[e.id];
-                    return (
-                      <button
-                        key={e.id}
-                        type="button"
-                        className={cx('ex-tab', e.id === exId && 'is-active')}
-                        aria-current={e.id === exId}
-                        onClick={() => selectExercise(e.id)}
-                        data-testid={`ex-tab-${i + 1}`}
-                      >
-                        <span className="ex-tab__n">{i + 1}</span>
-                        <span className="ex-tab__t">{e.title.replace(/^Exercise \d+\s*·\s*/, '')}</span>
-                        {p?.shownLevel ? <span className="ex-tab__h">{p.shownLevel} hint{p.shownLevel > 1 ? 's' : ''}</span> : null}
-                      </button>
-                    );
-                  })}
-                </nav>
-                {exercise && (
-                  <div className="statement">
-                    <div className="eyebrow">{exercise.title}</div>
-                    <Statement text={exercise.statement} />
-                  </div>
-                )}
-                <div className="work">
-                  <div className="work__head">
-                    <label className="k-label">Your work</label>
-                    <span className="tiny muted">One step per line</span>
-                  </div>
-                  <WorkBox label="Your work, one step per line" value={work} onChange={setWork} placeholder={'Write your steps here,\none per line.'} minLines={7} />
-                  {exercise && samplesFor(pack.id, exercise.id).length > 0 && (
-                    <div className="samples">
-                      <span className="tiny muted">Try a sample:</span>
-                      {samplesFor(pack.id, exercise.id).map((sm) => (
-                        <button key={sm.id} type="button" className="sample" title={sm.shows} onClick={() => setWork(sm.work)} data-testid={`sample-${sm.id}`}>
-                          {sm.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </>
-            ) : (
-              <CourseOutline pack={pack as CoursePackDoc} onExplain={(t) => void send('paper', `Explain "${t}" and show me a worked example on paper.`)} onQuiz={() => setView('quiz')} busy={!!busy} />
-            )}
-          </aside>
+        <OutlineCard pack={pack as CoursePackDoc} busy={!!busy} onExplain={(t) => void send('paper', `Explain "${t}" and show me a worked example on paper.`)} onQuiz={() => setView('quiz')} />
+      )
+    ) : null;
 
-          {/* ---------- Center column ---------- */}
-          <section className="session__center" aria-label="Conversation with the tutor">
-            {view === 'quiz' && !isA ? (
+  return (
+    <div className={cx('ws', boardOpen && 'ws--board')} data-mode={mode}>
+      <main className="ws__main">
+        <header className="ws-head">
+          <OpenSidebarButton />
+          <div className="ws-head__titles">
+            <div className="ws-head__crumb">
+              {shortCourseName(joined.cls.name)} › {teacherName}
+            </div>
+            <h1 className="ws-head__title">{title}</h1>
+          </div>
+          <PrivacyChip items={rec.outgoing} strict={pack.policy.inference === 'strict_on_device'} />
+          <button type="button" className="icon-btn icon-btn--outlined" onClick={() => setView('recap')} title="Finish session" aria-label="Finish session" data-testid="finish-session">
+            <Flag size={16} aria-hidden />
+          </button>
+          <div className="seg" role="group" aria-label="Mode">
+            <button
+              type="button"
+              className={cx('seg__btn', isA && 'is-on')}
+              aria-pressed={isA}
+              disabled={!assignPack}
+              onClick={() => !isA && assignPack && nav(`/learn/${classId}/${assignPack.id}`)}
+              title={assignPack ? 'Assignment: hints only' : 'No assignment in this class yet'}
+            >
+              Assignment
+            </button>
+            <button
+              type="button"
+              className={cx('seg__btn', !isA && 'is-on')}
+              aria-pressed={!isA}
+              disabled={!coursePack}
+              onClick={() => isA && coursePack && nav(`/learn/${classId}/${coursePack.id}`)}
+              title={coursePack ? 'Revision: full explanations' : 'No course in this class yet'}
+              data-testid="mode-revision"
+            >
+              Revision
+            </button>
+          </div>
+          <button
+            type="button"
+            className={cx('ws-board-btn', boardOpen && 'is-on')}
+            aria-pressed={boardOpen}
+            aria-label="Show or hide the board"
+            onClick={() => setBoardOpen((o) => !o)}
+            data-testid="open-board"
+          >
+            <PencilLine size={17} strokeWidth={1.8} aria-hidden /> Board
+          </button>
+        </header>
+
+        {view === 'recap' ? (
+          <div className="ws-thread">
+            <div className="thread">
+              <Recap
+                rec={rec}
+                pack={pack}
+                courses={courses}
+                onBack={() => setView('chat')}
+                onNew={async () => {
+                  await s.restart();
+                  setView('chat');
+                }}
+                onFinished={() => s.logEvent('session_finish', {})}
+                update={s.update}
+                recordCalls={s.recordCalls}
+              />
+            </div>
+          </div>
+        ) : view === 'quiz' && !isA ? (
+          <div className="ws-thread">
+            <div className="thread">
               <Quiz classId={classId} pack={pack as CoursePackDoc} onClose={() => setView('chat')} onResult={s.recordQuizResult} />
-            ) : (
-              <>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="ws-thread">
+              <div className="thread">
                 <Conversation
                   messages={messages}
-                  busy={busy}
+                  busy={busy === 'photo' ? null : busy}
                   isAssignment={isA}
                   maxHints={Math.min(maxHints, 3)}
                   teacherName={teacherName}
                   exerciseTitle={exercise?.title}
-                  packs={[pack, ...[]]}
+                  packs={[pack]}
                   courses={courses}
-                  onOpenSheet={(m: ChatMessage) => setSheetMsgId(m.id)}
+                  top={top}
+                  stepOf={(m) => (tutorSteps(m.reply?.sheet) ? { shown: revealedOf(m), total: tutorSteps(m.reply?.sheet) } : null)}
+                  onOpenSheet={(m: ChatMessage) => {
+                    setSheetMsgId(m.id);
+                    setBoardOpen(true);
+                  }}
                   onSend={(m: ChatMessage) => {
                     const idx = rec.messages.findIndex((x) => x.id === m.id);
                     const question = [...rec.messages.slice(0, idx)].reverse().find((x) => x.role === 'student');
                     s.sendQuestion(question?.text ?? m.text, m.exerciseId);
                     s.patchMessage(m.id, { sentToTeacher: true });
                   }}
-                  openSheetId={sheetMsgId}
+                  openSheetId={boardOpen ? (tutorMsg?.id ?? null) : null}
                   onRetry={(m: ChatMessage) => m.retry && void send(m.retry.action, m.retry.text, m)}
                 />
-                <form
-                  className="composer"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void send('ask');
-                  }}
-                >
-                  <textarea
-                    ref={composerRef}
-                    className="composer__input"
-                    rows={2}
-                    value={message}
-                    placeholder={isA ? 'Ask about this exercise. Kalima gives hints, not answers.' : 'Ask anything about the course.'}
-                    onChange={(e) => setMessage(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        void send('ask');
-                      }
-                    }}
-                    aria-label="Your message to the tutor"
-                    data-testid="composer"
-                  />
-                  <div className="composer__actions">
-                    {isA ? (
-                      <>
-                        <Button variant="secondary" icon={ClipboardCheck} disabled={!work.trim() || !!busy} onClick={() => void send('check')} title={!work.trim() ? 'Write your steps in the work box first.' : 'The tutor checks each line of your work.'} data-testid="check-work">
-                          Check my work
-                        </Button>
-                        <span className="tip-wrap" title={gateReason ?? ''}>
-                          <Button variant="secondary" icon={Lightbulb} disabled={!!gateReason || !!busy} onClick={() => void send('hint')} aria-describedby="hint-gate" data-testid="get-hint">
-                            Get a hint{hintsLeft ? ` · ${hintsLeft} left` : ''}
-                          </Button>
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Button variant="secondary" icon={NotebookPen} disabled={!!busy} onClick={() => void send('paper')} data-testid="show-paper">
-                          Show me on paper
-                        </Button>
-                        <Button variant="secondary" icon={ListChecks} onClick={() => setView('quiz')} data-testid="open-quiz">
-                          Practice quiz
-                        </Button>
-                      </>
-                    )}
-                    <Button type="submit" variant="accent" iconRight={Send} disabled={!message.trim() || !!busy} data-testid="ask">
-                      Ask
-                    </Button>
-                  </div>
-                  {isA && gateReason && (
-                    <p id="hint-gate" className="composer__gate tiny">
-                      <Lock size={12} aria-hidden /> {gateReason}
-                    </p>
-                  )}
-                </form>
-              </>
-            )}
-          </section>
+              </div>
+            </div>
 
-          {/* ---------- Right column: the Sheet ---------- */}
-          {sheetMsg?.reply?.sheet && (
-            <aside className="session__right" aria-label="Sheet">
-              <Sheet
-                sheet={sheetMsg.reply.sheet}
-                studentWork={sheetMsg.reply.sheet.annotations?.length ? sheetMsg.workSnapshot : undefined}
-                onClose={() => setSheetMsgId(null)}
-                replayKey={sheetMsg.id}
-                accent={mode}
-              />
-            </aside>
-          )}
-        </div>
+            <div className="ws-compose">
+              <form
+                className="composer"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void send('ask');
+                }}
+              >
+                <label htmlFor="ask" className="sr-only">
+                  Message to the tutor
+                </label>
+                <textarea
+                  id="ask"
+                  ref={composerRef}
+                  className="composer__input"
+                  rows={2}
+                  value={message}
+                  placeholder={isA ? `Ask about ${exercise ? exercise.title.split('·')[0].trim().toLowerCase() : 'this exercise'}…` : 'Ask anything about the course…'}
+                  onChange={(e) => setMessage(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      void send('ask');
+                    }
+                  }}
+                  data-testid="composer"
+                />
+                <div className="composer__row">
+                  <input ref={fileRef} type="file" accept="image/jpeg,image/png" capture="environment" hidden onChange={(e) => void addPhoto(e.target.files?.[0])} data-testid="photo-work" />
+                  <button
+                    type="button"
+                    className="cbtn cbtn--icon"
+                    aria-label="Add a photo of your work"
+                    title={cloudAllowed ? 'Add a photo of your work: Kalima writes its lines on the board' : pack.policy.inference === 'strict_on_device' ? 'Photos are read in the cloud, and your teacher keeps everything on this computer' : 'Photos are read in the cloud: you are offline'}
+                    disabled={!cloudAllowed || !!busy}
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    <Plus size={17} aria-hidden />
+                  </button>
+                  {isA ? (
+                    <>
+                      <button
+                        type="button"
+                        className="cbtn"
+                        disabled={boardEmpty || !!busy}
+                        onClick={() => void send('check')}
+                        title={boardEmpty ? 'Write your steps on the board first.' : 'Kalima checks each line of your work.'}
+                        data-testid="check-work"
+                      >
+                        <SquareCheckBig size={15} className="cbtn__icon" aria-hidden /> Check my work
+                      </button>
+                      <button
+                        type="button"
+                        className="cbtn"
+                        disabled={!!gateReason || !!busy}
+                        onClick={() => void send('hint')}
+                        title={gateReason ?? `${hintsLeft} hint${hintsLeft === 1 ? '' : 's'} left for this exercise`}
+                        aria-describedby={gateReason ? 'hint-gate' : undefined}
+                        data-testid="get-hint"
+                      >
+                        <Lightbulb size={15} className="cbtn__icon" aria-hidden /> Hint
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className="cbtn" disabled={!!busy} onClick={() => void send('paper')} data-testid="show-paper">
+                        <NotebookPen size={15} className="cbtn__icon" aria-hidden /> Show me on paper
+                      </button>
+                      <button type="button" className="cbtn" onClick={() => setView('quiz')} data-testid="open-quiz">
+                        <ListChecks size={15} className="cbtn__icon" aria-hidden /> Quiz
+                      </button>
+                    </>
+                  )}
+                  <span className="grow" />
+                  {isA ? (
+                    <button type="button" className="cbtn cbtn--icon cbtn--mic-off" disabled aria-label="Voice is off during assignments" title="Voice is off during assignments">
+                      <MicOff size={17} aria-hidden />
+                    </button>
+                  ) : (
+                    speech.supported && (
+                      <button
+                        type="button"
+                        className={cx('cbtn cbtn--icon cbtn--mic', speech.listening && 'is-live')}
+                        aria-label={speech.listening ? 'Stop listening' : 'Speak your question'}
+                        aria-pressed={speech.listening}
+                        title={speech.listening ? 'Listening… click to stop' : 'Speak your question'}
+                        onClick={() => (speech.listening ? speech.stop() : speech.start())}
+                        data-testid="mic"
+                      >
+                        <Mic size={17} aria-hidden />
+                      </button>
+                    )
+                  )}
+                  <button type="submit" className="send-btn" aria-label="Send" disabled={!message.trim() || !!busy} data-testid="ask">
+                    <ArrowUp size={17} strokeWidth={2.2} aria-hidden />
+                  </button>
+                </div>
+              </form>
+              <p className="composer__note">
+                {busy === 'photo'
+                  ? 'Reading your photo…'
+                  : note ?? (isA ? 'Voice is off during assignments. Kalima gives hints, never the final answer.' : 'Revision mode: ask anything, by text or by voice.')}
+              </p>
+              {isA && gateReason && (
+                <p id="hint-gate" className="composer__gate">
+                  <Lock size={12} aria-hidden /> {gateReason}
+                </p>
+              )}
+            </div>
+          </>
+        )}
+      </main>
+
+      {boardOpen && (
+        <>
+          <div className="ws-scrim" onClick={() => setBoardOpen(false)} aria-hidden />
+          <Board
+            key={key}
+            mode={mode}
+            title={isA ? (exercise?.title ?? title) : (tutorMsg?.reply?.sheet?.title || title)}
+            entries={entries}
+            tutor={tutorMsg?.reply?.sheet ? { msgId: tutorMsg.id, sheet: tutorMsg.reply.sheet } : null}
+            revealed={tutorMsg ? revealedOf(tutorMsg) : 0}
+            onReveal={(n) => tutorMsg && reveal(tutorMsg, n)}
+            marks={marks}
+            fresh={Boolean(tutorMsg && tutorMsg.id === freshId)}
+            onAddText={(t) => setEntries([...entries, { id: randomId('e-'), text: t }])}
+            onAddInk={(ink: InkLine) => setEntries([...entries, { id: randomId('e-'), ink }])}
+            onErase={(id) => setEntries(entries.filter((e) => e.id !== id))}
+            below={(id) =>
+              needTyped.includes(id) ? (
+                <TypedAsk
+                  onDone={(t) => {
+                    setEntries(entries.map((e) => (e.id === id && e.ink ? { ...e, ink: { ...e.ink, typed: t } } : e)));
+                    setNeedTyped((n) => n.filter((x) => x !== id));
+                  }}
+                />
+              ) : null
+            }
+            onClose={() => setBoardOpen(false)}
+            stepHint={stepHint}
+          />
+        </>
       )}
     </div>
   );
 }
 
-function HintDots({ used, max }: { used: number; max: number }) {
+/** "Type what you wrote so Kalima can check it": under a handwritten line, in Strict or offline. */
+function TypedAsk({ onDone }: { onDone: (text: string) => void }) {
+  const [v, setV] = useState('');
   return (
-    <span className="hint-dots" title={`${max - used} of ${max} hints left for this exercise`} aria-label={`${max - used} of ${max} hints left`}>
-      <Lightbulb size={14} aria-hidden />
-      {Array.from({ length: max }, (_, i) => (
-        <span key={i} className={cx('hint-dot', i < used && 'is-used')} />
-      ))}
-    </span>
+    <form
+      className="typed-ask"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (v.trim()) onDone(v.trim());
+      }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <input value={v} onChange={(e) => setV(e.target.value)} placeholder="Type what you wrote so Kalima can check it" aria-label="Type what you wrote on this line" autoFocus data-testid="typed-ask" />
+      <button type="submit" className="btn-sm btn-sm--outlined" disabled={!v.trim()}>
+        Done
+      </button>
+    </form>
+  );
+}
+
+function ExerciseCard({
+  exercises,
+  exId,
+  onSelect,
+  progress,
+  samples,
+  onSample,
+}: {
+  exercises: AssignmentPackDoc['content']['exercises'];
+  exId?: string;
+  onSelect: (id: string) => void;
+  progress: Record<string, HintProgress>;
+  samples: { id: string; label: string; shows: string; work: string }[];
+  onSample: (work: string) => void;
+}) {
+  const ex = exercises.find((e) => e.id === exId);
+  return (
+    <div className="ex-card">
+      <nav className="ex-card__tabs" aria-label="Exercises">
+        {exercises.map((e, i) => {
+          const p = progress[e.id];
+          return (
+            <button
+              key={e.id}
+              type="button"
+              className={cx('ex-pill', e.id === exId && 'is-on')}
+              aria-current={e.id === exId}
+              onClick={() => onSelect(e.id)}
+              data-testid={`ex-tab-${i + 1}`}
+              title={e.title}
+            >
+              <span className="ex-pill__n">{i + 1}</span>
+              <span className="ex-pill__t">{e.title.replace(/^Exercise \d+\s*·\s*/, '')}</span>
+              {p?.shownLevel ? <span className="ex-pill__h">{p.shownLevel}</span> : null}
+            </button>
+          );
+        })}
+      </nav>
+      {ex && <Statement text={ex.statement} />}
+      {samples.length > 0 && (
+        <div className="samples">
+          <span className="samples__label">Try a sample:</span>
+          {samples.map((sm) => (
+            <button key={sm.id} type="button" className="sample" title={sm.shows} onClick={() => onSample(sm.work)} data-testid={`sample-${sm.id}`}>
+              {sm.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -457,7 +735,9 @@ function Statement({ text }: { text: string }) {
     <div className="statement__text">
       {parts.map((p, i) =>
         /\n\s{2,}|^\s*(for|while|i =|count =)/m.test(p) ? (
-          <pre key={i} className="statement__code">{p}</pre>
+          <pre key={i} className="statement__code">
+            {p}
+          </pre>
         ) : (
           <p key={i}>{p}</p>
         ),
@@ -466,43 +746,31 @@ function Statement({ text }: { text: string }) {
   );
 }
 
-function CourseOutline({ pack, onExplain, onQuiz, busy }: { pack: CoursePackDoc; onExplain: (title: string) => void; onQuiz: () => void; busy: boolean }) {
+function OutlineCard({ pack, onExplain, onQuiz, busy }: { pack: CoursePackDoc; onExplain: (title: string) => void; onQuiz: () => void; busy: boolean }) {
   const c = pack.content;
   return (
-    <div className="outline">
-      <div className="eyebrow">Course outline</div>
-      <ul className="outline__list">
+    <div className="ex-card">
+      <div className="ex-card__label">Pick a notion to see it on the board</div>
+      <div className="outline-chips">
         {c.notions.map((n) => (
-          <li key={n.id}>
-            <button type="button" className="outline__item" disabled={busy} onClick={() => onExplain(n.title)} title={`Explain ${n.title} on paper`}>
-              <GraduationCap size={15} aria-hidden />
-              <span className="grow">{n.title}</span>
-              <PencilLine size={14} className="outline__go" aria-hidden />
-            </button>
-          </li>
+          <button key={n.id} type="button" className="ex-pill" disabled={busy} onClick={() => onExplain(n.title)} title={`Explain ${n.title} on the board`}>
+            <GraduationCap size={14} aria-hidden />
+            <span className="ex-pill__t">{n.title}</span>
+          </button>
         ))}
-      </ul>
+        {c.quiz.length > 0 && (
+          <button type="button" className="ex-pill ex-pill--quiz" onClick={onQuiz}>
+            <CheckCheck size={14} aria-hidden />
+            <span className="ex-pill__t">Practice quiz · {c.quiz.length} questions</span>
+          </button>
+        )}
+      </div>
       {c.prerequisites.length > 0 && (
-        <>
-          <div className="eyebrow" style={{ marginTop: 18 }}>Outside this course</div>
-          <ul className="outline__pre">
-            {c.prerequisites.map((p) => (
-              <li key={p.id}>
-                <strong>{p.title}</strong> <span className="tiny muted">· {p.fromTopic}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {c.quiz.length > 0 && (
-        <button type="button" className="quiz-card" onClick={onQuiz}>
-          <CheckCheck size={20} aria-hidden />
-          <span className="grow">
-            <strong>Practice quiz</strong>
-            <span className="tiny muted" style={{ display: 'block' }}>{c.quiz.length} questions · one at a time</span>
-          </span>
-        </button>
+        <p className="ex-card__pre">
+          Outside this course: {c.prerequisites.map((p) => p.title).join(', ')}.
+        </p>
       )}
     </div>
   );
 }
+

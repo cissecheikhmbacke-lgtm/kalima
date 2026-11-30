@@ -163,7 +163,7 @@ export function Recap({
         <div className="recap__grid">
           {pack.kind === 'assignment' && (
             <>
-              <RecapBlock icon={ThumbsUp} title="On your own" empty="Write your steps in the work box: exercises you work on without hints show up here.">
+              <RecapBlock icon={ThumbsUp} title="On your own" empty="Write your steps on the board: exercises you work on without hints show up here.">
                 {data.alone.map((t) => <li key={t}>{t}</li>)}
               </RecapBlock>
               <RecapBlock icon={Lightbulb} title="Where hints helped" empty="No hints used. Good sign, or time to try one more exercise.">

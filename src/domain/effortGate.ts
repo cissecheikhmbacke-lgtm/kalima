@@ -72,7 +72,7 @@ export function hintGateReason(p: HintProgress, maxHints: number): string | null
   if (p.shownLevel >= Math.min(maxHints, 3)) return 'You have used all the hints for this exercise.';
   if (!p.attemptedSinceLastHint)
     return p.shownLevel === 0
-      ? 'Write a first step in your work box, then you can ask for a hint.'
+      ? 'Write a first step on the board, then you can ask for a hint.'
       : 'Try again with the last hint first: change your work, or press Check my work.';
   return null;
 }

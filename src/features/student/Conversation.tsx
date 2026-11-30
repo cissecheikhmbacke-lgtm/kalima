@@ -1,26 +1,15 @@
 /*
-  Conversation.tsx: the chat column. Student messages on the right, tutor messages on
-  the left with what kind of help it is, where it was computed (On-device / Cloud) and
-  which pack items it used. Counterexamples are a highlighted line, not a sheet.
+  Conversation.tsx: the thread of the workspace (design section 4). Student messages are
+  grey bubbles on the right. Tutor messages have no bubble: the small logo, the text, then
+  chips: what kind of help it is ("Hint 1 of 3", or "Step 2 of 4" for a board in revision),
+  the concept it used, and where it was computed ("On device" or "Cloud").
+  Counterexamples are a highlighted line. Replies with something on the board offer
+  "Open on the board".
 */
-import { useEffect, useRef, useState } from 'react';
-import {
-  AlertTriangle,
-  BookMarked,
-  RotateCw,
-  Cloud,
-  Cpu,
-  FileText,
-  HelpCircle,
-  Lightbulb,
-  ListChecks,
-  MessageCircleQuestion,
-  NotebookPen,
-  Send,
-  ShieldCheck,
-  Split,
-} from 'lucide-react';
-import { Button, Chip, TypingDots, cx } from '../../ui/components';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AlertTriangle, BookMarked, Cloud, Cpu, ListChecks, Lightbulb, NotebookPen, RotateCw, Send } from 'lucide-react';
+import { Button, TypingDots, cx } from '../../ui/components';
+import { LogoMark } from '../../ui/Logo';
 import type { ChatMessage } from '../../data/db';
 import type { CoursePack, PackDoc, TutorReply } from '../../domain/schemas';
 import { useDevice } from '../../ai/device';
@@ -38,17 +27,21 @@ type Props = {
   onSend: (m: ChatMessage) => void;
   onRetry: (m: ChatMessage) => void;
   openSheetId: string | null;
+  /** Board progress of a reply: lines shown so far and in total (for "Step n of m"). */
+  stepOf?: (m: ChatMessage) => { shown: number; total: number } | null;
+  /** Shown above the first message (exercise card, course outline). */
+  top?: ReactNode;
 };
 
-const KIND: Record<TutorReply['kind'], { label: string; icon: typeof Lightbulb }> = {
-  hint: { label: 'Hint', icon: Lightbulb },
-  recall: { label: 'Reminder', icon: BookMarked },
-  question: { label: 'Question', icon: MessageCircleQuestion },
-  counterexample: { label: 'Counterexample', icon: Split },
-  step_feedback: { label: 'Feedback on your work', icon: ListChecks },
-  explanation: { label: 'Explanation', icon: FileText },
-  refusal: { label: 'Hints, not answers', icon: ShieldCheck },
-  out_of_scope: { label: 'Not in the course', icon: HelpCircle },
+const KIND: Record<TutorReply['kind'], string> = {
+  hint: 'Hint',
+  recall: 'Reminder',
+  question: 'Question',
+  counterexample: 'Counterexample',
+  step_feedback: 'Feedback on your work',
+  explanation: 'Explanation',
+  refusal: 'Hints, not answers',
+  out_of_scope: 'Not in the course',
 };
 
 /** Item id → short title, for the source tags under a reply. */
@@ -77,63 +70,73 @@ export function Conversation(p: Props) {
   const end = useRef<HTMLDivElement>(null);
   const titles = useTitles(p.packs, p.courses);
   const device = useDevice();
-  // Scroll the conversation itself (not the page) to the newest message.
+  // Scroll the thread itself (not the page) to the newest message.
   useEffect(() => {
-    const box = end.current?.parentElement;
+    const box = end.current?.closest('.ws-thread');
     if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
   }, [p.messages.length, p.busy]);
+  const lastTutorId = [...p.messages].reverse().find((m) => m.role === 'tutor' && m.reply)?.id;
 
   return (
     <div className="convo" aria-live="polite">
-      <div className="msg msg--tutor msg--intro">
-        <div className="msg__meta">
-          <span className="msg__who">Kalima</span>
-        </div>
-        <div className="msg__body">
-          {p.isAssignment ? (
-            <>
-              <p>
-                Hi! I give <strong>hints, not answers</strong>. Write your steps in the work box, then ask me anything
-                about {p.exerciseTitle ? p.exerciseTitle.split('·')[0].trim().toLowerCase() : 'this exercise'}.
-              </p>
-              <p className="small muted" style={{ marginTop: 6 }}>
-                Hints unlock after you try: {p.maxHints} for each exercise. "Check my work" looks at every line you wrote.
-              </p>
-            </>
-          ) : (
-            <p>
-              Revision time. Ask me to explain anything from {p.teacherName}'s course, pick a notion on the left to see it
-              worked out on paper, or try the practice quiz.
-            </p>
-          )}
-        </div>
+      <div className="convo__mode" data-testid="mode-line">
+        {p.isAssignment ? 'Assignment · hints only' : 'Revision · full explanations'}
       </div>
+      {p.top}
+
+      {p.messages.length === 0 && (
+        <div className="msg msg--tutor msg--intro">
+          <LogoMark size={28} />
+          <div className="msg__main">
+            {p.isAssignment ? (
+              <p>
+                Hi! I give hints, not answers. Write your steps on the board, then ask me anything about{' '}
+                {p.exerciseTitle ? p.exerciseTitle.split('·')[0].trim().toLowerCase() : 'this exercise'}. Hints unlock after you try:{' '}
+                {p.maxHints} for each exercise.
+              </p>
+            ) : (
+              <p>
+                Revision time. Ask me anything from {p.teacherName}&apos;s course, pick a notion above to see it worked out on the
+                board, or try the practice quiz.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {p.messages.map((m) =>
         m.role === 'student' ? (
           <div key={m.id} className="msg msg--student">
-            <div className="msg__body">
-              {m.action === 'check' && <ListChecks size={15} aria-hidden style={{ marginRight: 6, verticalAlign: -2 }} />}
-              {m.action === 'hint' && <Lightbulb size={15} aria-hidden style={{ marginRight: 6, verticalAlign: -2 }} />}
+            <div className="msg__bubble">
+              {m.action === 'check' && <ListChecks size={15} aria-hidden className="msg__icon" />}
+              {m.action === 'hint' && <Lightbulb size={15} aria-hidden className="msg__icon" />}
               {m.text}
             </div>
           </div>
+        ) : m.reply ? (
+          <TutorMessage
+            key={m.id}
+            m={m}
+            titles={titles}
+            maxHints={p.maxHints}
+            onOpenSheet={p.onOpenSheet}
+            onSend={p.onSend}
+            sheetOpen={p.openSheetId === m.id}
+            online={device.online}
+            step={p.stepOf?.(m) ?? null}
+            latest={m.id === lastTutorId}
+          />
         ) : (
-          m.reply ? (
-            <TutorMessage key={m.id} m={m} titles={titles} maxHints={p.maxHints} onOpenSheet={p.onOpenSheet} onSend={p.onSend} sheetOpen={p.openSheetId === m.id} online={device.online} />
-          ) : (
-            <ErrorMessage key={m.id} m={m} onRetry={p.onRetry} disabled={!!p.busy} isLast={m.id === p.messages[p.messages.length - 1]?.id} />
-          )
+          <ErrorMessage key={m.id} m={m} onRetry={p.onRetry} disabled={!!p.busy} isLast={m.id === p.messages[p.messages.length - 1]?.id} />
         ),
       )}
 
       {p.busy && (
         <div className="msg msg--tutor msg--typing">
-          <div className="msg__meta">
-            <span className="msg__who">Kalima</span>
-            <span className="tiny muted">{p.busy === 'check' ? 'reading your work' : p.busy === 'paper' ? 'writing on paper' : 'thinking'}</span>
+          <LogoMark size={28} />
+          <div className="msg__main">
+            <TypingDots label={p.busy === 'check' ? 'Reading your work' : p.busy === 'paper' ? 'Writing on the board' : 'Kalima is thinking'} />
           </div>
-          <TypingDots />
         </div>
       )}
       <div ref={end} />
@@ -152,20 +155,20 @@ function ErrorMessage({ m, onRetry, disabled, isLast }: { m: ChatMessage; onRetr
   }, [left]);
   return (
     <div className="msg msg--tutor msg--error" role="alert" data-testid="error-msg">
-      <div className="msg__meta">
-        <span className="msg__who">Kalima</span>
+      <LogoMark size={28} />
+      <div className="msg__main">
+        <p>
+          <AlertTriangle size={16} aria-hidden className="msg__icon msg__icon--warn" />
+          {m.text}
+        </p>
+        {m.retry && isLast && (
+          <div className="msg__chips">
+            <Button size="sm" variant="secondary" icon={RotateCw} disabled={disabled || left > 0} onClick={() => onRetry(m)} data-testid="retry">
+              {left > 0 ? `Try again in ${left} s` : 'Try again'}
+            </Button>
+          </div>
+        )}
       </div>
-      <div className="msg__body">
-        <AlertTriangle size={16} aria-hidden style={{ verticalAlign: -3, marginRight: 6 }} />
-        {m.text}
-      </div>
-      {m.retry && isLast && (
-        <div className="msg__foot">
-          <Button size="sm" variant="secondary" icon={RotateCw} disabled={disabled || left > 0} onClick={() => onRetry(m)} data-testid="retry">
-            {left > 0 ? `Try again in ${left} s` : 'Try again'}
-          </Button>
-        </div>
-      )}
     </div>
   );
 }
@@ -178,6 +181,8 @@ function TutorMessage({
   onSend,
   sheetOpen,
   online,
+  step,
+  latest,
 }: {
   m: ChatMessage;
   titles: Map<string, string>;
@@ -186,66 +191,83 @@ function TutorMessage({
   onSend: (m: ChatMessage) => void;
   sheetOpen: boolean;
   online: boolean;
+  step: { shown: number; total: number } | null;
+  latest: boolean;
 }) {
   const r = m.reply!;
-  const k = KIND[r.kind];
-  const hasSheet = Boolean(r.sheet && (r.sheet.lines.length || r.sheet.annotations?.length));
+  const hasSheet = Boolean(r.sheet && (r.sheet.lines.length || r.sheet.annotations?.length || r.sheet.figure));
   const isCounter = r.kind === 'counterexample';
   const [firstLine, ...rest] = isCounter ? splitCounter(r.message) : [r.message];
+  // The first chip says what kind of help this is, in the words of the mode.
+  const kindChip =
+    r.kind === 'hint' && r.hintLevel
+      ? `Hint ${r.hintLevel} of ${maxHints}`
+      : step && step.total > 1 && r.kind !== 'step_feedback'
+        ? `Step ${step.shown} of ${step.total}`
+        : KIND[r.kind];
+  const concept = r.sources.map((s) => titles.get(s)).find(Boolean);
   return (
     <div className={cx('msg msg--tutor', `msg--${r.kind}`)} data-testid="tutor-msg" data-kind={r.kind}>
-      <div className="msg__meta">
-        <span className="msg__who">Kalima</span>
-        <span className="msg__kind">
-          <k.icon size={13} aria-hidden />
-          {r.kind === 'hint' && r.hintLevel ? `Hint ${r.hintLevel} of ${maxHints}` : k.label}
-        </span>
-        <span className="grow" />
-        {m.source === 'on_device' && <Chip tone="sage" icon={Cpu} className="msg__src">On-device</Chip>}
-        {m.source === 'in_cloud' && (
-          <Chip icon={Cloud} className="msg__src" title={m.sourceReason} data-testid="msg-source">
-            Cloud{m.sourceReason && <span className="muted"> · {m.sourceReason}</span>}
-          </Chip>
-        )}
-        {m.source === 'fallback' && <Chip tone="quiet" icon={BookMarked} className="msg__src">Teacher's hint</Chip>}
-      </div>
-      <div className="msg__body">
+      <LogoMark size={28} />
+      <div className="msg__main">
         {m.notice && (
-          <p className="small muted" data-testid="msg-notice" style={{ marginBottom: 6 }}>
-            <AlertTriangle size={13} aria-hidden style={{ verticalAlign: '-2px', marginRight: 4 }} />
+          <p className="msg__notice" data-testid="msg-notice">
+            <AlertTriangle size={13} aria-hidden className="msg__icon" />
             {m.notice}
           </p>
         )}
         {isCounter ? (
           <>
             <p className="msg__counter">{firstLine}</p>
-            {rest.length > 0 && <p style={{ marginTop: 6 }}>{rest.join(' ')}</p>}
+            {rest.length > 0 && <p>{rest.join(' ')}</p>}
           </>
         ) : (
           <p>{r.message}</p>
         )}
-      </div>
-      {(r.sources.length > 0 || hasSheet || m.offerSendToTeacher) && (
-        <div className="msg__foot">
-          {r.sources.slice(0, 3).map((s) => (
-            <Chip key={s} tone="tag">{titles.get(s) ?? s}</Chip>
-          ))}
-          <span className="grow" />
+        <div className="msg__chips">
+          <span className="chip chip--blue">{kindChip}</span>
+          {concept && <span className="chip">{concept}</span>}
+          {m.source === 'on_device' && (
+            <span className="chip" title="Computed on this computer. Nothing was sent." data-testid={latest ? 'inference-chip' : undefined}>
+              <Cpu size={12} aria-hidden /> On device
+            </span>
+          )}
+          {m.source === 'in_cloud' && (
+            <span className="chip" title={m.sourceReason ?? 'Computed in the cloud'} data-testid={latest ? 'inference-chip' : 'msg-source'}>
+              <Cloud size={12} aria-hidden /> Cloud
+            </span>
+          )}
+          {m.source === 'pack' && (
+            <span className="chip" title="Written by your teacher in the course pack">
+              <BookMarked size={12} aria-hidden /> From the course
+            </span>
+          )}
+          {m.source === 'fallback' && (
+            <span className="chip" title="The tutor could not run, so this is your teacher's own hint">
+              <BookMarked size={12} aria-hidden /> Teacher&apos;s hint
+            </span>
+          )}
           {hasSheet && !sheetOpen && (
-            <Button variant="ghost" size="sm" icon={NotebookPen} onClick={() => onOpenSheet(m)}>
-              {r.sheet?.annotations?.length ? 'See it on your work' : 'Open on paper'}
-            </Button>
+            <button type="button" className="chip chip--action" onClick={() => onOpenSheet(m)} data-testid="open-on-board">
+              <NotebookPen size={12} aria-hidden />
+              {r.sheet?.annotations?.length ? 'See it on your work' : 'Open on the board'}
+            </button>
           )}
           {m.offerSendToTeacher &&
             (m.sentToTeacher ? (
-              <span className="tiny muted">{online ? 'Sent to your teacher' : "Will be sent when you're online"}</span>
+              <span className="msg__sent">{online ? 'Sent to your teacher' : 'Will be sent when you are online'}</span>
             ) : (
-              <Button variant="ghost" size="sm" icon={Send} onClick={() => onSend(m)} data-testid="send-teacher">
-                Send to teacher
-              </Button>
+              <button type="button" className="chip chip--action" onClick={() => onSend(m)} data-testid="send-teacher">
+                <Send size={12} aria-hidden /> Send to teacher
+              </button>
             ))}
         </div>
-      )}
+        {m.source === 'in_cloud' && m.sourceReason && latest && (
+          <p className="msg__reason" data-testid="inference-reason">
+            {m.sourceReason}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

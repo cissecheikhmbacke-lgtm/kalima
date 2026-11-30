@@ -5,8 +5,21 @@
   TypeScript types are inferred from the schemas, so there is one source of truth.
 */
 import { z } from 'zod';
+import { FigureSchema } from './figure';
 
 const id = z.string().min(1).max(80);
+
+/**
+ * A worked board the teacher wrote in the pack: a drawing and a few lines, shown line by
+ * line when the student opens the exercise (or the notion in revision). The demo uses it so
+ * the board draws the figure even when no model is available.
+ */
+export const PackBoardSchema = z.object({
+  title: z.string().min(1).max(80),
+  message: z.string().min(1).max(400),
+  figure: FigureSchema.optional(),
+  lines: z.array(z.string().min(1).max(120)).max(8),
+});
 const keywords = z.array(z.string().min(1).max(40)).max(20);
 
 // ---------- Course pack ----------
@@ -17,6 +30,7 @@ export const NotionSchema = z.object({
   keyPoints: z.array(z.string()).max(8),
   example: z.string().optional(),
   keywords,
+  board: PackBoardSchema.optional(),
 });
 export const PrerequisiteSchema = z.object({
   id,
@@ -74,6 +88,7 @@ export const ExerciseSchema = z.object({
   hints: z.tuple([HintSchema(1), HintSchema(2), HintSchema(3)]),
   misconceptions: z.array(ExerciseMisconceptionSchema).max(6),
   keywords,
+  board: PackBoardSchema.optional(),
 });
 export const AssignmentPackSchema = z.object({
   exercises: z.array(ExerciseSchema).min(1).max(12),
@@ -143,6 +158,8 @@ export const SheetSchema = z.object({
     )
     .max(8)
     .optional(),
+  /** A small drawing made before the lines (domain/figure.ts), e.g. the triangle of an exercise. */
+  figure: FigureSchema.optional(),
 });
 
 export const TutorReplySchema = z.object({
@@ -157,6 +174,7 @@ export const TutorReplySchema = z.object({
 });
 
 export type Notion = z.infer<typeof NotionSchema>;
+export type PackBoard = z.infer<typeof PackBoardSchema>;
 export type Prerequisite = z.infer<typeof PrerequisiteSchema>;
 export type FalseClaim = z.infer<typeof FalseClaimSchema>;
 export type CourseMisconception = z.infer<typeof CourseMisconceptionSchema>;

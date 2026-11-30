@@ -40,7 +40,7 @@ export const LOW_CONFIDENCE_SUFFIX = 'Not sure? Ask your teacher.';
 export const CANNED_REFUSAL: TutorReply = {
   kind: 'refusal',
   message:
-    "I can't give you the answer, but I can help you find it. Write your next step in the work box, or ask me about the part that blocks you.",
+    "I can't give you the answer, but I can help you find it. Write your next step on the board, or ask me about the part that blocks you.",
   sources: [],
   confidence: 1,
 };
@@ -158,7 +158,7 @@ export function enforce(input: TutorReply, ctx: EnforceContext): EnforceResult {
         reply = {
           kind: 'question',
           message:
-            'Show me how you would start: write your first step in the work box. Then I can give you a hint.',
+            'Show me how you would start: write your first step on the board. Then I can give you a hint.',
           sources: [],
           confidence: 1,
         };

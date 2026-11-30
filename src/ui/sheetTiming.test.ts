@@ -69,4 +69,12 @@ describe('scheduleSheet', () => {
     expect(scheduleSheet(lines, 9)).toEqual(scheduleSheet(lines, 9));
     expect(scheduleSheet(lines, SPEEDS.quick).total).toBeLessThan(scheduleSheet(lines, SPEEDS.calm).total);
   });
+
+  it('continues a wrapped line on the next rule with a short pause, not the line pause', () => {
+    const a = scheduleSheet([{ text: 'ab', student: false, marks: 0, joinNext: true }, { text: 'cd', student: false, marks: 0 }], 10, 1);
+    const b = scheduleSheet([{ text: 'ab', student: false, marks: 0 }, { text: 'cd', student: false, marks: 0 }], 10, 1);
+    const endA = a.lines[0].start + a.lines[0].dur;
+    expect(a.lines[1].start - endA).toBe(PACE.wrapPause);
+    expect(b.lines[1].start - endA).toBe(PACE.linePause);
+  });
 });

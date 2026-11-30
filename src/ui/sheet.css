@@ -1,240 +1,138 @@
 /*
-  sheet.css: the paper, the handwriting reveal, the pen and the hand-drawn marks.
-  Line timing is driven by Web Animations in Sheet.tsx; marks use CSS animations with
-  per-mark variables (--delay, --mdur), held until the line animations start (data-live).
-  Paper formats: .paper--lined (rules every 32px), .paper--grid (5 mm squares, two per
-  written line), .paper--plain (a blank page). Shared with the landing still life (app.css).
+  sheet.css: the paper of the board, the handwriting reveal, the pen and the hand-drawn
+  marks (design section 4). Every written line sits ON a rule: rows are 38 px high, the
+  text is aligned to the bottom with 3 px of padding.
+  Paper: .paper--lined (a rule every 38 px), .paper--grid (19 px squares, so a writing line
+  every two squares, like a 5 mm exercise book), .paper--plain (a blank page).
+  Line timing is driven by Web Animations in Sheet.tsx; marks and drawings use CSS
+  animations with per-element variables (--delay, --mdur), held until the line animations
+  start (data-live). Anything flagged .is-done is shown in its final state at once.
 */
 .sheet {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--sheet);
-  border: 1px solid #ece3cf;
   border-radius: 14px;
-  box-shadow: var(--shadow-lift);
+  border: 1px solid #e1e6ec;
+  box-shadow: var(--shadow-sheet);
+  background: var(--surface);
   overflow: hidden;
-  min-height: 0;
-}
-.sheet__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 8px;
-  padding: 10px 12px 8px 16px;
-  border-bottom: 1px solid #efe6d3;
-  background: #fffaf0;
-}
-.sheet__title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--ink);
-}
-.sheet__title span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sheet__title svg {
-  flex: none;
-}
-.sheet--assignment .sheet__title svg {
-  color: var(--ember-text);
-}
-.sheet--revision .sheet__title svg {
-  color: var(--sage-text);
-}
-.sheet__tools {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-}
-.sheet__toggle,
-.sheet__close {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: none;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink-soft);
-  cursor: pointer;
-}
-.sheet__toggle:hover,
-.sheet__close:hover {
-  background: rgba(20, 36, 82, 0.06);
-}
-.sheet__toggle.is-on {
-  background: var(--ink);
-  color: #fff;
-}
-.sheet__close {
-  width: 28px;
-  padding: 0;
-  justify-content: center;
 }
 
-/* Second row of the header: paper format on the left, writing speed on the right. */
-.sheet__prefs {
-  flex: 1 0 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-/* Paper format: three small buttons, the current one raised. */
-.sheet__seg {
-  display: inline-flex;
-  padding: 2px;
-  gap: 1px;
-  border-radius: 9px;
-  background: rgba(20, 36, 82, 0.06);
-}
-.sheet__seg-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-soft);
-  cursor: pointer;
-}
-.sheet__seg-btn:hover {
-  color: var(--ink);
-}
-.sheet__seg-btn.is-on {
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgba(20, 36, 82, 0.16);
-}
-
-/* Writing speed: a quiet native select, no border until hovered. */
-.sheet__speed {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 28px;
-  padding: 0 2px 0 7px;
-  border-radius: 8px;
-  color: var(--ink-soft);
-}
-.sheet__speed:hover,
-.sheet__speed:focus-within {
-  background: rgba(20, 36, 82, 0.06);
-}
-.sheet__speed select {
-  appearance: none;
-  border: 0;
-  background: none;
-  padding: 0 6px 0 2px;
-  height: 28px;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: inherit;
-  cursor: pointer;
-}
-
-/* Paper. Text lines start 16px down; rules and grid lines are aligned to them. */
 .sheet__paper {
-  --line: 32px;
+  --row: 38px;
   position: relative;
   flex: 1;
+  min-height: 0;
   overflow: auto;
-  padding: 16px 20px 40px 64px;
-  background-color: var(--sheet);
-  background-image: linear-gradient(
-    to bottom,
-    transparent calc(var(--line) - 1px),
-    var(--sheet-rule) calc(var(--line) - 1px),
-    var(--sheet-rule) var(--line)
-  );
-  background-size: 100% var(--line);
-  background-position: 0 16px;
+  padding: 0 18px;
+  background: var(--surface);
   background-attachment: local;
-  min-height: 260px;
 }
 .sheet__paper:focus-visible {
-  outline-offset: -3px;
+  box-shadow: inset 0 0 0 2px var(--blue);
 }
 .sheet__paper.is-writing {
   cursor: pointer;
 }
-/* Margin line 48px from the left (spec 8). */
-.sheet__paper::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 48px;
-  width: 1.5px;
-  background: var(--sheet-margin);
-  min-height: 100%;
+.sheet__paper.paper--lined {
+  background-image: repeating-linear-gradient(#fff 0 37px, var(--paper-rule) 37px 38px);
 }
-/* Grid: 5 mm squares like a maths exercise book, one written line every two squares. */
 .sheet__paper.paper--grid {
-  --line: 10mm;
   background-image:
-    linear-gradient(to bottom, var(--sheet-grid) 1px, transparent 1px),
-    linear-gradient(to right, var(--sheet-grid) 1px, transparent 1px);
-  background-size: 5mm 5mm;
+    linear-gradient(var(--paper-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paper-grid) 1px, #fff 1px);
+  background-size: 19px 19px;
+  background-position: 0 -1px;
 }
-/* Plain: a blank page, no rules and no margin. */
 .sheet__paper.paper--plain {
   background-image: none;
 }
-.sheet__paper.paper--plain::before {
-  display: none;
+
+/* First row: the exercise on the left, the tutor's progress on the right. */
+.sheet__head {
+  height: var(--row);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  padding-bottom: 8px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.sheet__head-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sheet__line {
   position: relative;
   display: flex;
-  align-items: baseline;
-  gap: 14px;
-  height: var(--line);
-  line-height: var(--line);
+  align-items: flex-end;
+  gap: 10px;
+  height: var(--row);
+  padding-bottom: 3px;
   font-family: var(--font-hand);
-  font-size: 25px;
-  color: var(--ink);
+  font-size: 23px;
+  line-height: 30px;
+  color: var(--student-ink);
   white-space: nowrap;
 }
-.sheet__line--note {
-  font-size: 20px;
-  color: var(--ink-soft);
+.sheet__line--tutor {
+  color: var(--tutor-ink);
 }
-.sheet__line--note .sheet__ink::before {
-  content: '— ';
-  opacity: 0.6;
+.sheet__line--note {
+  font-size: 18px;
+  color: #4a7fd0;
 }
 .sheet__num {
-  position: absolute;
-  left: -40px;
-  width: 24px;
+  flex: 0 0 16px;
+  width: 16px;
+  align-self: flex-end;
+  padding-bottom: 1px;
   text-align: right;
   font-family: var(--font-ui);
-  font-size: 12px;
-  color: var(--ink-faint);
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--ink-4);
 }
 .sheet__ink {
   position: relative;
   display: inline-block;
   flex: none;
+}
+.sheet__ink--hand svg {
+  display: block;
+  max-width: 340px;
+  fill: none;
+  stroke: var(--student-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sheet__line--ink {
+  align-items: flex-end;
+}
+
+/* Eraser tool: the student's own rows can be removed. */
+.sheet__paper.is-erasing .is-erasable {
+  cursor: pointer;
+}
+.sheet__paper.is-erasing .is-erasable:hover .sheet__ink,
+.sheet__paper.is-erasing .is-erasable:focus-visible .sheet__ink {
+  opacity: 0.35;
+  text-decoration: line-through;
+  text-decoration-color: var(--danger);
+}
+.sheet__paper.is-erasing .is-erasable:focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+  border-radius: 6px;
 }
 
 /* The writing reveal: hidden until its Web Animation moves the clip edge (Sheet.tsx). */
@@ -243,19 +141,19 @@
 }
 .sheet__pen {
   position: absolute;
-  top: calc(var(--line) / 2 - 18px);
+  bottom: 6px;
   left: 0;
   width: 22px;
   height: 22px;
-  color: var(--ink);
-  stroke-width: 1.6;
   opacity: 0;
   pointer-events: none;
 }
-.sheet__paper[data-fallback] .sheet__pen {
+.sheet__paper[data-fallback] .sheet__pen,
+.sheet__paper.pen-off .sheet__pen,
+.sheet__paper.pen-off .fig__pen {
   display: none;
 }
-/* Marks wait for the line animations to start, so both stay in step. */
+/* Marks and drawings wait for the line animations to start, so everything stays in step. */
 .sheet__paper.is-writing:not([data-live]) * {
   animation-play-state: paused !important;
 }
@@ -269,10 +167,12 @@
   overflow: visible;
   pointer-events: none;
 }
-.sheet__mark path {
+.sheet__mark path,
+.sheet__caret path,
+.fig__stroke {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: sheet-draw var(--mdur, 0.6s) ease-in-out var(--delay) forwards;
+  animation: sheet-draw var(--mdur, 0.6s) ease-in-out var(--delay, 0s) forwards;
 }
 @keyframes sheet-draw {
   to {
@@ -280,70 +180,78 @@
   }
 }
 .sheet__mark--circle {
-  inset: -7px -16px -6px -14px;
-  width: calc(100% + 30px);
-  height: calc(100% + 13px);
-  stroke: var(--ember);
-  stroke-width: 2.4;
+  inset: -6px -12px -5px -10px;
+  width: calc(100% + 22px);
+  height: calc(100% + 11px);
+  stroke: var(--blue);
+  stroke-width: 2.2;
 }
 .sheet__mark--strike {
   left: -4px;
   right: -4px;
-  top: 40%;
+  top: 45%;
   width: calc(100% + 8px);
   height: 10px;
-  stroke: var(--ember);
+  stroke: var(--blue);
   stroke-width: 2.4;
 }
 .sheet__mark--check {
-  right: -34px;
-  top: calc(var(--line) / 2 - 13px);
-  width: 24px;
-  height: 24px;
-  stroke: var(--ok);
+  right: -30px;
+  bottom: 4px;
+  width: 22px;
+  height: 22px;
+  stroke: var(--success);
   stroke-width: 3;
 }
+/* The tutor's word beside a line. A circle mark circles the word itself ("sign?"). */
 .sheet__note {
-  font-size: 18px;
-  color: var(--ember-text);
-  opacity: 0;
-  animation: sheet-fade 300ms ease-out var(--delay) forwards;
-  margin-left: 18px;
+  position: relative;
+  align-self: center;
+  margin-left: 6px;
+  font-family: var(--font-hand);
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--blue);
   white-space: nowrap;
-  min-width: 0;
-  flex: 0 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  opacity: 0;
+  animation: sheet-fade 300ms ease-out var(--delay, 0s) forwards;
+}
+.sheet__note--circle {
+  padding: 0 10px;
+  transform: rotate(-3deg);
+}
+.sheet__note--circle .sheet__mark--circle {
+  inset: -3px -2px -3px -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 6px);
 }
 .sheet__note--check {
-  color: var(--ok);
-  margin-left: 40px;
+  margin-left: 34px;
+  color: var(--success-text);
+}
+.sheet__line--note-row .sheet__note {
+  margin-left: 0;
+  align-self: flex-end;
 }
 .sheet__gap {
-  gap: 10px;
-  margin-left: -34px;
+  gap: 8px;
   opacity: 0;
-  animation: sheet-fade 300ms ease-out var(--delay) forwards;
+  animation: sheet-fade 300ms ease-out var(--delay, 0s) forwards;
 }
 .sheet__caret {
-  width: 28px;
+  width: 26px;
   height: 18px;
   fill: none;
-  stroke: var(--ember);
+  stroke: var(--blue);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
   flex: none;
-  transform: translateY(3px);
-}
-.sheet__caret path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: sheet-draw var(--mdur, 0.6s) ease-in-out var(--delay) forwards;
+  margin-bottom: 6px;
 }
 .sheet__gap-note {
-  font-size: 19px;
-  color: var(--ember-text);
+  font-size: 18px;
+  color: var(--blue);
 }
 @keyframes sheet-fade {
   to {
@@ -351,30 +259,114 @@
   }
 }
 
-/* Plain text view: same content, UI font, no animation. */
-.sheet__plain {
-  margin: 0;
-  padding: 16px 20px 24px 44px;
-  font-size: 15px;
-  line-height: 1.9;
-  overflow: auto;
+/* ---------- Drawings ---------- */
+.sheet__figure {
+  position: relative;
+  height: calc(var(--row) * 4);
+  padding-left: 26px;
 }
-.sheet__plain .is-note {
-  color: var(--ink-soft);
+.sheet__figure > svg:first-child {
+  display: block;
+  overflow: visible;
 }
-.sheet__plain-ann {
-  color: var(--ember-text);
-  font-weight: 600;
+.fig__stroke {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.fig__stroke--right_angle {
+  stroke-width: 1.8;
+}
+.fig__label {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  fill: var(--blue);
+  opacity: 0;
+  animation: sheet-fade var(--mdur, 0.3s) ease-out var(--delay, 0s) forwards;
+}
+.fig__pen {
+  position: absolute;
+  top: 0;
+  left: 26px;
+  width: 22px;
+  height: 22px;
+  offset-rotate: 0deg;
+  offset-anchor: 12% 88%;
+  opacity: 0;
+  pointer-events: none;
+  animation: fig-pen var(--mdur, 2s) ease-in-out var(--delay, 0s) forwards;
+}
+@keyframes fig-pen {
+  0% {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+  99% {
+    offset-distance: 100%;
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
 }
 
 /* Finished (or never animated): everything in its final state. */
 .sheet__paper.is-static .sheet__mark path,
 .sheet__paper.is-static .sheet__caret path,
-.sheet__paper.is-static .sheet__note,
-.sheet__paper.is-static .sheet__gap {
+.sheet__paper.is-static .fig__stroke,
+.sheet__mark.is-done path,
+.is-done .sheet__caret path,
+.sheet__figure.is-done .fig__stroke {
   animation: none;
   stroke-dashoffset: 0;
+}
+.sheet__paper.is-static .sheet__note,
+.sheet__paper.is-static .sheet__gap,
+.sheet__paper.is-static .fig__label,
+.sheet__note.is-done,
+.sheet__gap.is-done,
+.is-done > .sheet__note,
+.sheet__figure.is-done .fig__label {
+  animation: none;
   opacity: 1;
+}
+.sheet__paper.is-static .fig__pen,
+.sheet__figure.is-done .fig__pen {
+  display: none;
+}
+
+/* ---------- Plain text view: same content, UI font, no animation ---------- */
+.sheet--plain {
+  padding: 0 18px 18px;
+  overflow: auto;
+}
+.sheet__plainhead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.sheet__plain {
+  margin: 0;
+  padding: 0 0 0 22px;
+  font-size: 15px;
+  line-height: 1.9;
+}
+.sheet__plain .is-tutor {
+  color: var(--blue-text);
+}
+.sheet__plain .is-figure {
+  color: var(--ink-2);
+  font-style: italic;
+}
+.sheet__plain-ann {
+  color: var(--blue-text);
+  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -383,13 +375,16 @@
   .sheet__mark path,
   .sheet__caret path,
   .sheet__note,
-  .sheet__gap {
+  .sheet__gap,
+  .fig__stroke,
+  .fig__label {
     animation: none !important;
     clip-path: none !important;
     stroke-dashoffset: 0 !important;
     opacity: 1 !important;
   }
-  .sheet__pen {
+  .sheet__pen,
+  .fig__pen {
     display: none;
   }
 }

@@ -5,7 +5,7 @@
     character ±20 % so the writing never looks mechanical. The variation is seeded by the
     text, so the same sheet always replays the same way (and tests are deterministic).
   - A 120 ms pause after "=", "→" and at the end of a term (before "+", "−", "=", …).
-  - 500 ms between two written lines.
+  - 500 ms between two written lines (150 ms when a long line continues on the next rule).
   - Annotations (circle, strike, check, gap) are drawn in 600 ms each, right after the line
     they belong to. In step feedback the student's lines are already there, so the marks
     simply follow one another in line order.
@@ -17,6 +17,8 @@ export const PACE = {
   jitter: 0.2,
   symbolPause: 120,
   linePause: 500,
+  /** When a long line continues on the next rule: just the time to move the pen back. */
+  wrapPause: 150,
   markMs: 600,
   markGap: 150,
   /** Delay before the first written line. */
@@ -39,6 +41,9 @@ export type LineInput = {
   student: boolean;
   /** How many annotations are drawn after this line. */
   marks: number;
+  /** The next line is the rest of this one (a long line wrapped onto the next rule):
+   *  the pen moves on without the pause between lines. */
+  joinNext?: boolean;
 };
 
 export type LineTiming = {
@@ -123,7 +128,7 @@ export function scheduleSheet(
       line.marks.push(t);
       t += PACE.markMs;
     }
-    if (!l.student && i < lines.length - 1) t += PACE.linePause;
+    if (!l.student && i < lines.length - 1) t += l.joinNext ? PACE.wrapPause : PACE.linePause;
     out.push(line);
   });
 

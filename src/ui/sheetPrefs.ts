@@ -1,5 +1,6 @@
 /*
-  sheetPrefs.ts: the student's paper format (lined, 5 mm grid, plain) and writing speed.
+  sheetPrefs.ts: the student's paper format (lined, 5 mm grid, plain), writing speed and
+  whether the pen is shown while the tutor writes.
   Kept on this device only, in localStorage inside try/catch: a private window or blocked
   storage falls back to the defaults and the choice lives in memory for the visit.
   Every Sheet on screen and the landing still life read the same value through
@@ -14,10 +15,11 @@ export type Paper = (typeof PAPERS)[number];
 export const SPEEDS = { calm: 6, normal: 9, quick: 14 } as const;
 export type Speed = keyof typeof SPEEDS;
 
-export type SheetPrefs = { paper: Paper; speed: Speed };
+/** pen: show the small pen riding the writing edge (the board's Pen toggle). */
+export type SheetPrefs = { paper: Paper; speed: Speed; pen: boolean };
 
 const KEY = 'kalima.sheet';
-export const DEFAULT_SHEET_PREFS: SheetPrefs = { paper: 'lined', speed: 'normal' };
+export const DEFAULT_SHEET_PREFS: SheetPrefs = { paper: 'lined', speed: 'normal', pen: true };
 
 function isPaper(v: unknown): v is Paper {
   return typeof v === 'string' && (PAPERS as readonly string[]).includes(v);
@@ -33,6 +35,7 @@ function load(): SheetPrefs {
     return {
       paper: isPaper(o.paper) ? o.paper : DEFAULT_SHEET_PREFS.paper,
       speed: isSpeed(o.speed) ? o.speed : DEFAULT_SHEET_PREFS.speed,
+      pen: typeof o.pen === 'boolean' ? o.pen : DEFAULT_SHEET_PREFS.pen,
     };
   } catch {
     return DEFAULT_SHEET_PREFS;
