@@ -24,7 +24,8 @@ import { DevicePanelBody } from '../../ui/DevicePanel';
 import { Board, tutorSteps } from '../../ui/board/Board';
 import { inkToPng, strokesToPng } from '../../ui/board/ink';
 import { effortText, pageHasWork, studentLines, workText } from '../../ui/board/notebook';
-import { OpenSidebarButton } from '../../app/Shell';
+import { OpenSidebarButton, useShell } from '../../app/Shell';
+import { Splitter, usePanelSize } from '../../ui/Splitter';
 import { shortCourseName } from '../../ui/courseStyle';
 import { useJoinedClass } from './useJoined';
 import { useSession } from './useSession';
@@ -172,6 +173,18 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   const [needTyped, setNeedTyped] = useState<string[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
+  // The board's width on wide screens (N2): 360 px to 70 % of the window, the chat keeps 380 px.
+  const { sideWidth } = useShell();
+  const [boardW, setBoardW, resetBoardW] = usePanelSize('kalima.size.board', 460);
+  const [winW, setWinW] = useState(() => (typeof window === 'undefined' ? 1440 : window.innerWidth));
+  useEffect(() => {
+    const on = () => setWinW(window.innerWidth);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  const wide = winW > 1100;
+  const boardMax = Math.max(360, Math.min(winW * 0.7, winW - sideWidth - 380));
+  const boardWidth = Math.max(360, Math.min(boardMax, boardW));
   // Under 1100 px the board covers the thread: Escape closes it (unless a menu inside is open).
   useEffect(() => {
     if (!boardOpen) return;
@@ -672,7 +685,11 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
       {boardOpen && (
         <>
           <div className="ws-scrim" onClick={() => setBoardOpen(false)} aria-hidden />
+          {wide && (
+            <Splitter label="Resize the board" value={boardWidth} min={360} max={boardMax} dir={-1} onChange={setBoardW} onReset={resetBoardW} testId="split-board" />
+          )}
           <Board
+            width={wide ? boardWidth : undefined}
             key={key}
             mode={mode}
             title={isA ? (exercise?.title ?? title) : (tutorMsg?.reply?.sheet?.title || title)}

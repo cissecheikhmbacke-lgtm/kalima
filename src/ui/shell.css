@@ -379,3 +379,39 @@
     animation: none;
   }
 }
+
+/* ---------- Splitters (N2): drag handles between the panels, like Claude ---------- */
+.splitter {
+  position: relative;
+  flex: 0 0 6px;
+  width: 6px;
+  margin: 0 -3px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.splitter::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 2px;
+  background: transparent;
+  transition: background-color 0.15s var(--ease);
+}
+.splitter:hover::after,
+.splitter.is-active::after,
+.splitter:focus-visible::after {
+  background: var(--blue);
+}
+body:has(.splitter.is-active) {
+  cursor: col-resize;
+  user-select: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .splitter::after {
+    transition: none;
+  }
+}

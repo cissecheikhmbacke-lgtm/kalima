@@ -33,12 +33,13 @@ import { useRouteFade } from '../ui/reveal';
 import { terms } from '../ui/Term';
 import { InstallButton } from '../ui/install';
 import { ThemeToggle } from '../ui/theme';
+import { Splitter, usePanelSize } from '../ui/Splitter';
 
 // ---------- open / closed state ----------
 
 type BarSlots = { title: HTMLElement | null; actions: HTMLElement | null };
-type ShellState = { open: boolean; setOpen: (v: boolean) => void; mobile: boolean; bar: BarSlots };
-const ShellCtx = createContext<ShellState>({ open: true, setOpen: () => {}, mobile: false, bar: { title: null, actions: null } });
+type ShellState = { open: boolean; setOpen: (v: boolean) => void; mobile: boolean; bar: BarSlots; sideWidth: number };
+const ShellCtx = createContext<ShellState>({ open: true, setOpen: () => {}, mobile: false, bar: { title: null, actions: null }, sideWidth: 268 });
 export const useShell = () => useContext(ShellCtx);
 
 /**
@@ -58,6 +59,8 @@ export function PageBar({ title, children }: { title: string; children?: ReactNo
 }
 
 const KEY = 'kalima.sidebar';
+const SIDE_MIN = 220;
+const SIDE_MAX = 360;
 function loadOpen(): boolean {
   try {
     return localStorage.getItem(KEY) !== 'closed';
@@ -102,6 +105,9 @@ export function Shell() {
   const pageRef = useRouteFade<HTMLDivElement>(loc.pathname);
   const [barTitle, setBarTitle] = useState<HTMLElement | null>(null);
   const [barActions, setBarActions] = useState<HTMLElement | null>(null);
+  // The sidebar's width (N2): 220 to 360 px, dragged from its edge, saved on this device.
+  const [sideW, setSideW, resetSideW] = usePanelSize('kalima.size.sidebar', 268);
+  const sideWidth = Math.max(SIDE_MIN, Math.min(SIDE_MAX, sideW));
 
   const setOpen = useCallback(
     (v: boolean) => {
@@ -126,8 +132,8 @@ export function Shell() {
   }, [mobile, drawer]);
 
   const ctx = useMemo(
-    () => ({ open, setOpen, mobile, bar: { title: barTitle, actions: barActions } }),
-    [open, setOpen, mobile, barTitle, barActions],
+    () => ({ open, setOpen, mobile, bar: { title: barTitle, actions: barActions }, sideWidth: open && !mobile ? sideWidth : 0 }),
+    [open, setOpen, mobile, barTitle, barActions, sideWidth],
   );
 
   return (
@@ -135,9 +141,12 @@ export function Shell() {
       <ShellCtx.Provider value={ctx}>
         <div className={cx('shell', open ? 'shell--open' : 'shell--closed', mobile && 'shell--mobile')}>
           {open && (
-            <aside className="side" aria-label="Sidebar">
+            <aside className="side" aria-label="Sidebar" style={mobile ? undefined : { width: sideWidth, flexBasis: sideWidth }}>
               {teacher ? <TeacherSide onClose={() => setOpen(false)} /> : <StudentSide onClose={() => setOpen(false)} />}
             </aside>
+          )}
+          {!mobile && open && (
+            <Splitter label="Resize the sidebar" value={sideWidth} min={SIDE_MIN} max={SIDE_MAX} dir={1} onChange={setSideW} onReset={resetSideW} testId="split-sidebar" />
           )}
           {mobile && open && <div className="side-scrim" onClick={() => setOpen(false)} aria-hidden />}
           <div className="shell__main">

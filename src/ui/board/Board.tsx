@@ -63,6 +63,8 @@ export type BoardProps = {
   stepHint: string;
   /** The notebook tabs (N5), shown under the toolbar. */
   tabs?: ReactNode;
+  /** Width on wide screens, set by the splitter (N2). */
+  width?: number;
 };
 
 const PAPER_LABEL: Record<Paper, string> = { lined: 'Lined paper', grid: 'Grid paper (5 mm squares)', plain: 'Plain paper' };
@@ -276,7 +278,7 @@ export function Board(p: BoardProps) {
   ];
 
   return (
-    <section className="board" aria-label="Board" data-testid="board">
+    <section className="board" aria-label="Board" data-testid="board" style={p.width ? { width: p.width, flexBasis: p.width } : undefined}>
       <div className="board__bar">
         <h2 className="board__title">Board</h2>
         <div className="board__tools" role="group" aria-label="Tool">
