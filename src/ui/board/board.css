@@ -948,3 +948,134 @@
     display: none;
   }
 }
+
+/* "Ask Kalima" on a lasso selection (A7): a small field under the selection. */
+.lasso-bar__btn--ask {
+  color: var(--blue-text);
+}
+.lasso-ask {
+  position: absolute;
+  z-index: 4;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+  font-family: var(--font-ui);
+  pointer-events: auto;
+}
+.lasso-ask__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.lasso-ask__field input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 400;
+  outline: none;
+}
+.lasso-ask__field input:focus {
+  border-color: var(--blue);
+}
+.lasso-ask__row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.lasso-ask__err {
+  flex: 1;
+  font-size: 12px;
+  color: var(--danger);
+}
+.lasso-ask__go {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--blue);
+  color: var(--on-blue);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lasso-ask__go:disabled {
+  opacity: 0.6;
+}
+/* Kalima's reply on the sheet: blue handwriting on the rules, a thin bracket to the circled part. */
+.sheet-note {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sheet-note__bracket {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.sheet-note__bracket path {
+  fill: none;
+  stroke: var(--tutor-ink);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.75;
+}
+.sheet-note__bracket path.is-new {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: note-draw 0.5s ease forwards;
+}
+@keyframes note-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.sheet-note__line {
+  position: absolute;
+  height: 38px;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 5px;
+  font-family: var(--font-hand);
+  font-size: 19px;
+  line-height: 1;
+  color: var(--tutor-ink);
+  white-space: nowrap;
+}
+.sheet-note__line.is-new {
+  clip-path: inset(-10px 100% -10px -4px);
+  animation: note-write 1s steps(24, end) forwards;
+  animation-delay: var(--d);
+}
+@keyframes note-write {
+  to {
+    clip-path: inset(-10px -10px -10px -4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-note__bracket path.is-new,
+  .sheet-note__line.is-new {
+    animation: none;
+    clip-path: none;
+    stroke-dashoffset: 0;
+  }
+}

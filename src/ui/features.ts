@@ -17,4 +17,8 @@ export const FEATURES = {
   tabs: true,
   /** Download a page or a whole course notebook as PDF (print view). */
   print: true,
+  /** Après-midi A7: "Ask Kalima" on a lasso selection, the reply written on the sheet. */
+  askOnSheet: true,
+  /** Après-midi A8: dictation into the board (speech to math notation). */
+  dictation: true,
 } as const;

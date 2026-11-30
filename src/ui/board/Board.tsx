@@ -29,11 +29,12 @@ import { Eraser, Gauge, Highlighter, Lasso, Maximize2, Minus, PenLine, PencilLin
 import { Sheet, type Annotation, type PaperRow } from '../Sheet';
 import { PAPERS, PEN_WIDTHS, SPEEDS, setSheetPrefs, useReducedMotion, useSheetPrefs, type Paper, type SheetPrefs, type Speed } from '../sheetPrefs';
 import { FEATURES } from '../features';
-import { LassoSelection } from './Lasso';
+import { LassoSelection, SheetNoteView } from './Lasso';
+import { circledContent, placeNote } from './askSheet';
 import { INK_VAR } from './InkLayer';
 import type { InkStroke } from '../../data/db';
 import type { Sheet as SheetData } from '../../domain/schemas';
-import type { BoardPage } from '../../data/db';
+import type { BoardPage, SheetNote } from '../../data/db';
 import { plainMath } from '../../domain/mathFormat';
 import { prettyMath } from './ink';
 import { InkLayer, type InkTool } from './InkLayer';
@@ -69,7 +70,11 @@ export type BoardProps = {
   tabs?: ReactNode;
   /** Width on wide screens, set by the splitter (N2). */
   width?: number;
+  /** "Ask Kalima" on a lasso selection (A7): the reply's lines, or a request to type what was circled. */
+  onAsk?: (ids: string[], question: string, typed?: string) => Promise<AskResult>;
 };
+
+export type AskResult = { ok: true; msgId: string; lines: string[] } | { ok: false; needText?: boolean; error?: string };
 
 const PAPER_LABEL: Record<Paper, string> = { lined: 'Lined paper', grid: 'Grid paper (5 mm squares)', plain: 'Plain paper' };
 const SPEED_LABEL: Record<Speed, string> = { calm: 'Calm', normal: 'Normal', quick: 'Quick' };
@@ -89,7 +94,7 @@ function diff(prev: Snap, cur: Snap): Anim {
 }
 
 // ---------- Undo / Redo, one stack per page (kept while the app is open) ----------
-type PageSnap = Pick<BoardPage, 'entries' | 'strokes' | 'typed'>;
+type PageSnap = Pick<BoardPage, 'entries' | 'strokes' | 'typed' | 'notes'>;
 const HISTORY = new Map<string, { undo: PageSnap[]; redo: PageSnap[] }>();
 const historyOf = (id: string) => {
   let h = HISTORY.get(id);
@@ -201,7 +206,7 @@ export function Board(p: BoardProps) {
     (patch: Partial<PageSnap>) => {
       const cur = pageRef.current;
       const h = historyOf(cur.id);
-      h.undo.push({ entries: cur.entries, strokes: cur.strokes, typed: cur.typed });
+      h.undo.push({ entries: cur.entries, strokes: cur.strokes, typed: cur.typed, notes: cur.notes });
       if (h.undo.length > 100) h.undo.shift();
       h.redo = [];
       apply({ ...cur, ...patch });
@@ -213,7 +218,7 @@ export function Board(p: BoardProps) {
     const h = historyOf(cur.id);
     const prev = h.undo.pop();
     if (!prev) return;
-    h.redo.push({ entries: cur.entries, strokes: cur.strokes, typed: cur.typed });
+    h.redo.push({ entries: cur.entries, strokes: cur.strokes, typed: cur.typed, notes: cur.notes });
     setSelection([]);
     apply({ ...cur, ...prev });
   }, [apply]);
@@ -222,7 +227,7 @@ export function Board(p: BoardProps) {
     const h = historyOf(cur.id);
     const next = h.redo.pop();
     if (!next) return;
-    h.undo.push({ entries: cur.entries, strokes: cur.strokes, typed: cur.typed });
+    h.undo.push({ entries: cur.entries, strokes: cur.strokes, typed: cur.typed, notes: cur.notes });
     setSelection([]);
     apply({ ...cur, ...next });
   }, [apply]);
@@ -464,11 +469,31 @@ export function Board(p: BoardProps) {
               selection={selection}
               onSelect={setSelection}
             >
+              {(page.notes ?? []).map((n) => (
+                <SheetNoteView key={n.id} note={n} animate={!reduced && Date.now() - n.ts < 4000} />
+              ))}
               {tool === 'lasso' && selection.length > 0 && (
                 <LassoSelection
                   strokes={page.strokes}
                   ids={selection}
                   zoom={FEATURES.zoom ? zoom : 1}
+                  onAsk={
+                    p.onAsk
+                      ? async (question, typed, pageW) => {
+                          const ids = selection;
+                          const r = await p.onAsk!(ids, question, typed);
+                          if (!r.ok) return r;
+                          // Kalima writes on the free rules under (or beside) what was circled; Undo removes it.
+                          const cur = pageRef.current;
+                          const c = circledContent(cur, ids);
+                          const at = placeNote(cur.strokes, c.box, r.lines.length, pageW);
+                          const note: SheetNote = { id: randomId('n-'), msgId: r.msgId, ...at, lines: r.lines, box: c.box, ts: Date.now() };
+                          commit({ notes: [...(cur.notes ?? []), note] });
+                          setSelection([]);
+                          return r;
+                        }
+                      : undefined
+                  }
                   onPreview={setPreview}
                   onCommit={(next, sel) => {
                     commit({ strokes: next });

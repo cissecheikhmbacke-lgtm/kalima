@@ -43,6 +43,8 @@ export type ChatMessage = {
   guardBlocked?: boolean;
   /** The notebook page the tutor wrote on (its board lines live there). */
   pageId?: string;
+  /** Asked from the sheet with the lasso (A7): shown as a small "Asked on the board" item. */
+  onBoard?: boolean;
   /** On an error reply: the request to send again from the "Try again" button. */
   retry?: { action: 'ask' | 'hint' | 'check' | 'paper'; text: string; waitMs: number };
 };
@@ -80,6 +82,21 @@ export type InkColor = 'ink' | 'blue' | 'red' | 'yellow' | 'green' | 'sky';
 /** One stroke of the student's free ink, in page pixels (y = 0 is the top of the paper). */
 export type InkStroke = { id: string; pts: [number, number][]; color: InkColor; width: number; tool: 'pen' | 'highlighter'; ts: number };
 /**
+ * Kalima's reply written on the sheet next to what the student circled (A7): 1 to 3 lines
+ * in blue handwriting on the rules from `row`, at `x`, with a bracket to the circled `box`.
+ */
+export type SheetNote = {
+  id: string;
+  msgId: string;
+  x: number;
+  row: number;
+  side: 'under' | 'beside';
+  lines: string[];
+  box: { top: number; bottom: number; left: number; right: number };
+  ts: number;
+};
+
+/**
  * One page of the notebook. `exerciseId` ties it to an exercise (the tutor writes there);
  * `typed` keeps the text of each handwritten band once read (band id -> text).
  */
@@ -91,6 +108,8 @@ export type BoardPage = {
   entries: BoardEntry[];
   strokes: InkStroke[];
   typed?: Record<string, string>;
+  /** Kalima's replies written next to a circled part of the page (A7). */
+  notes?: SheetNote[];
   createdAt?: number;
   /** A page the student added ("page"), or the rough "draft" page. Exercise pages have none. */
   kind?: 'page' | 'draft';

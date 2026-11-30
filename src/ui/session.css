@@ -1273,3 +1273,30 @@
 [data-theme='dark'] .docp {
   --docp-hl: color-mix(in srgb, var(--hl-yellow) 24%, transparent);
 }
+
+/* Asked on the sheet with the lasso (A7): small items in the thread. */
+.msg-board {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-self: flex-end;
+  margin: 6px 0 2px auto;
+  max-width: 80%;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1px dashed var(--line-strong);
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.msg-board b {
+  font-weight: 600;
+}
+.msg-board--tutor {
+  align-self: flex-start;
+  margin: 2px auto 8px 0;
+  border-style: solid;
+  border-color: var(--blue-soft-border);
+  background: var(--blue-tint);
+  color: var(--blue-text);
+}

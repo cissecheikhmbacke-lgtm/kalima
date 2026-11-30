@@ -9,7 +9,7 @@
 import { GENERAL_CHIP } from '../../domain/general';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Term } from '../../ui/Term';
-import { AlertTriangle, BookMarked, Cloud, Cpu, ListChecks, Lightbulb, NotebookPen, RotateCw, Send } from 'lucide-react';
+import { AlertTriangle, BookMarked, Cloud, Cpu, ListChecks, Lightbulb, NotebookPen, PencilLine, RotateCw, Send } from 'lucide-react';
 import { Button, TypingDots, cx } from '../../ui/components';
 import { LogoMark } from '../../ui/Logo';
 import type { ChatMessage } from '../../data/db';
@@ -117,7 +117,22 @@ export function Conversation(p: Props) {
       )}
 
       {p.messages.map((m) =>
-        m.role === 'student' ? (
+        m.onBoard ? (
+          // Asked on the sheet with the lasso (A7): a small item, the reply itself is on the board.
+          <div key={m.id} className={cx('msg-board', m.role === 'tutor' && 'msg-board--tutor')} data-testid={m.role === 'tutor' ? 'board-reply' : 'board-ask'}>
+            {m.role === 'student' ? (
+              <>
+                <PencilLine size={13} aria-hidden /> <b>Asked on the board</b>
+                {m.text ? <span>“{m.text}”</span> : null}
+              </>
+            ) : (
+              <>
+                <LogoMark size={18} />
+                <span>{m.text}</span>
+              </>
+            )}
+          </div>
+        ) : m.role === 'student' ? (
           <div key={m.id} className="msg msg--student">
             <div className="msg__bubble">
               {m.action === 'check' && <ListChecks size={15} aria-hidden className="msg__icon" />}

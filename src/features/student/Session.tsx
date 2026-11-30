@@ -42,8 +42,9 @@ import {
 } from 'lucide-react';
 import { EmptyState, TypingDots, cx } from '../../ui/components';
 import { DevicePanelBody } from '../../ui/DevicePanel';
-import { Board, tutorSteps } from '../../ui/board/Board';
+import { Board, tutorSteps, type AskResult } from '../../ui/board/Board';
 import { inkToPng, strokesToPng } from '../../ui/board/ink';
+import { circledContent, noteLines } from '../../ui/board/askSheet';
 import { effortText, pageHasWork, studentLines, workText } from '../../ui/board/notebook';
 import { OpenSidebarButton, useShell } from '../../app/Shell';
 import { EdgeButton, Splitter, usePanelSize } from '../../ui/Splitter';
@@ -672,6 +673,90 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
     }
   }
 
+  /**
+   * "Ask Kalima" on the sheet (A7). Reads what the student circled (text already known, else
+   * the strokes: in the cloud when the class allows it, on device with Gemini Nano when it
+   * reads images, else the student types it), asks the tutor with the same rules as the chat
+   * (Assignment: a hint, Revision: a short explanation, leak rules always), and returns 1 to
+   * 3 lines that the board writes next to the selection.
+   */
+  async function askOnSheet(ids: string[], question: string, typed?: string): Promise<AskResult> {
+    if (!rec || busy) return { ok: false, error: 'Kalima is busy. Try again in a moment.' };
+    const c = circledContent(viewPage, ids);
+    const parts = [...c.known];
+    if (typed) parts.push(typed);
+    else if (c.unread.length) {
+      setBusy('ask');
+      let read = '';
+      try {
+        const png = await strokesToPng(c.unread);
+        if (cloudAllowed) {
+          const t = await transcribeImage(png, 'image/png', 'cloud');
+          if (t.bytesSent)
+            s.update((r) => ({ ...r, outgoing: [...r.outgoing, { ts: Date.now(), type: 'ai_cloud', bytes: t.bytesSent, reason: 'Cloud: reading what you circled on the board' }] }));
+          read = t.lines.join(' ');
+        } else if (device.availability === 'available') {
+          // Gemini Nano with image input, when this Chrome supports it; else the student types it.
+          read = (await transcribeImage(png, 'image/png', 'device')).lines.join(' ');
+        }
+      } catch {
+        read = '';
+      } finally {
+        setBusy(null);
+      }
+      if (!read.trim()) return { ok: false, needText: true, error: cloudAllowed ? 'Kalima could not read it. Type what you circled.' : undefined };
+      parts.push(read);
+    }
+    const circled = parts.join(' / ').slice(0, 300);
+    s.addMessage({ role: 'student', text: question, action: 'ask', exerciseId: exId, onBoard: true });
+    setBusy('ask');
+    try {
+      const history = (rec.messages ?? [])
+        .filter((m) => !isA || m.exerciseId === exId)
+        .slice(-6)
+        .map((m) => ({ role: m.role, text: m.reply?.message ?? m.text }));
+      const r = await askTutor({
+        mode,
+        action: 'ask',
+        policy: pack.policy,
+        teacherName,
+        courses,
+        assignment: isA ? (pack as AssignmentPackDoc).content : undefined,
+        exercise,
+        progress,
+        message: `I circled this on my board: "${circled}". ${question || 'Is this right? What should I look at?'} Answer in one or two short sentences.`,
+        work,
+        history,
+      });
+      s.recordCalls(r.calls, device.availability);
+      const lines = noteLines(r.reply.message, r.reply.sheet?.lines.map((l) => l.text));
+      // The reply is written next to the selection, not at the free rule: no sheet on the message.
+      const tm = s.addMessage({
+        role: 'tutor',
+        text: lines.join(' '),
+        reply: { ...r.reply, sheet: undefined },
+        source: r.source,
+        sourceReason: r.sourceReason,
+        ms: r.ms,
+        action: 'ask',
+        exerciseId: exId,
+        guardBlocked: r.guardBlocked,
+        pageId: viewId,
+        onBoard: true,
+      });
+      if (r.hintLevelShown && exId) {
+        s.update((x) => ({ ...x, progress: { ...x.progress, [exId]: withHintShown(x.progress[exId] ?? progress, r.hintLevelShown!, work) } }));
+        s.logEvent('hint_used', { exerciseId: exId, level: r.hintLevelShown });
+      }
+      if (r.guardBlocked) s.logEvent('guard_blocked', { exerciseId: exId });
+      return { ok: true, msgId: tm.id, lines };
+    } catch (e) {
+      return { ok: false, error: e instanceof AiCallError ? e.message : 'Something went wrong. Try again.' };
+    } finally {
+      setBusy(null);
+    }
+  }
+
   /** "+" in the composer: a photo of the student's work becomes typed lines on the board. */
   async function addPhoto(file: File | undefined) {
     if (!file || !rec) return;
@@ -1270,6 +1355,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
               }
               onClose={() => setBoardOpen(false)}
               stepHint={stepHint}
+              onAsk={FEATURES.askOnSheet ? askOnSheet : undefined}
             />
           </>
         )}
