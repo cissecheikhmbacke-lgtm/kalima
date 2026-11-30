@@ -190,7 +190,9 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
       const text = workOf(next);
       s.update((r) => {
         const out = { ...r, board: { ...(r.board ?? {}), [key]: next }, work: { ...r.work, [key]: text } };
-        if (isA && exId) out.progress = { ...r.progress, [exId]: withWork(r.progress[exId] ?? initialProgress(), text) };
+        // A handwritten line not read yet still counts as a real try for the hint gate.
+        const effort = next.map((e) => e.text ?? e.ink?.typed ?? (e.ink ? '(handwritten line)' : '')).join('\n');
+        if (isA && exId) out.progress = { ...r.progress, [exId]: withWork(r.progress[exId] ?? initialProgress(), effort) };
         return out;
       });
     },
