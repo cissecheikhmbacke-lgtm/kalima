@@ -205,7 +205,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   useEffect(() => {
     if (!boardOpen) return;
     const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isWide() && !document.querySelector('.pace__menu')) setBoardOpen(false);
+      if (e.key === 'Escape' && !isWide() && !document.querySelector('.pace__menu, .toolpop, .ntabs__menu, .ntab__edit, .k-modal')) setBoardOpen(false);
     };
     document.addEventListener('keydown', esc);
     return () => document.removeEventListener('keydown', esc);

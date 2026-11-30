@@ -143,7 +143,8 @@ export function AccountMenu({ name, role, demo }: { name: string; role: 'Student
           <div className="acct__who">
             <b>{name}</b>
             <span>
-              {role} · {onDevice ? 'On this computer' : 'Cloud only'}
+              {role === name ? '' : `${role} · `}
+              {onDevice ? 'On this computer' : 'Cloud only'}
             </span>
           </div>
           <div className="acct__sep" role="separator" />

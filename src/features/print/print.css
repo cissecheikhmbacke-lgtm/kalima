@@ -105,3 +105,8 @@
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* The cover sits in the middle of its sheet, the footer at the bottom. */
+.print-cover > :first-child {
+  margin-top: auto;
+}
