@@ -161,6 +161,15 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   const [needTyped, setNeedTyped] = useState<string[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
+  // Under 1100 px the board covers the thread: Escape closes it (unless a menu inside is open).
+  useEffect(() => {
+    if (!boardOpen) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isWide() && !document.querySelector('.pace__menu')) setBoardOpen(false);
+    };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [boardOpen]);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const messages = useMemo(() => (rec?.messages ?? []).filter((m) => !isA || !m.exerciseId || m.exerciseId === exId), [rec?.messages, isA, exId]);
