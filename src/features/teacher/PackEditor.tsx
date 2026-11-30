@@ -364,6 +364,17 @@ function RulesPanel({ policy, onChange, isAssignment }: { policy: Policy; onChan
         <input type="checkbox" checked={policy.allowRecalls} onChange={(e) => onChange({ ...policy, allowRecalls: e.target.checked })} />
         <span>Remind students of course notions when it helps</span>
       </label>
+      {isAssignment && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={Boolean(policy.dictationInAssignments)}
+            onChange={(e) => onChange({ ...policy, dictationInAssignments: e.target.checked })}
+            data-testid="dictation-in-assignments"
+          />
+          <span>Dictation in assignments</span>
+        </label>
+      )}
       <div className="rules__group">
         <span className="k-label">Your voice</span>
         <span className="tiny muted">The tutor repeats these as “{getTeacherName() || 'Your teacher'} wants you to…”.</span>

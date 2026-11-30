@@ -30,6 +30,7 @@ import { Sheet, type Annotation, type PaperRow } from '../Sheet';
 import { PAPERS, PEN_WIDTHS, SPEEDS, setSheetPrefs, useReducedMotion, useSheetPrefs, type Paper, type SheetPrefs, type Speed } from '../sheetPrefs';
 import { FEATURES } from '../features';
 import { LassoSelection, SheetNoteView } from './Lasso';
+import { Dictation } from './Dictation';
 import { circledContent, placeNote } from './askSheet';
 import { INK_VAR } from './InkLayer';
 import type { InkStroke } from '../../data/db';
@@ -72,6 +73,8 @@ export type BoardProps = {
   width?: number;
   /** "Ask Kalima" on a lasso selection (A7): the reply's lines, or a request to type what was circled. */
   onAsk?: (ids: string[], question: string, typed?: string) => Promise<AskResult>;
+  /** Dictation into the board (A8): off in Assignment unless the teacher allows it. */
+  dictation?: { allowed: boolean; toNotation?: (phrase: string) => Promise<string | null> };
 };
 
 export type AskResult = { ok: true; msgId: string; lines: string[] } | { ok: false; needText?: boolean; error?: string };
@@ -527,6 +530,16 @@ export function Board(p: BoardProps) {
           <button type="submit" className="typebar__write" disabled={!draft.trim()} data-testid="write-step">
             Write
           </button>
+          {p.dictation && (
+            <Dictation
+              allowed={p.dictation.allowed}
+              toNotation={p.dictation.toNotation}
+              onWrite={(t) => {
+                const text = prettyMath(t.trim());
+                if (text) commit({ entries: [...pageRef.current.entries, { id: randomId('e-'), text, ts: Date.now() }] });
+              }}
+            />
+          )}
         </form>
         <div className="board__foot">
           <span className="board__foot-label">

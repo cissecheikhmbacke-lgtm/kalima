@@ -45,6 +45,7 @@ import { DevicePanelBody } from '../../ui/DevicePanel';
 import { Board, tutorSteps, type AskResult } from '../../ui/board/Board';
 import { inkToPng, strokesToPng } from '../../ui/board/ink';
 import { circledContent, noteLines } from '../../ui/board/askSheet';
+import { notationFromModel } from '../../ai/notation';
 import { effortText, pageHasWork, studentLines, workText } from '../../ui/board/notebook';
 import { OpenSidebarButton, useShell } from '../../app/Shell';
 import { EdgeButton, Splitter, usePanelSize } from '../../ui/Splitter';
@@ -1356,6 +1357,26 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
               onClose={() => setBoardOpen(false)}
               stepHint={stepHint}
               onAsk={FEATURES.askOnSheet ? askOnSheet : undefined}
+              dictation={
+                FEATURES.dictation
+                  ? {
+                      allowed: !isA || Boolean(pack.policy.dictationInAssignments),
+                      toNotation: async (phrase) => {
+                        // Notation only, never solving: on device first, in the cloud when the class allows it.
+                        try {
+                          if (device.availability === 'available') return (await notationFromModel(phrase, 'device')).text || null;
+                          if (!cloudAllowed) return null;
+                          const r = await notationFromModel(phrase, 'cloud');
+                          if (r.bytesSent)
+                            s.update((x) => ({ ...x, outgoing: [...x.outgoing, { ts: Date.now(), type: 'ai_cloud', bytes: r.bytesSent, reason: 'Cloud: writing dictated math as notation' }] }));
+                          return r.text || null;
+                        } catch {
+                          return null;
+                        }
+                      },
+                    }
+                  : undefined
+              }
             />
           </>
         )}

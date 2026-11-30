@@ -102,6 +102,8 @@ export const PolicySchema = z.object({
   maxHintsPerExercise: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   allowRecalls: z.boolean(),
   teacherVoiceRules: z.array(z.string().min(1).max(160)).max(8),
+  /** A8: dictation into the board during assignments. Off unless the teacher turns it on. */
+  dictationInAssignments: z.boolean().optional(),
 });
 
 // ---------- Stored pack documents ----------
