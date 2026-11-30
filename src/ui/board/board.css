@@ -9,14 +9,14 @@
   display: flex;
   flex-direction: column;
   background: var(--surface-2);
-  border-left: 1px solid #eceff3;
+  border-left: 1px solid var(--line-panel);
 }
 .board__bar {
   display: flex;
   align-items: center;
   gap: 5px;
   padding: 10px 8px 10px 14px;
-  border-bottom: 1px solid #eceff3;
+  border-bottom: 1px solid var(--line-panel);
   min-height: 57px;
 }
 .board__close-label {
@@ -50,8 +50,8 @@
   color: var(--ink);
 }
 .board__tool.is-on {
-  background: var(--night);
-  color: #fff;
+  background: var(--fill-dark);
+  color: var(--on-fill-dark);
 }
 .board__pen {
   height: 30px;
@@ -163,16 +163,16 @@
   width: 16px;
   height: 16px;
   border-radius: 3px;
-  border: 1px solid #d5dde6;
-  background: #fff;
+  border: 1px solid var(--line-strong);
+  background: var(--paper-bg);
 }
 .swatch--lined {
-  background: repeating-linear-gradient(#fff 0 4px, #b9c8db 4px 5px);
+  background: repeating-linear-gradient(var(--paper-bg) 0 4px, var(--swatch-line) 4px 5px);
 }
 .swatch--grid {
   background:
-    linear-gradient(#c7d3e2 1px, transparent 1px) 0 0 / 4px 4px,
-    linear-gradient(90deg, #c7d3e2 1px, #fff 1px) 0 0 / 4px 4px;
+    linear-gradient(var(--swatch-line) 1px, transparent 1px) 0 0 / 4px 4px,
+    linear-gradient(90deg, var(--swatch-line) 1px, var(--paper-bg) 1px) 0 0 / 4px 4px;
 }
 
 .board__body {
@@ -200,7 +200,7 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  border-top: 1px solid #eceff3;
+  border-top: 1px solid var(--line-panel);
   padding-top: 12px;
 }
 .board__foot-label {
@@ -250,7 +250,7 @@
 }
 .pill--blue {
   background: var(--blue);
-  color: #fff;
+  color: var(--on-blue);
 }
 .pill--blue:hover:not(:disabled) {
   background: var(--blue-hover);
@@ -264,8 +264,8 @@
   border-color: var(--ink-3);
 }
 .pill--night {
-  background: var(--night);
-  color: #fff;
+  background: var(--fill-dark);
+  color: var(--on-fill-dark);
 }
 
 /* ---------- Writing tray ---------- */
@@ -274,7 +274,7 @@
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  border: 1px solid #e1e6ec;
+  border: 1px solid var(--line-card);
   border-radius: 14px;
   padding: 2px 10px 10px;
   transition:
@@ -298,7 +298,7 @@
   width: 44px;
   height: 4px;
   border-radius: 2px;
-  background: #c9d2dc;
+  background: var(--ink-4);
 }
 .tray__grip:hover span,
 .tray__grip:focus-visible span {
@@ -347,8 +347,8 @@
   flex: none;
   border-radius: var(--r-input);
   border: 0;
-  background: var(--night);
-  color: #fff;
+  background: var(--fill-dark);
+  color: var(--on-fill-dark);
   font-size: 14px;
   font-weight: 600;
   padding: 0 16px;
@@ -369,18 +369,18 @@
   min-height: 0;
   width: 100%;
   border-radius: 10px;
-  border: 1px dashed #d5dde6;
+  border: 1px dashed var(--line-strong);
   touch-action: none;
   cursor: crosshair;
-  background: #fff;
+  background: var(--paper-bg);
 }
 .tray__pad.paper--lined {
-  background: repeating-linear-gradient(#fff 0 37px, var(--paper-rule) 37px 38px);
+  background: repeating-linear-gradient(var(--paper-bg) 0 37px, var(--paper-rule) 37px 38px);
 }
 .tray__pad.paper--grid {
   background:
     linear-gradient(var(--paper-grid) 1px, transparent 1px) 0 0 / 19px 19px,
-    linear-gradient(90deg, var(--paper-grid) 1px, #fff 1px) 0 0 / 19px 19px;
+    linear-gradient(90deg, var(--paper-grid) 1px, var(--paper-bg) 1px) 0 0 / 19px 19px;
 }
 .tray__pad path {
   fill: none;
@@ -433,8 +433,8 @@
 }
 .btn-sm--night {
   border: 0;
-  background: var(--night);
-  color: #fff;
+  background: var(--fill-dark);
+  color: var(--on-fill-dark);
   padding: 0 14px;
 }
 
@@ -459,7 +459,7 @@
 }
 .typed-ask input:focus {
   border-color: var(--blue);
-  background: #fff;
+  background: var(--paper-bg);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -14,7 +14,7 @@
   display: flex;
   flex-direction: column;
   border-radius: 14px;
-  border: 1px solid #e1e6ec;
+  border: 1px solid var(--line-card);
   box-shadow: var(--shadow-sheet);
   background: var(--surface);
   overflow: hidden;
@@ -27,7 +27,7 @@
   min-height: 0;
   overflow: auto;
   padding: 0 18px;
-  background: var(--surface);
+  background: var(--paper-bg);
   background-attachment: local;
 }
 .sheet__paper:focus-visible {
@@ -37,12 +37,12 @@
   cursor: pointer;
 }
 .sheet__paper.paper--lined {
-  background-image: repeating-linear-gradient(#fff 0 37px, var(--paper-rule) 37px 38px);
+  background-image: repeating-linear-gradient(var(--paper-bg) 0 37px, var(--paper-rule) 37px 38px);
 }
 .sheet__paper.paper--grid {
   background-image:
     linear-gradient(var(--paper-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--paper-grid) 1px, #fff 1px);
+    linear-gradient(90deg, var(--paper-grid) 1px, var(--paper-bg) 1px);
   background-size: 19px 19px;
   background-position: 0 -1px;
 }
@@ -87,7 +87,7 @@
 }
 .sheet__line--note {
   font-size: 18px;
-  color: #4a7fd0;
+  color: var(--tutor-note);
 }
 .sheet__num {
   flex: 0 0 16px;
@@ -183,7 +183,7 @@
   inset: -6px -12px -5px -10px;
   width: calc(100% + 22px);
   height: calc(100% + 11px);
-  stroke: var(--blue);
+  stroke: var(--tutor-ink);
   stroke-width: 2.2;
 }
 .sheet__mark--strike {
@@ -192,7 +192,7 @@
   top: 45%;
   width: calc(100% + 8px);
   height: 10px;
-  stroke: var(--blue);
+  stroke: var(--tutor-ink);
   stroke-width: 2.4;
 }
 .sheet__mark--check {
@@ -211,7 +211,7 @@
   font-family: var(--font-hand);
   font-size: 17px;
   line-height: 24px;
-  color: var(--blue);
+  color: var(--tutor-ink);
   white-space: nowrap;
   opacity: 0;
   animation: sheet-fade 300ms ease-out var(--delay, 0s) forwards;
@@ -242,7 +242,7 @@
   width: 26px;
   height: 18px;
   fill: none;
-  stroke: var(--blue);
+  stroke: var(--tutor-ink);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -251,7 +251,7 @@
 }
 .sheet__gap-note {
   font-size: 18px;
-  color: var(--blue);
+  color: var(--tutor-ink);
 }
 @keyframes sheet-fade {
   to {
@@ -271,7 +271,7 @@
 }
 .fig__stroke {
   fill: none;
-  stroke: var(--blue);
+  stroke: var(--tutor-ink);
   stroke-width: 2.6;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -282,7 +282,7 @@
 .fig__label {
   font-family: var(--font-hand);
   font-size: 22px;
-  fill: var(--blue);
+  fill: var(--tutor-ink);
   opacity: 0;
   animation: sheet-fade var(--mdur, 0.3s) ease-out var(--delay, 0s) forwards;
 }

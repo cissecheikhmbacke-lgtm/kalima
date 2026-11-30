@@ -287,9 +287,9 @@
   cursor: not-allowed;
 }
 .ex-pill.is-on {
-  border-color: var(--night);
-  background: var(--night);
-  color: #fff;
+  border-color: var(--fill-dark);
+  background: var(--fill-dark);
+  color: var(--on-fill-dark);
 }
 .ex-pill__n {
   width: 20px;
@@ -302,8 +302,8 @@
   font-size: 11px;
 }
 .ex-pill.is-on .ex-pill__n {
-  background: #fff;
-  color: var(--night);
+  background: var(--on-fill-dark);
+  color: var(--fill-dark);
 }
 .ex-pill__t {
   overflow: hidden;
@@ -372,14 +372,14 @@
   margin: 0 auto;
 }
 .composer {
-  border: 1px solid #e1e6ec;
+  border: 1px solid var(--line-card);
   border-radius: 24px;
   padding: 14px 14px 10px;
   background: var(--surface);
   box-shadow: var(--shadow-composer);
 }
 .composer:focus-within {
-  border-color: #c9d6e6;
+  border-color: var(--line-strong);
 }
 .composer__input {
   width: 100%;
@@ -439,9 +439,9 @@
 }
 .cbtn--mic-off:disabled {
   opacity: 1;
-  border-color: #eef1f4;
+  border-color: var(--line-soft);
   background: var(--surface-2);
-  color: #aab4bf;
+  color: var(--ink-4);
 }
 .cbtn--mic {
   border-color: var(--blue-soft-border);
@@ -450,7 +450,7 @@
 }
 .cbtn--mic.is-live {
   background: var(--blue);
-  color: #fff;
+  color: var(--on-blue);
   animation: mic-pulse 1.4s ease-in-out infinite;
 }
 @keyframes mic-pulse {
@@ -463,8 +463,8 @@
   height: 36px;
   border-radius: 50%;
   border: 0;
-  background: var(--night);
-  color: #fff;
+  background: var(--fill-dark);
+  color: var(--on-fill-dark);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -719,7 +719,7 @@
   color: var(--ok);
 }
 .choice.is-wrong {
-  border-color: #e9b8b3;
+  border-color: var(--danger-border);
   background: var(--danger-tint);
   color: var(--danger);
 }

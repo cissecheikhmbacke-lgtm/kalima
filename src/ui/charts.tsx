@@ -13,7 +13,8 @@
 import { useState, type ReactNode } from 'react';
 
 // Design section 7: charts in blue, night and grey. Level 1 is the lightest help.
-export const LEVEL_COLORS = ['#9EC3F8', '#1877F2', '#0A1628'];
+/** Hint levels 1-3, light to dark (tokens.css, so they follow the theme). */
+export const LEVEL_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)'];
 
 type Tip = { x: number; y: number; text: string } | null;
 
@@ -81,7 +82,7 @@ export function StackedBars({ rows }: { rows: Array<{ label: string; values: num
   );
 }
 
-export function BarList({ rows, color = 'var(--night)' }: { rows: Array<{ label: string; sub?: string; value: number }>; color?: string }) {
+export function BarList({ rows, color = 'var(--chart-3)' }: { rows: Array<{ label: string; sub?: string; value: number }>; color?: string }) {
   const { on, node } = useTip();
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
@@ -115,20 +116,20 @@ export function Columns({ values, labels, color = 'var(--ink-3)', unit }: { valu
   return (
     <div className="cols">
       <svg viewBox={`0 0 ${W} ${H + 24}`} width="100%" role="img" aria-label={`Distribution: ${values.map((v, i) => `${labels[i]}: ${v}`).join(', ')}`}>
-        <line x1={0} x2={W} y1={H} y2={H} stroke="var(--line-strong)" strokeWidth={1} />
+        <line x1={0} x2={W} y1={H} y2={H} style={{ stroke: 'var(--line-strong)' }} strokeWidth={1} />
         {values.map((v, i) => {
           const h = (v / max) * (H - 20);
           const x = i * (bw + gap);
           return (
             <g key={i}>
               <rect x={x} y={0} width={bw} height={H} fill="transparent" {...on(`${labels[i]}: ${v} ${unit}${v === 1 ? '' : 's'}`)} />
-              {v > 0 && <path d={roundedTop(x, H - h, bw, h, 4)} fill={color} pointerEvents="none" />}
+              {v > 0 && <path d={roundedTop(x, H - h, bw, h, 4)} style={{ fill: color }} pointerEvents="none" />}
               {v > 0 && (
-                <text x={x + bw / 2} y={H - h - 6} textAnchor="middle" fontSize={12} fill="var(--ink-soft)" pointerEvents="none">
+                <text x={x + bw / 2} y={H - h - 6} textAnchor="middle" fontSize={12} style={{ fill: 'var(--ink-soft)' }} pointerEvents="none">
                   {v}
                 </text>
               )}
-              <text x={x + bw / 2} y={H + 17} textAnchor="middle" fontSize={12} fill="var(--ink-soft)">
+              <text x={x + bw / 2} y={H + 17} textAnchor="middle" fontSize={12} style={{ fill: 'var(--ink-soft)' }}>
                 {labels[i]}
               </text>
             </g>

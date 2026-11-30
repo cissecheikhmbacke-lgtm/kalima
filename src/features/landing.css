@@ -3,7 +3,7 @@
   Colors are the design tokens; a few mockup-only greys are written as they are.
 */
 .lp {
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   /* clip, not hidden: hidden would make .lp a scroll container and break the sticky nav. */
   overflow-x: clip;
@@ -14,14 +14,14 @@
 
 /* Notebook grid, used by the hero and the final call to action. */
 .lp-grid {
-  background-color: #f7f9fc;
-  background-image: linear-gradient(#e3e9f1 1px, transparent 1px), linear-gradient(90deg, #e3e9f1 1px, transparent 1px);
+  background-color: var(--hero-bg);
+  background-image: linear-gradient(var(--hero-grid) 1px, transparent 1px), linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
   background-size: 28px 28px;
 }
 
 /* 1. Announcement */
 .lp-announce {
-  background: var(--night);
+  background: var(--banner);
   color: #fff;
   font-size: 13.5px;
   display: flex;
@@ -33,6 +33,7 @@
   text-align: center;
 }
 .lp-announce__new {
+  color: var(--on-blue);
   background: var(--blue);
   border-radius: var(--r-pill);
   padding: 1px 8px;
@@ -67,7 +68,7 @@
     backdrop-filter 200ms ease-out;
 }
 .lp-navbar.is-scrolled {
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: var(--glass);
   border-bottom-color: var(--line);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
@@ -100,7 +101,7 @@
 .lp-hero-wrap__fade {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 60% 55% at 50% 38%, rgba(247, 249, 252, 0) 0%, rgba(247, 249, 252, 0.6) 60%, #f7f9fc 100%);
+  background: var(--hero-fade);
   pointer-events: none;
 }
 /* Faint handwriting around the hero (LandingDoodles.tsx). Placed outside the text column
@@ -113,7 +114,7 @@
 .lp-doodle {
   position: absolute;
   font-family: var(--font-hand);
-  color: var(--doodle, #c9d5e4);
+  color: var(--doodle);
   pointer-events: none;
   white-space: nowrap;
   line-height: 1;
@@ -179,9 +180,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  border-color: var(--night);
-  background: var(--night);
-  color: #fff;
+  border-color: var(--fill-dark);
+  background: var(--fill-dark);
+  color: var(--on-fill-dark);
   font-weight: 600;
 }
 .lp-nav {
@@ -217,14 +218,26 @@
   gap: 4px;
   padding: 0 15px;
   border-radius: var(--r-pill);
-  background: #fff;
-  border: 1px solid #e6ebf1;
+  background: var(--surface);
+  border: 1px solid var(--line-card);
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
 }
 .lp-pill:hover {
   border-color: var(--line-strong);
+}
+.lp-nav .lp-nav__theme {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line-card);
+  background: var(--surface);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 .lp-nav .lp-nav__install {
   height: 36px;
@@ -259,18 +272,18 @@
   font-size: 15px;
 }
 .lp .lp-btn--night {
-  background: var(--night);
-  color: #fff;
+  background: var(--fill-dark);
+  color: var(--on-fill-dark);
 }
 .lp .lp-btn--blue {
   background: var(--blue);
-  color: #fff;
+  color: var(--on-blue);
 }
 .lp .lp-btn--blue:hover {
   background: var(--blue-hover);
 }
 .lp .lp-btn--outlined {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line-strong);
   color: var(--ink);
 }
@@ -290,8 +303,8 @@
   gap: 8px;
   padding: 6px 14px;
   border-radius: var(--r-pill);
-  background: #fff;
-  border: 1px solid #e6ebf1;
+  background: var(--surface);
+  border: 1px solid var(--line-card);
   font-size: 13px;
   color: var(--ink-2);
   margin-bottom: 22px;
@@ -308,7 +321,7 @@
   letter-spacing: -2.6px;
   margin: 0 0 18px;
   font-weight: 700;
-  color: var(--night);
+  color: var(--heading);
 }
 .lp-lede {
   font-size: 18px;
@@ -332,10 +345,10 @@
   padding: 0 24px 80px;
 }
 .lp-frame {
-  background: #fff;
+  background: var(--surface);
   border-radius: 22px;
   box-shadow: 0 30px 70px rgba(10, 22, 40, 0.14);
-  border: 1px solid #e1e6ec;
+  border: 1px solid var(--line-card);
   display: flex;
   overflow: hidden;
   flex-wrap: wrap;
@@ -361,7 +374,7 @@
   height: 22px;
   border-radius: 7px;
   background: var(--blue);
-  color: #fff;
+  color: var(--on-blue);
   font-size: 10px;
   font-weight: 700;
   display: flex;
@@ -393,7 +406,7 @@
   border-radius: var(--r-pill);
   border: 1px solid var(--line);
   color: var(--ink-2);
-  background: #fff;
+  background: var(--surface);
 }
 .lp-chip--blue {
   font-weight: 600;
@@ -403,7 +416,7 @@
 }
 .lp-frame__composer {
   margin-top: auto;
-  border: 1px solid #e1e6ec;
+  border: 1px solid var(--line-card);
   border-radius: 16px;
   padding: 10px 12px;
   font-size: 13px;
@@ -417,7 +430,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--night);
+  background: var(--fill-dark);
 }
 .lp-frame__board {
   flex: 1 1 420px;
@@ -429,18 +442,18 @@
 /* The paper of the landing boards (40 px rows as in the mockup). */
 .lp-paper {
   border-radius: 14px;
-  border: 1px solid #e1e6ec;
+  border: 1px solid var(--line-card);
   padding: 0 20px;
-  background: repeating-linear-gradient(#fff 0 39px, #dce5f0 39px 40px);
+  background: repeating-linear-gradient(var(--paper-bg) 0 39px, var(--paper-rule) 39px 40px);
   font-family: var(--font-hand);
 }
 .lp-paper.paper--grid {
   background:
     linear-gradient(var(--paper-grid) 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(90deg, var(--paper-grid) 1px, #fff 1px) 0 0 / 20px 20px;
+    linear-gradient(90deg, var(--paper-grid) 1px, var(--paper-bg) 1px) 0 0 / 20px 20px;
 }
 .lp-paper.paper--plain {
-  background: #fff;
+  background: var(--paper-bg);
 }
 .lp-paper__row {
   height: 40px;
@@ -587,7 +600,7 @@
   letter-spacing: -1.4px;
   line-height: 1.1;
   margin: 10px 0 10px;
-  color: var(--night);
+  color: var(--heading);
 }
 .lp-h2--46 {
   font-size: 42px;
@@ -625,15 +638,15 @@
   font-size: 14px;
   font-weight: 600;
   padding: 0 18px;
-  border: 1px solid #e1e6ec;
-  background: #fff;
+  border: 1px solid var(--line-card);
+  background: var(--surface);
   color: var(--ink-2);
   cursor: pointer;
 }
 .lp-tab.is-on {
-  border-color: var(--night);
-  background: var(--night);
-  color: #fff;
+  border-color: var(--fill-dark);
+  background: var(--fill-dark);
+  color: var(--on-fill-dark);
 }
 .lp-level {
   display: flex;
@@ -645,7 +658,7 @@
   flex: 1 1 320px;
   min-width: 0;
   border-radius: 20px;
-  background: #f4f6f9;
+  background: var(--surface-card);
   padding: 26px;
   display: flex;
   flex-direction: column;
@@ -658,12 +671,12 @@
 .lp-level__q {
   font-size: 20px;
   font-weight: 700;
-  color: var(--night);
+  color: var(--heading);
   line-height: 1.3;
 }
 .lp-level__hint {
   font-size: 15px;
-  color: #3a4654;
+  color: var(--ink-2);
   line-height: 1.6;
 }
 .lp-level__chips {
@@ -680,7 +693,7 @@
    152 px) sits on them and the lines start on the rule under it. */
 .lp-paper.lp-paper--level {
   --row: 38px;
-  background: repeating-linear-gradient(#fff 0 37px, #dce5f0 37px 38px);
+  background: repeating-linear-gradient(var(--paper-bg) 0 37px, var(--paper-rule) 37px 38px);
 }
 .lp-paper--level .lp-paper__row {
   height: 38px;
@@ -693,7 +706,7 @@
 .lp-science {
   position: relative;
   padding: 96px 32px 0;
-  background: linear-gradient(180deg, #ffffff 0%, #f3f6fb 34%, #c7d4e6 62%, #2a3b57 82%, #0a1628 100%);
+  background: var(--science-grad);
 }
 .lp-science__inner {
   max-width: 1100px;
@@ -707,8 +720,8 @@
 }
 .lp-stat {
   position: relative;
-  background: #fff;
-  border: 1px solid #e3e9f1;
+  background: var(--surface);
+  border: 1px solid var(--line-card);
   border-radius: 24px;
   padding: 28px 22px 22px;
   min-height: 250px;
@@ -730,7 +743,7 @@
   font-weight: 800;
   letter-spacing: -3.5px;
   line-height: 1;
-  color: var(--night);
+  color: var(--heading);
   transition: color 0.3s;
 }
 .lp-stat__unit {
@@ -866,7 +879,7 @@
 }
 .lp-science__next {
   background: var(--blue);
-  color: #fff;
+  color: var(--on-blue);
 }
 .lp-science__solve {
   border: 1px solid #2a3b57;
@@ -881,7 +894,7 @@
   gap: 16px;
 }
 .lp-how {
-  background: #f4f6f9;
+  background: var(--surface-card);
   border-radius: 20px;
   padding: 24px;
   display: flex;
@@ -910,8 +923,8 @@
   padding: 14px;
 }
 .lp-how__visual--doc {
-  background: #fff;
-  border: 1px solid #e6ebf1;
+  background: var(--surface);
+  border: 1px solid var(--line-card);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -927,8 +940,8 @@
   width: 26px;
   height: 32px;
   border-radius: 5px;
-  background: #fdecec;
-  color: #c02626;
+  background: var(--danger-tint);
+  color: var(--danger);
   font-size: 9px;
   font-weight: 700;
   display: flex;
@@ -947,7 +960,7 @@
   font-weight: 600;
 }
 .lp-how__visual--night {
-  background: var(--night);
+  background: var(--banner);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -967,15 +980,15 @@
   color: #8db8fa;
 }
 .lp-how__visual--bars {
-  background: #fff;
-  border: 1px solid #e6ebf1;
+  background: var(--surface);
+  border: 1px solid var(--line-card);
   display: flex;
   align-items: flex-end;
   gap: 10px;
 }
 .lp-how__visual--bars span {
   flex: 1;
-  background: #dce8fb;
+  background: var(--blue-soft-border);
   border-radius: 6px;
 }
 .lp-how__visual--bars span.is-on {
@@ -996,17 +1009,17 @@
   gap: 18px;
 }
 .lp-vs--today {
-  background: #f4f6f9;
+  background: var(--surface-card);
 }
 .lp-vs--kalima {
-  background: var(--night);
+  background: var(--banner);
   color: #fff;
 }
 .lp-vs__visual {
   height: 150px;
   border-radius: 16px;
-  background: #fff;
-  border: 1px solid #e6ebf1;
+  background: var(--surface);
+  border: 1px solid var(--line-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1048,12 +1061,12 @@
   font-weight: 700;
   padding: 4px 12px;
   border-radius: var(--r-pill);
-  background: #e1e6ec;
-  color: #3a4654;
+  background: var(--surface-3);
+  color: var(--ink-2);
 }
 .lp-vs--kalima .lp-vs__tag {
   background: var(--blue);
-  color: #fff;
+  color: var(--on-blue);
 }
 .lp-vs ul,
 .lp-checks {
@@ -1080,7 +1093,7 @@
   margin-top: 2px;
 }
 .lp-vs--today li svg {
-  color: #9aa5b1;
+  color: var(--ink-4);
 }
 .lp-vs--kalima li svg {
   color: #5b9df7;
@@ -1111,10 +1124,10 @@
   flex: 1 1 420px;
   min-width: 0;
   border-radius: 22px;
-  border: 1px solid #e1e6ec;
+  border: 1px solid var(--line-card);
   box-shadow: 0 20px 50px rgba(10, 22, 40, 0.08);
   padding: 22px;
-  background: #fff;
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1153,11 +1166,11 @@
 
 /* 10. Schools */
 .lp-schools {
-  background: #f4f6f9;
+  background: var(--surface-card);
   padding: 70px 0;
 }
 .lp-school {
-  background: #fff;
+  background: var(--surface);
   border-radius: 18px;
   padding: 22px;
 }
@@ -1219,7 +1232,7 @@
   border-radius: 26px;
   padding: 56px 32px;
   text-align: center;
-  border: 1px solid #e3e9f1;
+  border: 1px solid var(--line-card);
 }
 .lp-final .lp-h2 {
   margin: 0 0 12px;
@@ -1253,7 +1266,7 @@
   align-items: center;
   gap: 8px;
   font-size: 16px;
-  color: var(--night);
+  color: var(--heading);
 }
 .lp .lp-footer__brand b {
   color: inherit;
@@ -1324,8 +1337,22 @@
     margin-right: 0;
   }
   .lp-nav__login,
-  .lp-nav .lp-nav__install {
+  .lp-nav .lp-nav__install,
+  .lp-nav .lp-nav__theme {
     display: none;
+  }
+  .lp-menu .lp-menu__theme {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 600 16px var(--font-ui);
+    cursor: pointer;
   }
   .lp-menu .lp-menu__install {
     margin-top: 10px;
@@ -1563,13 +1590,13 @@
   .lp-science {
     padding: 56px 20px 0;
     /* The stacked cards make the section tall: the dark end starts later than on desktop. */
-    background: linear-gradient(180deg, #ffffff 0%, #f3f6fb 30%, #dfe7f2 72%, #2a3b57 86%, #0a1628 96%);
+    background: var(--science-grad-phone);
   }
   .lp-science__also {
     margin-top: 16px;
     padding: 10px 14px;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.8);
+    background: var(--glass);
   }
   .lp-stat {
     min-height: 0;

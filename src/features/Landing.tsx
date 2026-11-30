@@ -24,6 +24,7 @@ import { cx } from '../ui/components';
 import { Doodles } from './LandingDoodles';
 import { withTerms } from '../ui/Term';
 import { InstallButton } from '../ui/install';
+import { ThemeToggle } from '../ui/theme';
 import { CountUp, prefersReducedMotion, useReveal, useSeen } from '../ui/reveal';
 import { FigureView, figureTiming } from '../ui/Sheet';
 import type { Figure } from '../domain/figure';
@@ -368,6 +369,7 @@ function LandingNav() {
         </div>
         <span className="grow" />
         <InstallButton className="lp-nav__install" />
+        <ThemeToggle className="lp-nav__theme" />
         <Link to="/teach" className="lp-nav__login">
           Log in
         </Link>
@@ -399,6 +401,7 @@ function LandingNav() {
               Log in
             </Link>
             <InstallButton className="lp-menu__install" onDone={() => setMenu(false)} />
+            <ThemeToggle className="lp-menu__theme" withLabel />
           </div>
         </>
       )}
@@ -433,8 +436,8 @@ function W({ children, delay, pen = true }: { children: React.ReactNode; delay: 
       </span>
       {pen && (
         <svg className="lp-w__pen" viewBox="0 0 24 24" style={style} aria-hidden>
-          <path d="M3 21l4-1 11-11-3-3L4 17z" fill="#0A1628" />
-          <path d="M14 6l3 3" stroke="#fff" strokeWidth="1.2" />
+          <path d="M3 21l4-1 11-11-3-3L4 17z" style={{ fill: 'var(--pen-ink)' }} />
+          <path d="M14 6l3 3" style={{ stroke: 'var(--pen-line)' }} strokeWidth="1.2" />
         </svg>
       )}
     </span>

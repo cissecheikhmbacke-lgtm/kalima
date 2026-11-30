@@ -420,8 +420,8 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
 function PenIcon({ className = 'sheet__pen' }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden>
-      <path d="M3 21l4-1 11-11-3-3L4 17z" fill="#0A1628" />
-      <path d="M14 6l3 3" stroke="#fff" strokeWidth="1.2" />
+      <path d="M3 21l4-1 11-11-3-3L4 17z" style={{ fill: 'var(--pen-ink)' }} />
+      <path d="M14 6l3 3" style={{ stroke: 'var(--pen-line)' }} strokeWidth="1.2" />
     </svg>
   );
 }
@@ -603,8 +603,8 @@ export function FigureView({ figure, animate }: { figure: Figure; animate: boole
             } as CSSProperties
           }
         >
-          <path d="M3 21l4-1 11-11-3-3L4 17z" fill="#0A1628" />
-          <path d="M14 6l3 3" stroke="#fff" strokeWidth="1.2" />
+          <path d="M3 21l4-1 11-11-3-3L4 17z" style={{ fill: 'var(--pen-ink)' }} />
+          <path d="M14 6l3 3" style={{ stroke: 'var(--pen-line)' }} strokeWidth="1.2" />
         </svg>
       )}
     </div>

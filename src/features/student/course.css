@@ -22,7 +22,7 @@
   gap: 18px;
   padding: 26px 28px;
   border-radius: 24px;
-  background: var(--night);
+  background: var(--banner);
   color: #fff;
 }
 .course-banner__tile {
@@ -74,7 +74,7 @@
   padding: 0 18px;
   border-radius: var(--r-pill);
   background: var(--blue);
-  color: #fff;
+  color: var(--on-blue);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -110,7 +110,7 @@
 .course__h2 {
   font-size: 17px;
   font-weight: 700;
-  color: var(--night);
+  color: var(--heading);
   letter-spacing: 0;
 }
 .course__col > .course__h2:not(:first-child) {
@@ -155,8 +155,8 @@
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: var(--night);
-  color: #fff;
+  background: var(--fill-dark);
+  color: var(--on-fill-dark);
 }
 .c-assign__text,
 .c-chat__text,
@@ -218,8 +218,8 @@
   border-radius: var(--r-pill);
 }
 .badge--night {
-  background: var(--night);
-  color: #fff;
+  background: var(--fill-dark);
+  color: var(--on-fill-dark);
 }
 .badge--blue {
   background: var(--blue-tint);
@@ -268,7 +268,7 @@
 .c-rules__title {
   font-size: 15px;
   font-weight: 700;
-  color: var(--night);
+  color: var(--heading);
   margin-bottom: 8px;
 }
 .c-rules ul {

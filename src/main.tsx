@@ -15,12 +15,15 @@ import { App } from './app/App';
 import { startSync } from './data/sync';
 import { registerSW } from 'virtual:pwa-register';
 import { captureInstallPrompt } from './ui/install';
+import { startTheme } from './ui/theme';
 
 // The service worker (vite-plugin-pwa, autoUpdate): when a new deploy's worker takes control,
 // the page reloads once so the student never runs an old cached build. A no-op in dev.
 registerSW({ immediate: true });
 // Keep Chrome's install prompt for the "Install app" buttons (it fires once, early).
 captureInstallPrompt();
+// Light or dark (index.html already set it before this script ran); follows the system until a choice is made.
+startTheme();
 
 startSync();
 

@@ -32,6 +32,7 @@ import { cx } from '../ui/components';
 import { useRouteFade } from '../ui/reveal';
 import { terms } from '../ui/Term';
 import { InstallButton } from '../ui/install';
+import { ThemeToggle } from '../ui/theme';
 
 // ---------- open / closed state ----------
 
@@ -222,7 +223,10 @@ function WhoAmI({ name, role }: { name: string; role: string }) {
         <Icon size={14} aria-hidden />
         <span data-testid="device-chip">{terms(label)}</span>
       </button>
-      <InstallButton className="side-install" />
+      <div className="side__tools">
+        <InstallButton className="side-install" />
+        <ThemeToggle className="icon-btn" />
+      </div>
     </div>
   );
 }

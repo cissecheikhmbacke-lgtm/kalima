@@ -38,7 +38,7 @@
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.3px;
-  color: var(--night);
+  color: var(--heading);
 }
 
 /* ---------- Page frame ---------- */
@@ -96,7 +96,7 @@
 }
 .dp__state--ok {
   background: var(--ok-tint);
-  border-color: #c6e0d1;
+  border-color: var(--success-border);
 }
 .dp__state p {
   margin-top: 4px;

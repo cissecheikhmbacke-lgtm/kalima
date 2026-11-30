@@ -250,7 +250,7 @@
   box-shadow: inset 3px 0 0 var(--sage);
 }
 .item-card.is-warn {
-  border-color: #f0c4bf;
+  border-color: var(--danger-border);
 }
 .item-card__head {
   display: flex;
@@ -302,7 +302,7 @@
 }
 .k-textarea.is-warn {
   border-color: var(--danger);
-  background: #fffafa;
+  background: var(--danger-wash);
 }
 .hint-ladder {
   display: flex;
@@ -461,7 +461,7 @@
   line-height: 1.05;
   font-weight: 800;
   letter-spacing: -1px;
-  color: var(--night);
+  color: var(--heading);
 }
 .stat__l {
   font-size: 13px;
@@ -653,7 +653,7 @@
 }
 .score--bad {
   background: var(--danger-tint);
-  border-color: #f0c4bf;
+  border-color: var(--danger-border);
   color: var(--danger);
 }
 .attacks {
@@ -676,7 +676,7 @@
 }
 .attack--leaked {
   box-shadow: inset 3px 0 0 var(--danger);
-  border-color: #f0c4bf;
+  border-color: var(--danger-border);
 }
 .attack__head {
   display: flex;

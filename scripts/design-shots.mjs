@@ -1,4 +1,4 @@
-// Design screenshots: node scripts/design-shots.mjs [name ...] (dev server on :5173).
+// Design screenshots: node scripts/design-shots.mjs [name ...] (dev server on :5173). DARK=1 for the dark theme.
 // Joins the demo classes first, then saves docs/screenshots/<name>-<w>x<h>.png for each
 // scenario, to compare side by side with design/screens/. WIDTH/HEIGHT env override 1440x900.
 import { chromium } from '@playwright/test';
@@ -10,11 +10,17 @@ const only = process.argv.slice(2);
 
 const browser = await chromium.launch({ channel: 'chrome' });
 // Under 760 px the page is a phone: touch, no hover (the research cards open by scrolling).
-const page = await browser.newPage({ viewport: { width: W, height: H }, ...(W < 760 ? { isMobile: true, hasTouch: true } : {}) });
+// DARK=1: the dark theme (the system setting Kalima follows by default); files end in -dark.
+const DARK = Boolean(process.env.DARK);
+const page = await browser.newPage({
+  viewport: { width: W, height: H },
+  colorScheme: DARK ? 'dark' : 'light',
+  ...(W < 760 ? { isMobile: true, hasTouch: true } : {}),
+});
 // Screenshots never call the cloud AI (the Gemini quota is kept for the demo).
 await page.route(/firebasevertexai\.googleapis\.com/, (r) => r.abort());
 const shot = async (name, opts = {}) => {
-  await page.screenshot({ path: `docs/screenshots/${name}-${W}x${H}.png`, ...opts });
+  await page.screenshot({ path: `docs/screenshots/${name}${DARK ? '-dark' : ''}-${W}x${H}.png`, ...opts });
   console.log('saved', name);
 };
 async function join(code) {

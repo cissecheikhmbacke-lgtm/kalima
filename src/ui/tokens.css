@@ -41,6 +41,7 @@
 }
 
 :root {
+  color-scheme: light;
   /* ---------- Palette ---------- */
   --night: #0a1628; /* logo, dark buttons, banners */
   --blue: #1877f2; /* the accent: tutor ink, primary actions */
@@ -140,4 +141,110 @@
   --accent: var(--blue);
   --accent-text: var(--blue-text);
   --accent-tint: var(--blue-tint);
+
+  /* ---------- Theme roles (light values; the dark ones are below) ---------- */
+  --heading: #0a1628; /* titles: night in light, ink in dark */
+  --fill-dark: #0a1628; /* dark-filled controls (primary buttons, selected pills, toasts) */
+  --on-fill-dark: #ffffff;
+  --on-blue: #ffffff; /* text on blue buttons */
+  --banner: #0a1628; /* night banners stay night in both themes */
+  --banner-border: transparent;
+  --line-card: #e1e6ec; /* card and frame borders */
+  --line-panel: #eceff3; /* sidebar and board panel edges */
+  --surface-card: #f4f6f9; /* grey cards of the landing */
+  --paper-bg: #ffffff; /* the board's paper */
+  --swatch-line: #b9c8db; /* lines of the small paper swatches */
+  --tutor-note: #4a7fd0; /* the tutor's side notes on the paper */
+  --pen-ink: #0a1628; /* the pen icon that rides the writing */
+  --pen-line: #ffffff;
+  --logo-board: #0a1628;
+  --logo-ink: #ffffff;
+  --success-border: #c9e9d3;
+  --danger-border: #f1c4c4;
+  --danger-wash: #fffafa;
+  --chart-1: #9ec3f8;
+  --chart-2: #1877f2;
+  --chart-3: #0a1628;
+  --doodle: #c9d5e4; /* the faint handwriting around the hero */
+  --hero-bg: #f7f9fc;
+  --hero-grid: #e3e9f1;
+  --hero-fade: radial-gradient(ellipse 60% 55% at 50% 38%, rgba(247, 249, 252, 0) 0%, rgba(247, 249, 252, 0.6) 60%, #f7f9fc 100%);
+  --glass: rgba(255, 255, 255, 0.86); /* the landing nav once scrolled */
+  --science-grad: linear-gradient(180deg, #ffffff 0%, #f3f6fb 34%, #c7d4e6 62%, #2a3b57 82%, #0a1628 100%);
+  --science-grad-phone: linear-gradient(180deg, #ffffff 0%, #f3f6fb 30%, #dfe7f2 72%, #2a3b57 86%, #0a1628 96%);
 }
+
+/* ---------- Dark theme ----------
+   Set on <html data-theme="dark"> before React renders (index.html), following the system
+   unless the user picked a theme (ui/theme.ts). The board becomes a chalkboard: dark paper,
+   faint rules, light student ink, light blue tutor ink and marks. Night banners stay night,
+   with a thin border so they don't melt into the page. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --blue: #4d9bff;
+  --blue-hover: #6aaeff;
+  --blue-text: #6aaeff;
+  --blue-tint: rgba(77, 155, 255, 0.14);
+  --blue-soft-border: rgba(77, 155, 255, 0.32);
+  --ink: #e7edf5;
+  --ink-2: #a9b6c7;
+  --ink-3: #8a99ad;
+  --ink-4: #5f6f85;
+  --line: #1f2e45;
+  --line-soft: #18263a;
+  --line-strong: #2a3b55;
+  --surface: #0b1422;
+  --surface-2: #0f1b2d;
+  --surface-3: #16243a;
+  --selected: #1a2b44;
+
+  --paper-rule: rgba(255, 255, 255, 0.08);
+  --paper-grid: rgba(255, 255, 255, 0.06);
+  --student-ink: #e7edf5;
+  --tutor-ink: #6aaeff;
+
+  --success: #22c55e;
+  --success-text: #4ade80;
+  --success-tint: rgba(34, 197, 94, 0.14);
+  --warning: #f5a524;
+  --warning-tint: rgba(245, 165, 36, 0.14);
+  --danger: #f87171;
+  --danger-tint: rgba(248, 113, 113, 0.14);
+
+  --shadow-sheet: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-composer: 0 4px 18px rgba(0, 0, 0, 0.35);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
+  --shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 40px rgba(0, 0, 0, 0.45);
+
+  --heading: #e7edf5;
+  --fill-dark: #e7edf5;
+  --on-fill-dark: #0a1628;
+  /* White on #4D9BFF is 2.9:1: blue buttons carry night text in the dark theme. */
+  --on-blue: #0a1628;
+  --banner: #0a1628;
+  --banner-border: #1f2e45;
+  --line-card: #1f2e45;
+  --line-panel: #1f2e45;
+  --surface-card: #0f1b2d;
+  --paper-bg: #0f1b2d;
+  --swatch-line: #3a4d68;
+  --tutor-note: #8fc0ff;
+  --pen-ink: #e7edf5;
+  --pen-line: #0f1b2d;
+  --logo-board: #ffffff;
+  --logo-ink: #0a1628;
+  --success-border: rgba(74, 222, 128, 0.3);
+  --danger-border: rgba(248, 113, 113, 0.35);
+  --danger-wash: rgba(248, 113, 113, 0.06);
+  --chart-1: #2b4c7e;
+  --chart-2: #4d9bff;
+  --chart-3: #e7edf5;
+  --doodle: #22344d;
+  --hero-bg: #0b1422;
+  --hero-grid: rgba(255, 255, 255, 0.05);
+  --hero-fade: radial-gradient(ellipse 60% 55% at 50% 38%, rgba(11, 20, 34, 0) 0%, rgba(11, 20, 34, 0.6) 60%, #0b1422 100%);
+  --glass: rgba(11, 20, 34, 0.82);
+  --science-grad: linear-gradient(180deg, #0b1422 0%, #0a1628 100%);
+  --science-grad-phone: linear-gradient(180deg, #0b1422 0%, #0a1628 100%);
+}
+
