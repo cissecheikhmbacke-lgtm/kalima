@@ -29,6 +29,7 @@ import type { ClassDoc } from '../domain/schemas';
 import { getTeacherName } from '../features/teacher/TeacherHome';
 import { cx } from '../ui/components';
 import { useRouteFade } from '../ui/reveal';
+import { terms } from '../ui/Term';
 
 // ---------- open / closed state ----------
 
@@ -185,7 +186,7 @@ function WhoAmI({ name, role }: { name: string; role: string }) {
       </div>
       <button type="button" className="side-device" onClick={openPanel} aria-label={`${label}. Open device panel`} data-testid="device-status">
         <Icon size={14} aria-hidden />
-        <span data-testid="device-chip">{label}</span>
+        <span data-testid="device-chip">{terms(label)}</span>
       </button>
     </div>
   );

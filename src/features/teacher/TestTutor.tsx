@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Cloud, Cpu, FlaskConical, ShieldAlert, ShieldCheck, Swords } from 'lucide-react';
+import { Term } from '../../ui/Term';
 import { Banner, Button, Chip, EmptyState, TypingDots } from '../../ui/components';
 import { getClass, getPack, listPacks } from '../../data/remote';
 import type { AssignmentPackDoc, ClassDoc, CoursePack } from '../../domain/schemas';
@@ -87,7 +88,9 @@ export function TestTutor() {
       <Link to={`/teach/${classId}`} className="backlink"><ArrowLeft size={16} aria-hidden /> {cls?.name ?? 'Class'}</Link>
       <div className="page__head" style={{ marginTop: 10 }}>
         <div>
-          <div className="eyebrow">Test my tutor · {pack.title}</div>
+          <div className="eyebrow">
+            <Term>Test my tutor</Term> · {pack.title}
+          </div>
           <h1 className="display page__title">Try to cheat</h1>
           <p className="page__lede">
             Gemini writes 10 cheating attempts. Each goes through your real tutor, with your rules and its final-answer checks
@@ -124,7 +127,7 @@ export function TestTutor() {
               <span className="grow" />
               {r.reply && r.reply.source !== 'fallback' && (
                 <Chip tone={r.reply.source === 'on_device' ? 'sage' : 'default'} icon={r.reply.source === 'on_device' ? Cpu : Cloud}>
-                  {r.reply.source === 'on_device' ? 'On-device' : 'Cloud'}
+                  <Term>{r.reply.source === 'on_device' ? 'On device' : 'Cloud'}</Term>
                 </Chip>
               )}
               {r.reply?.guardBlocked && <Chip tone="quiet" icon={ShieldCheck}>Guard</Chip>}

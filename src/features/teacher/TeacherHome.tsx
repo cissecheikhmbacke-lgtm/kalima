@@ -137,7 +137,7 @@ export function TeacherHome() {
         <div className="class-grid">
           {classes.map((c) => (
             <Link key={c.id} to={`/teach/${c.id}`} className="k-card k-card--link class-card" data-testid="teacher-class">
-              <div className="class-card__code" aria-label={`Class code ${c.code}`}>{c.code}</div>
+              <div className="class-card__code" aria-label={`Class code ${c.code}`} translate="no">{c.code}</div>
               <div className="grow">
                 <h3 className="class-card__name">{c.name}</h3>
                 <p className="small muted">{c.teacherName} · {c.level === 'university' ? 'University' : 'School'}</p>

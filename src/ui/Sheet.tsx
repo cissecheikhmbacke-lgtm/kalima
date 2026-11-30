@@ -275,7 +275,7 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
 
   if (plain)
     return (
-      <section className="sheet sheet--plain" aria-label={`Board: ${title}`} data-testid="sheet">
+      <section className="sheet sheet--plain" aria-label={`Board: ${title}`} data-testid="sheet" translate="no">
         <div className="sheet__plainhead">
           <span>{title}</span>
           {progress && <span>{progress}</span>}
@@ -302,7 +302,7 @@ export function Sheet({ title, progress, rows, runKey, plain = false, erasing = 
     );
 
   return (
-    <section ref={boxRef} className="sheet" aria-label={`Board: ${title}`} data-testid="sheet">
+    <section ref={boxRef} className="sheet" aria-label={`Board: ${title}`} data-testid="sheet" translate="no">
       <div
         ref={paperRef}
         key={String(run.key)}

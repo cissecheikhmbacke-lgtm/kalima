@@ -7,6 +7,7 @@
   "Open on the board".
 */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Term } from '../../ui/Term';
 import { AlertTriangle, BookMarked, Cloud, Cpu, ListChecks, Lightbulb, NotebookPen, RotateCw, Send } from 'lucide-react';
 import { Button, TypingDots, cx } from '../../ui/components';
 import { LogoMark } from '../../ui/Logo';
@@ -80,7 +81,15 @@ export function Conversation(p: Props) {
   return (
     <div className="convo" aria-live="polite">
       <div className="convo__mode" data-testid="mode-line">
-        {p.isAssignment ? 'Assignment · hints only' : 'Revision · full explanations'}
+        {p.isAssignment ? (
+          <>
+            <Term>Assignment</Term> · hints only
+          </>
+        ) : (
+          <>
+            <Term>Revision</Term> · full explanations
+          </>
+        )}
       </div>
       {p.top}
 
@@ -229,12 +238,12 @@ function TutorMessage({
           {concept && <span className="chip">{concept}</span>}
           {m.source === 'on_device' && (
             <span className="chip" title="Computed on this computer. Nothing was sent." data-testid={latest ? 'inference-chip' : undefined}>
-              <Cpu size={12} aria-hidden /> On device
+              <Cpu size={12} aria-hidden /> <Term>On device</Term>
             </span>
           )}
           {m.source === 'in_cloud' && (
             <span className="chip" title={m.sourceReason ?? 'Computed in the cloud'} data-testid={latest ? 'inference-chip' : 'msg-source'}>
-              <Cloud size={12} aria-hidden /> Cloud
+              <Cloud size={12} aria-hidden /> <Term>Cloud</Term>
             </span>
           )}
           {m.source === 'pack' && (

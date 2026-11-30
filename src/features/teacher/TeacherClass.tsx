@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, BarChart3, BookOpen, Copy, FlaskConical, Inbox, Layers, PencilLine, Plus } from 'lucide-react';
+import { Term } from '../../ui/Term';
 import { Banner, Button, Chip, EmptyState, Tabs, TypingDots, useToast } from '../../ui/components';
 import { getClass, listPacks, listQuestions, type QuestionDoc } from '../../data/remote';
 import type { ClassDoc, PackDoc } from '../../domain/schemas';
@@ -70,7 +71,9 @@ export function TeacherClass() {
             data-testid="class-code"
           >
             <span className="code-display__label">Class code</span>
-            <span className="code-display__code">{cls.code}</span>
+            <span className="code-display__code" translate="no">
+              {cls.code}
+            </span>
             <Copy size={15} aria-hidden />
           </button>
         )}
@@ -79,7 +82,7 @@ export function TeacherClass() {
       {params.get('demo') === '1' && (
         <div style={{ marginBottom: 20 }}>
           <Banner kind="info">
-            This is your copy of the demo class, with Ms. Diallo&apos;s packs already published. Try “Test my tutor” on the assignment, then
+            This is your copy of the demo class, with Ms. Diallo&apos;s packs already published. Try “<Term>Test my tutor</Term>” on the assignment, then
             open the Report tab.
           </Banner>
         </div>
@@ -137,7 +140,7 @@ function PacksTab({ classId, packs, onNew }: { classId: string; packs: PackDoc[]
               </div>
               {p.kind === 'assignment' && (
                 <Link to={`/teach/${classId}/pack/${p.id}/test`} className="k-btn k-btn--secondary k-btn--sm" data-testid="test-tutor-link">
-                  <FlaskConical aria-hidden /> Test my tutor
+                  <FlaskConical aria-hidden /> <Term>Test my tutor</Term>
                 </Link>
               )}
               <Link to={`/teach/${classId}/pack/${p.id}`} className="k-btn k-btn--ghost k-btn--sm">

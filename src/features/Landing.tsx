@@ -22,6 +22,7 @@ import { LogoMark } from '../ui/Logo';
 import { useSheetPrefs } from '../ui/sheetPrefs';
 import { cx } from '../ui/components';
 import { Doodles } from './LandingDoodles';
+import { withTerms } from '../ui/Term';
 import { CountUp, prefersReducedMotion, useReveal, useSeen } from '../ui/reveal';
 import { FigureView, figureTiming } from '../ui/Sheet';
 import type { Figure } from '../domain/figure';
@@ -42,7 +43,7 @@ function RSection(props: React.HTMLAttributes<HTMLElement>) {
 }
 
 export function Landing() {
-  return (
+  return withTerms(
     <div className="lp">
       <div className="lp-announce">
         <span className="lp-announce__new">New</span>
@@ -337,7 +338,7 @@ function LandingNav() {
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
-  return (
+  return withTerms(
     <header className={cx('lp-navbar', scrolled && 'is-scrolled')} data-testid="lp-navbar">
       <nav className="lp-nav lp-enter lp-enter--fade" aria-label="Main">
         <Link to="/" className="lp-nav__brand" aria-label="Kalima home">
@@ -374,7 +375,7 @@ function LandingNav() {
 }
 
 function SectionHead({ kicker, children, small }: { kicker: string; children: React.ReactNode; small?: boolean }) {
-  return (
+  return withTerms(
     <div className="lp-head" data-rv>
       <div className="lp-kicker">{kicker}</div>
       <h2 className={cx('lp-h2', small && 'lp-h2--40')}>{children}</h2>
@@ -403,7 +404,7 @@ function W({ children, delay, pen = true }: { children: React.ReactNode; delay: 
 /** 3. The product frame: the chat on the left, the board writing four lines on the right. */
 function ProductFrame() {
   const { paper } = useSheetPrefs();
-  return (
+  return withTerms(
     <div className="lp-frame-wrap lp-enter lp-enter--frame" style={enter(5)}>
       <div className="lp-frame">
         <div className="lp-frame__chat">
@@ -425,7 +426,7 @@ function ProductFrame() {
         </div>
         <div className="lp-frame__board">
           {/* The student's paper choice (Lined / Grid / Plain) applies here too. */}
-          <div className={`lp-paper hero-sheet__paper paper--${paper}`}>
+          <div className={`lp-paper hero-sheet__paper paper--${paper}`} translate="no">
             <div className="lp-paper__row lp-paper__row--head">Board · Exercise 1</div>
             <div className="lp-paper__row">
               <W delay={FRAME + 0.2}>3x + 5 = 20</W>
@@ -533,7 +534,7 @@ function Levels() {
   // The lines start once the drawing is finished.
   const t0 = geo && !prefersReducedMotion() ? figureTiming(GEO_FIGURE).total / 1000 + 0.3 : 0.2;
   const d = [t0, t0 + 1.7, t0 + 3.4];
-  return (
+  return withTerms(
     <RSection id="levels" className="lp-section">
       <div className="lp-head" data-rv>
         <div className="lp-kicker">EVERY SUBJECT, EVERY LEVEL</div>
@@ -568,7 +569,7 @@ function Levels() {
           </div>
         </div>
         {/* key: switching subjects restarts the writing; nothing starts before the section is seen. */}
-        <div key={`${level}:${seen}`} className="lp-paper lp-paper--level" data-testid="level-paper">
+        <div key={`${level}:${seen}`} className="lp-paper lp-paper--level" data-testid="level-paper" translate="no">
           <div className="lp-paper__row" />
           {seen && (
             <>
@@ -665,7 +666,7 @@ function Research() {
     refs.current.forEach((el) => el && io.observe(el));
     return () => io.disconnect();
   }, []);
-  return (
+  return withTerms(
     <RSection id="science" className="lp-science">
       <div className="lp-science__inner">
         <div className="lp-head lp-head--760" data-rv>

@@ -436,6 +436,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
               disabled={!assignPack}
               onClick={() => !isA && assignPack && nav(`/learn/${classId}/${assignPack.id}`)}
               title={assignPack ? 'Assignment: hints only' : 'No assignment in this class yet'}
+              translate="no"
             >
               Assignment
             </button>
@@ -447,6 +448,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
               onClick={() => isA && coursePack && nav(`/learn/${classId}/${coursePack.id}`)}
               title={coursePack ? 'Revision: full explanations' : 'No course in this class yet'}
               data-testid="mode-revision"
+              translate="no"
             >
               Revision
             </button>
@@ -746,7 +748,7 @@ function Statement({ text }: { text: string }) {
     <div className="statement__text">
       {parts.map((p, i) =>
         /\n\s{2,}|^\s*(for|while|i =|count =)/m.test(p) ? (
-          <pre key={i} className="statement__code">
+          <pre key={i} className="statement__code" translate="no">
             {p}
           </pre>
         ) : (

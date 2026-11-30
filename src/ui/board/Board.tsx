@@ -26,6 +26,7 @@ import { plainMath } from '../../domain/mathFormat';
 import { WritingTray, TRAY_CLOSED } from './WritingTray';
 import type { InkLine } from './ink';
 import { cx } from '../components';
+import { Term } from '../Term';
 import './board.css';
 
 import type { BoardEntry } from '../../data/db';
@@ -211,7 +212,9 @@ export function Board(p: BoardProps) {
           onAddInk={p.onAddInk}
         />
         <div className="board__foot">
-          <span className="board__foot-label">Kalima&apos;s lines</span>
+          <span className="board__foot-label">
+            <Term>Kalima</Term>&apos;s lines
+          </span>
           <button type="button" className={cx('board__plain', plain && 'is-on')} aria-pressed={plain} onClick={() => setPlain((v) => !v)} title="Show the board as plain text">
             <Type size={13} aria-hidden /> Plain text
           </button>
@@ -222,11 +225,12 @@ export function Board(p: BoardProps) {
             disabled={!total || shown >= total}
             onClick={() => p.onReveal(shown + 1)}
             data-testid="next-line"
+            translate="no"
           >
             Next line
           </button>
           {!assignment && (
-            <button type="button" className="pill pill--outlined" disabled={!total || shown >= total} onClick={() => p.onReveal(total)} data-testid="show-all">
+            <button type="button" className="pill pill--outlined" disabled={!total || shown >= total} onClick={() => p.onReveal(total)} data-testid="show-all" translate="no">
               Show all
             </button>
           )}

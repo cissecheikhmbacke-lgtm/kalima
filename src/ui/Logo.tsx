@@ -33,7 +33,9 @@ export function Logo({ onNight = false, size = 28 }: { onNight?: boolean; size?:
   return (
     <span className={onNight ? 'logo logo--night' : 'logo'}>
       <LogoMark size={size} onNight={onNight} />
-      <span className="logo__word">Kalima</span>
+      <span className="logo__word" translate="no">
+        Kalima
+      </span>
     </span>
   );
 }

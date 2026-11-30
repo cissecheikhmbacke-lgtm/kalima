@@ -24,6 +24,7 @@ import {
   Trash2,
   Wand2,
 } from 'lucide-react';
+import { Term } from '../../ui/Term';
 import { Banner, Button, Card, Chip, Field, Input, TextArea, TypingDots, cx, useToast } from '../../ui/components';
 import { authorPack, extractPdfText, MAX_SOURCE_CHARS, type AuthorStep } from '../../ai/author';
 import { getClass, getPack, randomId, savePack } from '../../data/remote';
@@ -310,7 +311,7 @@ function Review({ classId, initial, isNew }: { classId: string; initial: PackDoc
             {pack.kind === 'assignment' && (
               savedId ? (
                 <Link to={`/teach/${classId}/pack/${savedId}/test`} className="k-btn k-btn--ghost" style={{ width: '100%', marginTop: 8 }}>
-                  <FlaskConical aria-hidden /> Test my tutor
+                  <FlaskConical aria-hidden /> <Term>Test my tutor</Term>
                 </Link>
               ) : (
                 <p className="tiny muted" style={{ marginTop: 10 }}>Save a draft to test your tutor against cheating attempts before publishing.</p>

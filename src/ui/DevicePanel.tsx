@@ -6,6 +6,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Check, Cloud, Cpu, Download, RefreshCw, WifiOff, X } from 'lucide-react';
 import { Button, Chip, Modal, Progress } from './components';
+import { terms } from './Term';
 import { downloadDeviceModel, refreshDevice, useDevice, type DeviceState } from '../ai/device';
 
 const PanelCtx = createContext<() => void>(() => {});
@@ -40,7 +41,7 @@ export function DeviceChip() {
   const icon = s.availability === 'available' ? Cpu : !s.online ? WifiOff : s.availability === 'downloading' ? Download : Cloud;
   return (
     <Chip tone={tone} icon={icon} onClick={open} aria-label={`${label}. Open device panel`}>
-      <span data-testid="device-chip">{label}</span>
+      <span data-testid="device-chip">{terms(label)}</span>
     </Chip>
   );
 }

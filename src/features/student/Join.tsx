@@ -115,9 +115,9 @@ export function Join() {
           </div>
         )}
         <p className="small muted" style={{ marginTop: 20 }}>
-          No code? Try the demo class <button className="linklike" onClick={() => void submit('DEMO42')}>DEMO42</button> (algebra),{' '}
-          <button className="linklike" onClick={() => void submit('GEO305')}>GEO305</button> (geometry, with drawings) or{' '}
-          <button className="linklike" onClick={() => void submit('ALGO24')}>ALGO24</button> (algorithms, strict on-device rule).
+          No code? Try the demo class <button className="linklike" translate="no" onClick={() => void submit('DEMO42')}>DEMO42</button> (algebra),{' '}
+          <button className="linklike" translate="no" onClick={() => void submit('GEO305')}>GEO305</button> (geometry, with drawings) or{' '}
+          <button className="linklike" translate="no" onClick={() => void submit('ALGO24')}>ALGO24</button> (algorithms, strict on-device rule).
         </p>
       </div>
 
