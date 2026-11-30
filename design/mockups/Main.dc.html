@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kalima student workspace</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Kalam:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F1419;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+a{color:#1877F2}a:hover{color:#0E5FCC}
+.ink{display:inline-block;white-space:nowrap;animation:write var(--d,1.4s) steps(30,end) both}
+@keyframes write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.pw{position:relative;display:inline-block}
+.pn{position:absolute;bottom:2px;width:22px;height:22px;opacity:0;animation:pn var(--d,1.4s) steps(30,end) both;pointer-events:none}
+@keyframes pn{0%{left:0;opacity:0}3%{opacity:1}97%{left:100%;opacity:1}100%{left:100%;opacity:0}}
+.draw{stroke-dasharray:430;stroke-dashoffset:430;animation:dr 2.4s ease-in-out forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.pop{opacity:0;animation:pop .35s ease-out forwards}
+@keyframes pop{to{opacity:1}}
+.tripen{position:absolute;left:26px;top:0;width:22px;height:22px;offset-path:path('M40 22 L40 122 L176 122 Z');offset-rotate:0deg;offset-anchor:12% 88%;animation:tp 2.4s ease-in-out forwards;pointer-events:none}
+@keyframes tp{0%{offset-distance:0%;opacity:1}99%{offset-distance:100%;opacity:1}100%{offset-distance:100%;opacity:0}}
+.grip{height:16px;display:flex;align-items:center;justify-content:center;cursor:ns-resize;touch-action:none;outline:none;border-radius:8px}
+.grip:focus-visible{box-shadow:0 0 0 2px #1877F2}
+.grip span{width:44px;height:4px;border-radius:2px;background:#C9D2DC}
+.grip:hover span{background:#1877F2}
+@media (prefers-reduced-motion:reduce){.ink,.draw,.pop{animation:none;clip-path:none;stroke-dashoffset:0;opacity:1}.pn,.tripen{display:none}}
+</style>
+</helmet>
+<div style="height:100vh;min-height:760px;display:flex;background:#FFFFFF;overflow:hidden">
+
+<sc-if value="{{side}}" hint-placeholder-val="{{true}}">
+<aside style="flex:0 0 268px;box-sizing:border-box;background:#F7F8FA;border-right:1px solid #ECEFF3;display:flex;flex-direction:column;padding:14px 12px;gap:14px">
+<div style="display:flex;align-items:center;gap:10px;padding:2px 4px">
+<svg width="28" height="28" viewBox="0 0 32 32" role="img" aria-label="Kalima"><rect x="4" y="6" width="24" height="23" rx="4" fill="#0A1628"></rect><path d="M7.5 18h17M7.5 24.6h17" stroke="#fff" stroke-opacity=".16" stroke-width="1"></path><path d="M10.5 11.5v13.1M10.5 18.6c2.6-.6 4.4-2.3 5.6-4.7M12.2 17.7c1.3 2 2.8 3.7 5 4.6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path><path d="M19.2 24.4c1.7-.8 3.4-.9 5.5-.3" stroke="#1877F2" stroke-width="2.2" fill="none" stroke-linecap="round"></path><rect x="8.6" y="2.6" width="2.8" height="6.6" rx="1.4" fill="#fff" stroke="#0A1628" stroke-width="1.3"></rect><rect x="14.6" y="2.6" width="2.8" height="6.6" rx="1.4" fill="#fff" stroke="#0A1628" stroke-width="1.3"></rect><rect x="20.6" y="2.6" width="2.8" height="6.6" rx="1.4" fill="#fff" stroke="#0A1628" stroke-width="1.3"></rect></svg>
+<span style="font-weight:700;font-size:18px;letter-spacing:-0.3px;flex:1">Kalima</span>
+<button onClick="{{toggleSide}}" aria-label="Close sidebar" style="width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:#536471"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button>
+</div>
+<button style="display:flex;align-items:center;justify-content:center;gap:8px;height:40px;border-radius:999px;border:0;background:#1877F2;color:#fff;font-size:14px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New chat</button>
+<button style="display:flex;align-items:center;gap:8px;height:36px;border-radius:10px;border:1px solid #E6EAF0;background:#fff;color:#536471;font-size:13px;padding:0 12px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Search chats</button>
+
+<div style="display:flex;flex-direction:column;gap:2px">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:2px 8px;font-size:12px;font-weight:600;color:#6B7785">Courses<button aria-label="Add a course" style="border:0;background:none;color:#6B7785;padding:2px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+<sc-for list="{{courses}}" as="c" hint-placeholder-count="4">
+<div style="{{c.row}}">
+<span style="{{c.tile}}">{{c.glyph}}</span>
+<span style="flex:1;min-width:0"><span style="display:block;font-size:13.5px;font-weight:600;color:#0F1419">{{c.name}}</span><span style="display:block;font-size:12px;color:#6B7785">{{c.teacher}}</span></span>
+</div>
+</sc-for>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:1px;min-height:0;overflow:auto">
+<div style="padding:2px 8px;font-size:12px;font-weight:600;color:#6B7785">Recents</div>
+<sc-for list="{{recents}}" as="r" hint-placeholder-count="5">
+<button onClick="{{r.pick}}" style="{{r.row}}"><span style="{{r.dot}}"></span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{r.title}}</span></button>
+</sc-for>
+</div>
+
+<div style="margin-top:auto;display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px">
+<span style="width:32px;height:32px;border-radius:50%;background:#0A1628;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">AN</span>
+<span style="font-size:13px"><b style="display:block">Awa Ndiaye</b><span style="color:#6B7785">Student</span></span>
+</div>
+</aside>
+</sc-if>
+
+<main style="flex:1 1 auto;min-width:0;display:flex;flex-direction:column">
+<header style="display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid #EFF2F5;flex-wrap:wrap">
+<sc-if value="{{noSide}}" hint-placeholder-val="{{false}}"><button onClick="{{toggleSide}}" aria-label="Open sidebar" style="width:34px;height:34px;border-radius:8px;border:1px solid #E6EAF0;background:#fff;color:#536471"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button></sc-if>
+<div style="flex:1;min-width:220px">
+<div style="font-size:13px;color:#6B7785">{{crumb}}</div>
+<div style="font-weight:700;font-size:16px">{{title}}</div>
+</div>
+<div role="group" aria-label="Mode" style="display:flex;background:#F2F4F7;border-radius:999px;padding:3px">
+<button onClick="{{setAssign}}" style="{{assignBtn}}">Assignment</button>
+<button onClick="{{setRevision}}" style="{{revisionBtn}}">Revision</button>
+</div>
+<button onClick="{{toggleBoard}}" aria-label="Show or hide the board" style="{{boardBtn}}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"></path><path d="M14 7l3 3"></path></svg>Board</button>
+</header>
+
+<div style="flex:1;overflow:auto">
+<div style="max-width:720px;margin:0 auto;padding:28px 24px;display:flex;flex-direction:column;gap:20px">
+<div style="align-self:center;font-size:12px;font-weight:600;color:#536471;background:#F2F4F7;border-radius:999px;padding:5px 12px">{{modeLine}}</div>
+<div style="align-self:flex-end;max-width:76%;background:#F2F4F7;padding:11px 16px;border-radius:20px;font-size:15px;line-height:1.5">{{ask}}</div>
+<div style="display:flex;gap:12px">
+<svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" style="flex:0 0 28px"><rect x="4" y="6" width="24" height="23" rx="4" fill="#0A1628"></rect><path d="M7.5 18h17M7.5 24.6h17" stroke="#fff" stroke-opacity=".16" stroke-width="1"></path><path d="M10.5 11.5v13.1M10.5 18.6c2.6-.6 4.4-2.3 5.6-4.7M12.2 17.7c1.3 2 2.8 3.7 5 4.6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path><path d="M19.2 24.4c1.7-.8 3.4-.9 5.5-.3" stroke="#1877F2" stroke-width="2.2" fill="none" stroke-linecap="round"></path><rect x="8.6" y="2.6" width="2.8" height="6.6" rx="1.4" fill="#fff" stroke="#0A1628" stroke-width="1.3"></rect><rect x="14.6" y="2.6" width="2.8" height="6.6" rx="1.4" fill="#fff" stroke="#0A1628" stroke-width="1.3"></rect><rect x="20.6" y="2.6" width="2.8" height="6.6" rx="1.4" fill="#fff" stroke="#0A1628" stroke-width="1.3"></rect></svg>
+<div style="display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.6">
+<div>{{reply}}</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+<span style="font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#EAF2FE;color:#0E5FCC">{{chip1}}</span>
+<span style="font-size:12px;font-weight:500;padding:3px 9px;border-radius:999px;border:1px solid #E6EAF0;color:#536471">{{chip2}}</span>
+<span style="font-size:12px;font-weight:500;padding:3px 9px;border-radius:999px;border:1px solid #E6EAF0;color:#536471;display:flex;gap:5px;align-items:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"></rect><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"></path></svg>On device</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div style="padding:0 24px 20px;max-width:768px;width:100%;box-sizing:border-box;margin:0 auto">
+<div style="border:1px solid #E1E6EC;border-radius:24px;padding:14px 14px 10px;background:#fff;box-shadow:0 4px 18px rgba(15,20,25,0.06)">
+<label for="ask" style="position:absolute;left:-9999px">Message to the tutor</label>
+<textarea id="ask" rows="2" placeholder="Ask about exercise 1…" style="width:100%;border:0;resize:none;font:inherit;font-size:15px;outline:none;color:#0F1419;box-sizing:border-box;padding:0 4px"></textarea>
+<div style="display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap">
+<button aria-label="Add a file" style="width:36px;height:36px;border-radius:10px;border:1px solid #E6EAF0;background:#fff;color:#536471"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg></button>
+<button style="height:36px;border-radius:10px;border:1px solid #E6EAF0;background:#fff;color:#0F1419;font-size:13px;font-weight:600;padding:0 12px;display:flex;align-items:center;gap:6px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1877F2" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3 8-8"></path><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"></path></svg>Check my work</button>
+<button style="height:36px;border-radius:10px;border:1px solid #E6EAF0;background:#fff;color:#0F1419;font-size:13px;font-weight:600;padding:0 12px;display:flex;align-items:center;gap:6px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1877F2" stroke-width="2" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path></svg>Hint</button>
+<span style="flex:1"></span>
+<button aria-label="{{micLabel}}" title="{{micLabel}}" style="{{micStyle}}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path><sc-if value="{{micOff}}" hint-placeholder-val="{{true}}"><path d="M4 4l16 16"></path></sc-if></svg></button>
+<button aria-label="Send" style="width:36px;height:36px;border-radius:50%;border:0;background:#0A1628;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></button>
+</div>
+</div>
+<div style="text-align:center;font-size:12px;color:#6B7785;margin-top:8px">{{micNote}}</div>
+</div>
+</main>
+
+<sc-if value="{{board}}" hint-placeholder-val="{{true}}">
+<section aria-label="Board" style="flex:0 0 460px;box-sizing:border-box;border-left:1px solid #ECEFF3;background:#F7F8FA;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #ECEFF3">
+<div style="font-weight:700;font-size:15px;margin-right:4px">Board</div>
+<div role="group" aria-label="Tool" style="display:flex;background:#fff;border:1px solid #E6EAF0;border-radius:10px;padding:2px">
+<sc-for list="{{tools}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+</div>
+<span style="flex:1"></span>
+<button onClick="{{togglePen}}" aria-pressed="{{penOn}}" title="Show the pen while writing" style="{{penBtn}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"></path></svg>Pen</button>
+<sc-for list="{{papers}}" as="p" hint-placeholder-count="3"><button onClick="{{p.pick}}" aria-label="{{p.aria}}" style="{{p.style}}"><span style="{{p.swatch}}"></span></button></sc-for>
+<button onClick="{{toggleBoard}}" aria-label="Close the board" style="width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:#536471"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+<div style="flex:1;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:0">
+<div style="{{sheetStyle}}">
+<div style="height:38px;box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:8px;font-size:12px;color:#6B7785"><span>{{sheetTitle}}</span><span>{{progress}}</span></div>
+<sc-if value="{{triOn}}" hint-placeholder-val="{{false}}">
+<div style="position:relative;height:152px">
+<svg width="230" height="152" viewBox="0 0 230 152" role="img" aria-label="Right triangle with legs 3 and 4, hypotenuse c" style="position:absolute;left:26px;top:0">
+<path class="draw" d="M40 22 L40 122 L176 122 Z" stroke="#1877F2" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round"></path>
+<path class="pop" style="animation-delay:2.3s" d="M40 108h14v14" stroke="#1877F2" stroke-width="1.8" fill="none"></path>
+<text class="pop" style="animation-delay:2.5s" x="18" y="78" font-family="Kalam,cursive" font-size="22" fill="#1877F2">3</text>
+<text class="pop" style="animation-delay:2.7s" x="100" y="146" font-family="Kalam,cursive" font-size="22" fill="#1877F2">4</text>
+<text class="pop" style="animation-delay:2.9s" x="118" y="64" font-family="Kalam,cursive" font-size="22" fill="#1877F2">c = ?</text>
+</svg>
+<sc-if value="{{triPen}}" hint-placeholder-val="{{true}}"><svg class="tripen" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l4-1 11-11-3-3L4 17z" fill="#0A1628"></path><path d="M14 6l3 3" stroke="#fff" stroke-width="1.2"></path></svg></sc-if>
+</div>
+</sc-if>
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="4">
+<div style="{{l.row}}">
+<span style="width:16px;font-size:11px;color:#9AA5B1;text-align:right">{{l.num}}</span>
+<sc-if value="{{l.isInk}}" hint-placeholder-val="{{false}}"><svg viewBox="{{l.vb}}" style="{{l.inkStyle}}" preserveAspectRatio="xMinYMax meet" role="img" aria-label="Handwritten step"><sc-for list="{{l.paths}}" as="d" hint-placeholder-count="2"><path d="{{d}}" stroke="#0F1419" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg></sc-if>
+<sc-if value="{{l.isText}}" hint-placeholder-val="{{true}}"><span class="pw" style="{{l.wrap}}"><span class="ink" style="{{l.style}}">{{l.text}}</span><sc-if value="{{l.pen}}" hint-placeholder-val="{{false}}"><svg class="pn" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l4-1 11-11-3-3L4 17z" fill="#0A1628"></path><path d="M14 6l3 3" stroke="#fff" stroke-width="1.2"></path></svg></sc-if></span></sc-if>
+<sc-if value="{{l.mark}}" hint-placeholder-val="{{false}}"><span style="font-family:Kalam,cursive;font-size:15px;color:#1877F2;border:2px solid #1877F2;border-radius:50%;padding:0 10px;transform:rotate(-3deg)">{{l.mark}}</span></sc-if>
+</div>
+</sc-for>
+
+</div>
+<div style="{{trayStyle}}">
+<div class="grip" role="separator" aria-orientation="horizontal" aria-label="Drag up for more room to write by hand" title="Drag up to write by hand" tabindex="0" onPointerDown="{{gripDown}}" onPointerMove="{{gripMove}}" onPointerUp="{{gripUp}}" onKeyDown="{{gripKey}}"><span></span></div>
+<sc-if value="{{trayOpen}}" hint-placeholder-val="{{false}}">
+<div style="flex:1;min-height:0;display:flex;flex-direction:column">
+<svg onPointerDown="{{padDown}}" onPointerMove="{{padMove}}" onPointerUp="{{padUp}}" role="img" aria-label="Handwriting area" style="{{padStyle}}"><sc-for list="{{strokes}}" as="k" hint-placeholder-count="0"><path d="{{k.d}}" onClick="{{k.erase}}" stroke="#0F1419" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" style="{{k.style}}"></path></sc-for><path data-live="1" d="" stroke="#0F1419" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div style="display:flex;align-items:center;gap:8px;padding-top:8px">
+<span style="font-size:12.5px;color:#6B7785;flex:1">{{padNote}}</span>
+<button onClick="{{clearPad}}" style="height:34px;border-radius:10px;border:1px solid #DCE3EA;background:#fff;color:#0F1419;font-size:13px;font-weight:600;padding:0 12px">Clear</button>
+<button onClick="{{addInk}}" style="height:34px;border-radius:10px;border:0;background:#0A1628;color:#fff;font-size:13px;font-weight:600;padding:0 14px">Add to board</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{trayClosed}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;gap:8px">
+<label for="step" style="position:absolute;left:-9999px">Type a step</label>
+<input id="step" value="{{draft}}" onInput="{{onDraft}}" placeholder="{{stepHint}}" style="flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid #DCE3EA;background:#fff;padding:0 14px;font:inherit;font-size:14px;outline:none">
+<button onClick="{{openTray}}" aria-label="Write by hand" title="Write by hand" style="width:42px;height:42px;border-radius:12px;border:1px solid #DCE3EA;background:#fff;color:#0F1419;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"></path></svg></button>
+<button onClick="{{addStep}}" style="height:42px;border-radius:12px;border:0;background:#0A1628;color:#fff;font-size:14px;font-weight:600;padding:0 16px">Write</button>
+</div>
+</sc-if>
+</div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #ECEFF3;padding-top:12px">
+<span style="font-size:13px;color:#536471;flex:1">Kalima's lines</span>
+<button onClick="{{nextLine}}" style="height:36px;border-radius:999px;border:0;background:#1877F2;color:#fff;font-size:13px;font-weight:600;padding:0 14px">Next line</button>
+<button onClick="{{writeAll}}" style="height:36px;border-radius:999px;border:1px solid #DCE3EA;background:#fff;color:#0F1419;font-size:13px;font-weight:600;padding:0 14px">Show all</button>
+</div>
+</div>
+</section>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p){
+    super(p);
+    // chat: which conversation is open. tray: height in px of the writing area under the sheet.
+    this.state = { side: true, board: true, chat: 'eq', mode: 'assignment', tutor: 1, paper: 'lined', tool: 'type', pen: true, draft: '', tray: 74, strokes: [],
+      mine: { eq: ['3x + 5 = 20', '3x = 20 + 5', '3x = 25'], tri: [] } };
+  }
+  pretty(t){ return t.replace(/\^2/g,'²').replace(/\^3/g,'³').replace(/sqrt\(([^)]*)\)/g,'√$1').replace(/->/g,'→').replace(/\*/g,'×').replace(/ - /g,' − '); }
+  // Smooth a list of points into an SVG path (midpoint quadratic curves).
+  toPath(pts){
+    if (pts.length < 2) return 'M' + pts[0][0] + ' ' + pts[0][1] + 'l0.1 0';
+    let d = 'M' + pts[0][0] + ' ' + pts[0][1];
+    for (let i = 1; i < pts.length - 1; i++) { const mx = (pts[i][0] + pts[i+1][0]) / 2, my = (pts[i][1] + pts[i+1][1]) / 2; d += 'Q' + pts[i][0] + ' ' + pts[i][1] + ' ' + mx.toFixed(1) + ' ' + my.toFixed(1); }
+    const l = pts[pts.length - 1]; return d + 'L' + l[0] + ' ' + l[1];
+  }
+  setTray(h){ const v = Math.max(74, Math.min(460, Math.round(h))); this.setState({ tray: v, tool: v >= 150 ? (this.state.tool === 'erase' ? 'erase' : 'pen') : 'type' }); }
+  renderVals() {
+    const s = this.state, assign = s.mode === 'assignment', tri = s.chat === 'tri', open = s.tray >= 150;
+    const chats = {
+      eq: { crumb: 'Algebra 1 › Ms. Diallo', title: 'Linear equations · practice set', ask: "I wrote 3x = 20 + 5 but my answer doesn't check. What did I do wrong?",
+        reply: assign ? 'Look at line 2 on your board. The 5 was added to 3x. When it moves to the other side, what has to happen to it? Ms. Diallo wants each step on its own line, so try line 2 again.' : 'Let us redo it together, one line at a time. Press Next line when you are ready for the next step.',
+        chip2: 'Inverse operations', sheet: 'Exercise 1 · Solve 3x + 5 = 20', hint: 'Type a step, e.g. 3x = 20 - 5',
+        steps: assign ? ['+5 on the left becomes −5 on the right', 'Line 2 again: 3x = 20 ... 5 ?'] : ['3x + 5 − 5 = 20 − 5', '3x = 15', 'x = 15 ÷ 3 = 5', 'check: 3(5) + 5 = 20 ✓'] },
+      tri: { crumb: 'Geometry › Mrs. Sow', title: 'Right triangles · Pythagoras', ask: 'A right triangle has sides 3 and 4. How do I find the long side?',
+        reply: assign ? 'Let me draw it first. The long side is across from the right angle: call it c. Which rule links the three sides of a right triangle?' : 'Let me draw it first, then we go one line at a time. Press Next line when you are ready.',
+        chip2: 'Pythagorean theorem', sheet: 'Right triangle · legs 3 and 4, find c', hint: 'Type a step, e.g. c^2 = 3^2 + 4^2',
+        // The first tutor step is the drawing itself; the next ones are written lines.
+        steps: assign ? ['(drawing)', 'a² + b² = c²', 'Your turn: put 3 and 4 in'] : ['(drawing)', 'a² + b² = c²', '3² + 4² = c²', '9 + 16 = 25 = c²', 'c = √25 = 5'] }
+    };
+    const C = chats[s.chat], total = C.steps.length, shown = Math.min(s.tutor, total);
+    const dur = (len) => '--d:' + Math.max(0.9, len / 9).toFixed(1) + 's';
+    const ink = (c, len) => 'font-family:Kalam,cursive;font-size:23px;color:' + c + ';' + dur(len);
+    const rowCss = (h) => 'height:' + h + 'px;box-sizing:border-box;display:flex;align-items:flex-end;padding-bottom:3px;gap:10px';
+    const mine = s.mine[s.chat].map((t, i) => {
+      if (typeof t === 'string') return { num: i + 1, isText: true, isInk: false, text: t, mark: assign && !tri && i === 1 ? 'sign?' : '', style: ink('#0F1419', t.length), wrap: dur(t.length), pen: s.pen, row: rowCss(38), paths: [], vb: '0 0 1 1', inkStyle: '' };
+      return { num: i + 1, isText: false, isInk: true, text: '', mark: '', style: '', wrap: '', pen: false, row: rowCss(t.rows * 38), paths: t.paths, vb: t.vb, inkStyle: 'height:' + (t.rows * 38 - 4) + 'px;width:' + t.w + 'px;max-width:340px' };
+    });
+    const written = C.steps.slice(0, shown).filter((t) => t !== '(drawing)');
+    const tut = written.map((t) => ({ num: '', isText: true, isInk: false, text: t, mark: '', style: ink('#1877F2', t.length), wrap: dur(t.length), pen: s.pen, row: rowCss(38), paths: [], vb: '0 0 1 1', inkStyle: '' }));
+    const seg = (on) => 'height:30px;border-radius:999px;border:0;font-size:13px;font-weight:600;padding:0 14px;' + (on ? 'background:#fff;color:#0F1419;box-shadow:0 1px 3px rgba(15,20,25,.12)' : 'background:transparent;color:#6B7785');
+    const bg = { lined: 'repeating-linear-gradient(#fff 0 37px,#DFE7F1 37px 38px)', grid: 'linear-gradient(#E6ECF3 1px,transparent 1px) 0 0/19px 19px,linear-gradient(90deg,#E6ECF3 1px,#fff 1px) 0 0/19px 19px', plain: '#fff' };
+    const tiles = { blue: '#1877F2', night: '#0A1628', amber: '#F59E0B', green: '#16A34A', sky: '#0EA5E9' };
+    const courses = [['Algebra 1', 'Ms. Diallo', 'x²', 'blue', 'eq'], ['Geometry', 'Mrs. Sow', '△', 'sky', 'tri'], ['Intro to Algorithms', 'Dr. Ndiaye', '{ }', 'night'], ['Physics', 'Mr. Faye', 'F', 'amber'], ['Probability', 'Mr. Gueye', '%', 'green']].map(([name, teacher, glyph, col, id]) => ({ name, teacher, glyph, row: 'display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;' + (id === s.chat ? 'background:#EAF0F7' : ''), tile: 'width:30px;height:30px;border-radius:9px;flex:0 0 30px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;background:' + tiles[col] }));
+    const go = (id) => () => this.setState({ chat: id, tutor: 1, strokes: [] });
+    const recents = [['Linear equations · practice', '#1877F2', 'eq'], ['Right triangles · Pythagoras', '#0EA5E9', 'tri'], ['Big-O of nested loops', '#0A1628'], ['How do vaccines work?', '#C7D0DA'], ['Plan my week of revision', '#C7D0DA']].map(([title, c, id]) => ({ title, pick: id ? go(id) : () => {}, row: 'display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;font-size:13px;border:0;width:100%;text-align:left;font-family:inherit;' + (id === s.chat ? 'background:#EAF0F7;color:#0F1419;font-weight:600' : 'background:transparent;color:#3A4654'), dot: 'width:7px;height:7px;border-radius:50%;flex:0 0 7px;background:' + c }));
+    return {
+      side: s.side, noSide: !s.side, board: s.board, courses, recents,
+      crumb: C.crumb, title: C.title, ask: C.ask, reply: C.reply, chip2: C.chip2, sheetTitle: C.sheet, stepHint: C.hint,
+      chip1: assign ? 'Hint ' + shown + ' of ' + total : 'Step ' + shown + ' of ' + total,
+      triOn: tri, triPen: tri && s.pen,
+      lines: mine.concat(tut),
+      tools: [['type', 'Type'], ['pen', 'Pen'], ['erase', 'Eraser']].map(([id, label]) => ({ label, pick: () => this.setState({ tool: id, tray: id === 'type' ? 74 : Math.max(s.tray, 280) }), style: 'height:28px;border-radius:8px;border:0;font-size:12.5px;font-weight:600;padding:0 10px;' + (s.tool === id ? 'background:#0A1628;color:#fff' : 'background:transparent;color:#536471') })),
+      papers: [['lined', 'Lined paper'], ['grid', 'Grid paper'], ['plain', 'Plain paper']].map(([id, aria]) => ({ aria, pick: () => this.setState({ paper: id }), style: 'width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0;background:#fff;' + (s.paper === id ? 'border:2px solid #1877F2' : 'border:1px solid #E6EAF0'), swatch: 'width:16px;height:16px;border-radius:3px;border:1px solid #D5DDE6;background:' + bg[id] })),
+      penOn: s.pen ? 'true' : 'false', togglePen: () => this.setState({ pen: !s.pen }),
+      penBtn: 'height:30px;border-radius:8px;display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:0 10px;' + (s.pen ? 'border:1px solid #1877F2;background:#EAF2FE;color:#0E5FCC' : 'border:1px solid #E6EAF0;background:#fff;color:#536471'),
+      draft: s.draft,
+      onDraft: (e) => this.setState({ draft: e.target.value }),
+      addStep: () => { if (s.draft.trim()) this.setState({ mine: Object.assign({}, s.mine, { [s.chat]: s.mine[s.chat].concat(this.pretty(s.draft.trim())) }), draft: '' }); },
+
+      // Writing tray: drag the grip up to open a handwriting area, down to go back to typing.
+      trayOpen: open, trayClosed: !open,
+      trayStyle: 'flex:0 0 ' + s.tray + 'px;height:' + s.tray + 'px;box-sizing:border-box;display:flex;flex-direction:column;background:#fff;border:1px solid #E1E6EC;border-radius:14px;padding:2px 10px 10px;transition:' + (this.dragging ? 'none' : 'flex-basis .25s,height .25s'),
+      gripDown: (e) => { this.dragging = { y: e.clientY, h: s.tray }; e.currentTarget.setPointerCapture(e.pointerId); },
+      gripMove: (e) => { if (!this.dragging) return; const h = this.dragging.h + (this.dragging.y - e.clientY); if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.setTray(h); }); },
+      gripUp: () => { this.dragging = null; },
+      gripKey: (e) => { if (e.key === 'ArrowUp') { e.preventDefault(); this.setTray(s.tray + 60); } if (e.key === 'ArrowDown') { e.preventDefault(); this.setTray(s.tray - 60); } },
+      openTray: () => this.setState({ tray: 300, tool: 'pen' }),
+      padStyle: 'flex:1;min-height:0;width:100%;border-radius:10px;border:1px dashed #D5DDE6;touch-action:none;cursor:' + (s.tool === 'erase' ? 'cell' : 'crosshair') + ';background:' + bg[s.paper === 'plain' ? 'plain' : s.paper],
+      padNote: s.tool === 'erase' ? 'Tap a stroke to erase it.' : 'Write with a stylus, your finger or the mouse.',
+      padDown: (e) => { if (s.tool === 'erase') return; const r = e.currentTarget.getBoundingClientRect(); this.cur = [[Math.round(e.clientX - r.left), Math.round(e.clientY - r.top)]]; e.currentTarget.setPointerCapture(e.pointerId); },
+      padMove: (e) => { if (!this.cur) return; const r = e.currentTarget.getBoundingClientRect(); this.cur.push([Math.round(e.clientX - r.left), Math.round(e.clientY - r.top)]); const live = e.currentTarget.querySelector('[data-live]'); if (live) live.setAttribute('d', this.toPath(this.cur)); },
+      padUp: (e) => { if (!this.cur) return; const pts = this.cur; this.cur = null; const live = e.currentTarget.querySelector('[data-live]'); if (live) live.setAttribute('d', ''); this.setState({ strokes: s.strokes.concat([{ d: this.toPath(pts), pts }]) }); },
+      strokes: s.strokes.map((k, i) => ({ d: k.d, style: s.tool === 'erase' ? 'pointer-events:stroke;cursor:pointer' : 'pointer-events:none', erase: () => { if (s.tool === 'erase') this.setState({ strokes: s.strokes.filter((_, j) => j !== i) }); } })),
+      clearPad: () => this.setState({ strokes: [] }),
+      // "Add to board" crops the strokes to their bounding box and adds them as the student's next line.
+      addInk: () => {
+        if (!s.strokes.length) return;
+        const all = s.strokes.reduce((a, k) => a.concat(k.pts), []);
+        const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+        const x0 = Math.min(...xs) - 4, y0 = Math.min(...ys) - 4, w = Math.max(...xs) - x0 + 4, h = Math.max(...ys) - y0 + 4;
+        const rows = Math.max(1, Math.min(4, Math.ceil(h / 38)));
+        const item = { paths: s.strokes.map((k) => k.d), vb: x0 + ' ' + y0 + ' ' + w + ' ' + h, rows, w: Math.round(w * (rows * 38 - 4) / h) };
+        this.setState({ mine: Object.assign({}, s.mine, { [s.chat]: s.mine[s.chat].concat([item]) }), strokes: [] });
+      },
+
+      assignBtn: seg(assign), revisionBtn: seg(!assign),
+      boardBtn: 'height:34px;border-radius:999px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:0 14px;' + (s.board ? 'border:1px solid #1877F2;background:#EAF2FE;color:#0E5FCC' : 'border:1px solid #DCE3EA;background:#fff;color:#0F1419'),
+      modeLine: assign ? 'Assignment · hints only' : 'Revision · full explanations',
+      micOff: assign, micLabel: assign ? 'Voice is off during assignments' : 'Speak your question',
+      micStyle: 'width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;' + (assign ? 'border:1px solid #EEF1F4;background:#F7F8FA;color:#AAB4BF;cursor:not-allowed' : 'border:1px solid #CFE0FB;background:#EAF2FE;color:#1877F2'),
+      micNote: assign ? 'Voice is off during assignments. Kalima gives hints, never the final answer.' : 'Revision mode: ask anything, by text or by voice.',
+      sheetStyle: 'flex:1;min-height:0;border-radius:14px;border:1px solid #E1E6EC;box-shadow:0 1px 3px rgba(15,20,25,.05);padding:0 18px;overflow:auto;background:' + bg[s.paper],
+      progress: 'Kalima · step ' + shown + ' of ' + total,
+      setAssign: () => this.setState({ mode: 'assignment', tutor: 1 }),
+      setRevision: () => this.setState({ mode: 'revision', tutor: 1 }),
+      toggleBoard: () => this.setState({ board: !s.board }),
+      toggleSide: () => this.setState({ side: !s.side }),
+      nextLine: () => this.setState({ tutor: Math.min(s.tutor + 1, total) }),
+      writeAll: () => this.setState({ tutor: total })
+    };
+  }
+}
+</script>
+</body>
+</html>
