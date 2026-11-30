@@ -14,7 +14,7 @@ import { firebaseStatus } from '../ai/firebase';
 export type JoinResult = { joined: JoinedClass } | { error: string };
 
 /**
- * Joins with a 6-character code. Tries Firestore first; DEMO42 and ALGO24 fall back to the
+ * Joins with a 6-character code. Tries Firestore first; DEMO42, ALGO24 and GEO305 fall back to the
  * bundled demo packs if Firestore is unreachable, so the demo works offline too.
  */
 export async function joinClass(rawCode: string): Promise<JoinResult> {

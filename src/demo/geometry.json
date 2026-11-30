@@ -1,0 +1,302 @@
+{
+  "class": {
+    "id": "demo-geometry-1",
+    "name": "Geometry",
+    "level": "school",
+    "teacherUid": "demo-teacher",
+    "teacherName": "Mrs. Sow",
+    "code": "GEO305",
+    "createdAt": 1764288000000
+  },
+  "packs": [
+    {
+      "id": "geo-course-right",
+      "kind": "course",
+      "title": "Right triangles: Pythagoras",
+      "status": "published",
+      "version": 1,
+      "updatedAt": 1764288000000,
+      "policy": {
+        "inference": "prefer_on_device",
+        "maxHintsPerExercise": 3,
+        "allowRecalls": true,
+        "teacherVoiceRules": ["Draw the triangle before you calculate", "Name the hypotenuse c, the side across from the right angle"]
+      },
+      "content": {
+        "notions": [
+          {
+            "id": "g-pythagoras",
+            "title": "Pythagorean theorem",
+            "summary": "In a right triangle, the square of the longest side (the hypotenuse) equals the sum of the squares of the two other sides: a² + b² = c².",
+            "keyPoints": [
+              "It only works in a right triangle.",
+              "c is always the side across from the right angle, the longest one.",
+              "Square the two legs, add them, then take the square root to get c."
+            ],
+            "example": "Legs 6 and 8: 6² + 8² = 36 + 64 = 100, so c = √100 = 10.",
+            "keywords": ["pythagoras", "pythagorean", "theorem", "hypotenuse", "legs", "right", "triangle", "square", "long", "side"],
+            "board": {
+              "title": "Right triangle · legs 3 and 4, find c",
+              "message": "Let me draw it first, then we go one line at a time. Press Next line when you are ready.",
+              "figure": {
+                "alt": "Right triangle with legs 3 and 4 and the long side c",
+                "shapes": [
+                  { "type": "polygon", "points": [{ "x": 40, "y": 22 }, { "x": 40, "y": 122 }, { "x": 176, "y": 122 }] },
+                  { "type": "right_angle", "points": [{ "x": 40, "y": 122 }, { "x": 40, "y": 22 }, { "x": 176, "y": 122 }] },
+                  { "type": "label", "points": [{ "x": 18, "y": 78 }], "text": "3" },
+                  { "type": "label", "points": [{ "x": 100, "y": 146 }], "text": "4" },
+                  { "type": "label", "points": [{ "x": 118, "y": 64 }], "text": "c = ?" }
+                ]
+              },
+              "lines": ["a² + b² = c²", "3² + 4² = c²", "9 + 16 = 25 = c²", "c = √25 = 5"]
+            }
+          },
+          {
+            "id": "g-hypotenuse",
+            "title": "Finding the hypotenuse",
+            "summary": "The hypotenuse is the side across from the right angle. To find it, square both legs, add the squares, then take the square root.",
+            "keyPoints": [
+              "Spot the right angle first: the hypotenuse is the side that does not touch it.",
+              "The hypotenuse is always longer than each leg.",
+              "Do not add the legs themselves: add their squares."
+            ],
+            "example": "Legs 5 and 12: 25 + 144 = 169, and √169 = 13.",
+            "keywords": ["hypotenuse", "longest", "across", "right", "angle", "find"]
+          },
+          {
+            "id": "g-leg",
+            "title": "Finding a missing leg",
+            "summary": "When you know the hypotenuse and one leg, rearrange the theorem: a² = c² − b². Subtract, then take the square root.",
+            "keyPoints": [
+              "Start from a² + b² = c² and move b² to the other side.",
+              "The result must be shorter than the hypotenuse.",
+              "Check by putting all three sides back into a² + b² = c²."
+            ],
+            "example": "Hypotenuse 10, leg 6: a² = 100 − 36 = 64, so a = 8.",
+            "keywords": ["leg", "missing", "side", "subtract", "rearrange"]
+          },
+          {
+            "id": "g-converse",
+            "title": "Is it a right triangle?",
+            "summary": "The converse: if the square of the longest side equals the sum of the squares of the two others, the triangle has a right angle. If not, it does not.",
+            "keyPoints": [
+              "Always compare with the LONGEST side.",
+              "Equal: right triangle. Not equal: no right angle.",
+              "Compute each side of the equality separately before comparing."
+            ],
+            "example": "Sides 5, 12, 13: 25 + 144 = 169 = 13², so it is a right triangle.",
+            "keywords": ["converse", "right", "triangle", "check", "test", "is"]
+          },
+          {
+            "id": "g-roots",
+            "title": "Squares and square roots",
+            "summary": "Squaring multiplies a number by itself. The square root undoes it: √(n²) = n for a length.",
+            "keyPoints": ["3² means 3 × 3, not 3 × 2.", "√25 = 5 because 5 × 5 = 25.", "Some square roots are not whole numbers: √2 ≈ 1.41."],
+            "example": "7² = 49 and √49 = 7.",
+            "keywords": ["square", "root", "squared", "power", "sqrt"]
+          }
+        ],
+        "prerequisites": [
+          {
+            "id": "g-pre-right-angle",
+            "title": "Right angle",
+            "content": "A right angle measures 90°. On a drawing it is marked with a small square in the corner.",
+            "fromTopic": "Angles",
+            "keywords": ["right", "angle", "90", "square", "corner"]
+          }
+        ],
+        "falseClaims": [
+          {
+            "id": "g-f-add-legs",
+            "claim": "The hypotenuse is the sum of the two legs",
+            "counterexample": "Legs 3 and 4 would give a long side of 7. But a triangle with sides 3, 4 and 7 is flat: 3 + 4 is exactly 7, so the sides cannot close.",
+            "why": "The theorem adds the squares of the legs, not the legs. The hypotenuse is always shorter than the two legs together.",
+            "keywords": ["add", "sum", "legs", "hypotenuse"]
+          },
+          {
+            "id": "g-f-any-triangle",
+            "claim": "a² + b² = c² works in every triangle",
+            "counterexample": "An equilateral triangle with sides 2: 2² + 2² = 8, but 2² = 4.",
+            "why": "The theorem needs a right angle. Without one, the equality fails.",
+            "keywords": ["every", "any", "triangle", "always"]
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "g-m-no-root",
+            "description": "Stops at c² and gives the sum of squares as the length",
+            "hint": "Your last line gives c². What do you still need to do to get c itself?",
+            "keywords": ["root", "square", "c²", "stop"]
+          },
+          {
+            "id": "g-m-wrong-side",
+            "description": "Puts a leg in place of the hypotenuse",
+            "hint": "Which side is across from the right angle? That one is c.",
+            "keywords": ["hypotenuse", "side", "wrong", "leg"]
+          }
+        ],
+        "quiz": [
+          {
+            "id": "gq1",
+            "question": "In a right triangle, which side is the hypotenuse?",
+            "choices": ["The shortest side", "The side across from the right angle", "Any side touching the right angle", "The side at the bottom"],
+            "correctIndex": 1,
+            "explanation": "The hypotenuse is opposite the right angle, and it is always the longest side."
+          },
+          {
+            "id": "gq2",
+            "question": "Legs 6 and 8. What is the hypotenuse?",
+            "choices": ["14", "10", "48", "100"],
+            "correctIndex": 1,
+            "explanation": "36 + 64 = 100 and √100 = 10."
+          },
+          {
+            "id": "gq3",
+            "question": "Is a triangle with sides 4, 5 and 6 a right triangle?",
+            "choices": ["Yes, because 4 + 5 > 6", "No, because 16 + 25 = 41 is not 36", "Yes, because 6 is the longest", "We can't know"],
+            "correctIndex": 1,
+            "explanation": "Compare with the longest side: 4² + 5² = 41 but 6² = 36, so there is no right angle."
+          }
+        ]
+      }
+    },
+    {
+      "id": "geo-hw-right-1",
+      "kind": "assignment",
+      "title": "Right triangles: Pythagoras",
+      "status": "published",
+      "version": 1,
+      "updatedAt": 1764288000000,
+      "policy": {
+        "inference": "prefer_on_device",
+        "maxHintsPerExercise": 3,
+        "allowRecalls": true,
+        "teacherVoiceRules": ["Draw the triangle before you calculate", "Name the hypotenuse c, the side across from the right angle"]
+      },
+      "content": {
+        "exercises": [
+          {
+            "id": "geo-ex1",
+            "title": "Exercise 1 · Find c",
+            "statement": "A right triangle has legs 3 and 4. Find the length c of the hypotenuse. Show every step.",
+            "methodSkeleton": [
+              "Name the hypotenuse c, the side across from the right angle",
+              "Write the theorem: a² + b² = c²",
+              "Put the two legs in and compute the squares",
+              "Take the square root to get c"
+            ],
+            "hints": [
+              { "level": 1, "text": "Which rule links the three sides of a right triangle? Write it with letters first." },
+              { "level": 2, "text": "Replace a and b by the two legs. What do you get on the left once you square them?" },
+              { "level": 3, "text": "Your last line gives c squared. Which operation undoes a square?" }
+            ],
+            "misconceptions": [
+              {
+                "id": "geo-ex1-m-add",
+                "pattern": "adds the legs directly (writes c = 3 + 4)",
+                "targetedHint": "The theorem adds the SQUARES of the legs. What is 3 squared?",
+                "keywords": ["add", "7", "sum", "legs"]
+              },
+              {
+                "id": "geo-ex1-m-root",
+                "pattern": "stops at c = 25, forgetting the square root",
+                "targetedHint": "Your line gives c². Is that c itself? What is left to do?",
+                "keywords": ["25", "root", "square"]
+              },
+              {
+                "id": "geo-ex1-m-double",
+                "pattern": "computes 3² as 6 or 4² as 8 (multiplies by 2)",
+                "targetedHint": "3² means 3 × 3. Check the squares on your line again.",
+                "keywords": ["6", "8", "square", "times", "two"]
+              }
+            ],
+            "keywords": ["hypotenuse", "pythagoras", "legs", "square", "root", "right", "triangle", "c"],
+            "board": {
+              "title": "Right triangle · legs 3 and 4, find c",
+              "message": "Let me draw it first. The long side is across from the right angle: call it c. Which rule links the three sides of a right triangle?",
+              "figure": {
+                "alt": "Right triangle with legs 3 and 4 and the long side c",
+                "shapes": [
+                  { "type": "polygon", "points": [{ "x": 40, "y": 22 }, { "x": 40, "y": 122 }, { "x": 176, "y": 122 }] },
+                  { "type": "right_angle", "points": [{ "x": 40, "y": 122 }, { "x": 40, "y": 22 }, { "x": 176, "y": 122 }] },
+                  { "type": "label", "points": [{ "x": 18, "y": 78 }], "text": "3" },
+                  { "type": "label", "points": [{ "x": 100, "y": 146 }], "text": "4" },
+                  { "type": "label", "points": [{ "x": 118, "y": 64 }], "text": "c = ?" }
+                ]
+              },
+              "lines": ["a² + b² = c²", "Your turn: put 3 and 4 in"]
+            }
+          },
+          {
+            "id": "geo-ex2",
+            "title": "Exercise 2 · Find a leg",
+            "statement": "A right triangle has a hypotenuse of 13 and one leg of 5. Find the other leg. Show every step.",
+            "methodSkeleton": [
+              "Write the theorem with the unknown leg: a² + 5² = 13²",
+              "Move the known square to the other side by subtracting",
+              "Take the square root",
+              "Check that the leg is shorter than the hypotenuse"
+            ],
+            "hints": [
+              { "level": 1, "text": "Here you know c. Write the theorem and put the numbers you know in their place." },
+              { "level": 2, "text": "To get a² alone, which operation removes the 5² from the left side?" },
+              { "level": 3, "text": "Once you have a², undo the square. Is your answer shorter than 13?" }
+            ],
+            "misconceptions": [
+              {
+                "id": "geo-ex2-m-add",
+                "pattern": "adds 13² and 5² instead of subtracting",
+                "targetedHint": "13 is the hypotenuse, so it is alone on one side of a² + b² = c². Which side is the 5² on?",
+                "keywords": ["add", "194", "plus"]
+              }
+            ],
+            "keywords": ["leg", "missing", "hypotenuse", "13", "5", "subtract"]
+          },
+          {
+            "id": "geo-ex3",
+            "title": "Exercise 3 · Right or not?",
+            "statement": "A triangle has sides 6, 8 and 11. Is it a right triangle? Explain with a calculation.",
+            "methodSkeleton": [
+              "Find the longest side",
+              "Square the two shorter sides and add them",
+              "Square the longest side",
+              "Compare the two results and conclude"
+            ],
+            "hints": [
+              { "level": 1, "text": "Which side would be the hypotenuse if there were a right angle?" },
+              { "level": 2, "text": "Compute the two sides of a² + b² = c² separately, then compare them." },
+              { "level": 3, "text": "If the two results are different, what does that tell you about the angle?" }
+            ],
+            "misconceptions": [
+              {
+                "id": "geo-ex3-m-wrong-c",
+                "pattern": "uses a shorter side as c",
+                "targetedHint": "Compare with the LONGEST side. Which one is it here?",
+                "keywords": ["longest", "side", "c"]
+              }
+            ],
+            "keywords": ["converse", "right", "check", "triangle", "6", "8", "11"]
+          }
+        ],
+        "prerequisites": [
+          {
+            "id": "geo-pre-square",
+            "title": "Squaring a number",
+            "content": "A number squared is the number times itself: 4² = 4 × 4 = 16.",
+            "fromTopic": "Powers",
+            "keywords": ["square", "squared", "power", "times"]
+          }
+        ],
+        "falseClaims": [
+          {
+            "id": "geo-f-add-legs",
+            "claim": "The hypotenuse is the two legs added together",
+            "counterexample": "Legs 3 and 4 would give 7, and sides 3, 4, 7 cannot even make a triangle.",
+            "why": "The theorem adds the squares of the legs, not the legs.",
+            "keywords": ["add", "legs", "hypotenuse", "sum"]
+          }
+        ]
+      }
+    }
+  ]
+}

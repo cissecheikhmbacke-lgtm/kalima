@@ -5,7 +5,7 @@
   TypeScript types are inferred from the schemas, so there is one source of truth.
 */
 import { z } from 'zod';
-import { FigureSchema } from './figure';
+import { FIGURE_JSON_SCHEMA, FigureSchema } from './figure';
 
 const id = z.string().min(1).max(80);
 
@@ -241,6 +241,7 @@ export const TUTOR_REPLY_JSON_SCHEMA = {
             required: ['studentLine', 'mark'],
           },
         },
+        figure: FIGURE_JSON_SCHEMA,
       },
       required: ['title', 'lines'],
     },

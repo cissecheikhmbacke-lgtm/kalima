@@ -34,8 +34,8 @@ const scenarios = {
   async 'workspace-revision-pythagoras'() {
     await page.goto(`${BASE}/learn/demo-geometry-1/geo-course-right`);
     await page.waitForTimeout(1200);
-    const open = page.getByTestId('open-board');
-    if (await open.isVisible().catch(() => false)) await open.click();
+    // The board opens by itself on the course's worked board; only open it if it did not.
+    if (!(await page.getByTestId('board').isVisible().catch(() => false))) await page.getByTestId('open-board').click();
     await page.waitForTimeout(5000);
     for (let i = 0; i < 4; i++) {
       const next = page.getByTestId('next-line');

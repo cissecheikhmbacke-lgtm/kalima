@@ -44,6 +44,7 @@ import { CANNED_REFUSAL, enforce, safeFallback, type Mode } from '../domain/poli
 import { ruleGuard } from '../domain/leakRules';
 import { unlockedLevel as unlockedFor, type HintProgress } from '../domain/effortGate';
 import { plainMath } from '../domain/mathFormat';
+import { sanitizeFigure } from '../domain/figure';
 import {
   GuardSchema,
   TutorReplySchema,
@@ -349,6 +350,14 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner, opts
   const enforced = enforce(out, ctx);
   out = enforced.reply;
   const actions = [...extra, ...enforced.actions];
+
+  // 6b. Drawings: at most 12 shapes inside the box, short labels, and in an assignment no
+  // label that gives a value away (the same leak rules as the messages, domain/figure.ts).
+  if (out.sheet?.figure) {
+    const figure = sanitizeFigure(out.sheet.figure, { assignment: req.mode === 'assignment', work: req.work, statement: req.exercise?.statement ?? '' });
+    if (!figure) actions.push('figure_dropped');
+    out = { ...out, sheet: { ...out.sheet, figure: figure ?? undefined } };
+  }
 
   // 7. Leak guard (assignment mode): plain-code rules first, the model only if they are unsure.
   let guardBlocked = false;

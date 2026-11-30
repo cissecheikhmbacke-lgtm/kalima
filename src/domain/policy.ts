@@ -135,7 +135,7 @@ export function enforce(input: TutorReply, ctx: EnforceContext): EnforceResult {
       const before = lines.length;
       lines = lines.filter((l) => !looksLikeFinalResult(l.text)).slice(0, 4);
       if (lines.length !== before) actions.push('sheet_trimmed');
-      reply = { ...reply, sheet: lines.length || reply.sheet.annotations?.length ? { ...reply.sheet, lines } : undefined };
+      reply = { ...reply, sheet: lines.length || reply.sheet.annotations?.length || reply.sheet.figure ? { ...reply.sheet, lines } : undefined };
     }
     // Step 3c: the message itself must not announce the final answer.
     // A refusal naturally mentions "the answer" ("I can't give you the answer"), so for

@@ -1,4 +1,4 @@
-// Seed script: writes the two demo classes (DEMO42, ALGO24) to Firestore.
+// Seed script: writes the three demo classes (DEMO42, ALGO24, GEO305) to Firestore.
 //
 //   npm run seed
 //
@@ -33,7 +33,7 @@ const db = getFirestore(app);
 const { user } = await signInAnonymously(auth);
 console.log('Signed in anonymously as', user.uid);
 
-for (const file of ['algebra.json', 'algorithms.json']) {
+for (const file of ['algebra.json', 'algorithms.json', 'geometry.json']) {
   const demo = JSON.parse(readFileSync(new URL(`../src/demo/${file}`, import.meta.url), 'utf8'));
   const c = demo.class;
   const existing = await getDoc(doc(db, 'codes', c.code));

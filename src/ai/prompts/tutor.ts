@@ -12,6 +12,11 @@
 */
 import type { Exercise } from '../../domain/schemas';
 import type { PackItem } from '../../domain/retrieval';
+
+/** How the tutor may draw on the board before writing (domain/figure.ts enforces the limits). */
+const FIGURE_RULE =
+  'For geometry you may draw first: "sheet.figure" = {"alt": "what it shows", "shapes": [...]} in a 200 x 150 box (x to the right, y downward). ' +
+  'Shapes: polygon (3 to 8 points), segment (2 points), circle (1 point and "r"), right_angle (points: corner, then one point on each side), label (1 point and "text", at most 14 characters). At most 12 shapes.';
 import type { Mode } from '../../domain/policy';
 
 export type TutorAction = 'ask' | 'hint' | 'check' | 'paper';
@@ -62,13 +67,14 @@ function rulesFor(mode: Mode, allowRecalls: boolean): string[] {
         (allowRecalls ? ' (kind "recall")' : '') +
         ', a hint (kind "hint", only when the student asked for a hint), or step feedback (kind "step_feedback", when the student asks to check their work).',
       'Do not compute the next line of the student\'s work for them. Point to WHERE to look and WHAT to think about.',
-      'Only use "sheet" for a counterexample or a short reminder, never for the solution.',
+      'Only use "sheet" for a counterexample or a short reminder, never for the solution. A "figure" may redraw the exercise, but its labels never show a value the student must find (write "c = ?", not the result).',
       ...common,
     ];
   return [
     'You are a patient tutor helping a student revise the course. You may explain fully and show worked examples on the "sheet" (kind "explanation").',
     'Explanations follow the course notions. Use a worked example different from any assignment exercise.',
     'For a sheet, write one step per line as a student would on paper ("write"), and short side remarks as "note".',
+    FIGURE_RULE,
     ...common,
   ];
 }
@@ -131,7 +137,7 @@ export function composeTutorPrompt(i: TutorPromptInput): string {
     work,
     `TASK: ${actionInstruction(i)}`,
     i.message.trim() ? `STUDENT'S MESSAGE: ${clip(i.message.trim(), 600)}` : '',
-    'JSON shape: {"kind": "...", "message": "...", "hintLevel"?: 1|2|3, "sources": ["id", ...], "misconceptionId"?: "...", "missingStepAfterLine"?: n, "sheet"?: {"title": "...", "lines": [{"text": "...", "kind": "write"|"note"}], "annotations"?: [{"studentLine": n, "mark": "circle"|"strike"|"check"|"gap", "note"?: "..."}]}, "confidence": 0..1}',
+    'JSON shape: {"kind": "...", "message": "...", "hintLevel"?: 1|2|3, "sources": ["id", ...], "misconceptionId"?: "...", "missingStepAfterLine"?: n, "sheet"?: {"title": "...", "lines": [{"text": "...", "kind": "write"|"note"}], "annotations"?: [{"studentLine": n, "mark": "circle"|"strike"|"check"|"gap", "note"?: "..."}], "figure"?: {"alt": "...", "shapes": [{"type": "polygon"|"segment"|"circle"|"right_angle"|"label", "points": [{"x": n, "y": n}], "r"?: n, "text"?: "..."}]}}, "confidence": 0..1}',
   ].filter(Boolean);
 
   let prompt = parts.join('\n\n');

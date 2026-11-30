@@ -5,8 +5,9 @@ import { DEMO_CLASSES, SAMPLES, demoByCode } from './index';
 import { hintSuspectsFinalAnswer, looksLikeFinalResult } from '../domain/policy';
 
 describe('demo content', () => {
-  it('parses both classes', () => {
-    expect(DEMO_CLASSES).toHaveLength(2);
+  it('parses the three classes', () => {
+    expect(DEMO_CLASSES).toHaveLength(3);
+    expect(demoByCode('GEO305')?.class.teacherName).toBe('Mrs. Sow');
     expect(demoByCode('demo42')?.class.teacherName).toBe('Ms. Diallo');
     expect(demoByCode('ALGO24')?.class.teacherName).toBe('Dr. Ndiaye');
   });
@@ -43,5 +44,17 @@ describe('demo content', () => {
           for (const e of p.content.exercises)
             for (const h of e.hints) expect(hintSuspectsFinalAnswer(h.text), h.text).toBe(false);
     for (const s of SAMPLES) for (const line of s.work.split('\n')) expect(looksLikeFinalResult(line), line).toBe(false);
+  });
+  it('draws the Pythagoras triangle, and the assignment board stops before the answer', () => {
+    const geo = demoByCode('GEO305')!;
+    const hw = geo.packs.find((p) => p.kind === 'assignment')!;
+    const ex = hw.kind === 'assignment' ? hw.content.exercises[0] : undefined;
+    expect(ex?.board?.figure?.shapes.length).toBeGreaterThan(0);
+    expect(ex?.board?.lines).toEqual(['a² + b² = c²', 'Your turn: put 3 and 4 in']);
+    for (const l of ex!.board!.lines) expect(looksLikeFinalResult(l)).toBe(false);
+    expect(ex!.board!.figure!.shapes.map((s) => s.text).filter(Boolean)).not.toContain('5');
+    const course = geo.packs.find((p) => p.kind === 'course')!;
+    const notion = course.kind === 'course' ? course.content.notions.find((n) => n.board) : undefined;
+    expect(notion?.board?.lines).toEqual(['a² + b² = c²', '3² + 4² = c²', '9 + 16 = 25 = c²', 'c = √25 = 5']);
   });
 });

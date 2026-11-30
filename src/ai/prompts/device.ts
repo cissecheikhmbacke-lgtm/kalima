@@ -13,6 +13,7 @@
   The cloud keeps the full prompt and the full schema (prompts/tutor.ts).
 */
 import { z } from 'zod';
+import { FIGURE_JSON_SCHEMA, FigureSchema } from '../../domain/figure';
 import type { PackItem } from '../../domain/retrieval';
 import type { Mode } from '../../domain/policy';
 import { TUTOR_KINDS, type Exercise, type TutorReply } from '../../domain/schemas';
@@ -80,7 +81,8 @@ export function deviceSchema(mode: Mode, action: TutorAction): Record<string, un
     properties.annotations = ANNOTATIONS;
     properties.missingStepAfterLine = { type: 'integer' };
   }
-  if (action === 'paper') properties.sheet = SHEET;
+  // The drawing is offered on device only for "Show me on paper" (a bigger schema is slower).
+  if (action === 'paper') properties.sheet = { ...SHEET, properties: { ...SHEET.properties, figure: FIGURE_JSON_SCHEMA } };
   return { type: 'object', properties, required: ['kind', 'message', 'sourceIndex', 'confidence'] };
 }
 
@@ -95,6 +97,8 @@ const DeviceAnnotation = z.object({
 const DeviceSheet = z.object({
   title: clipTo(80),
   lines: z.array(z.object({ text: clipTo(120), kind: z.enum(['write', 'note']) })).transform((l) => l.slice(0, 12)),
+  // A drawing that does not parse is dropped, never a reason to reject the whole reply.
+  figure: FigureSchema.optional().catch(undefined),
 });
 
 /** What Gemini Nano returns (validated with zod before use). */
@@ -178,7 +182,7 @@ function task(i: DevicePromptInput): string {
         'If a line skips a method step, set "missingStepAfterLine": n and mark that line "gap". Never write the corrected line.'
       );
     case 'paper':
-      return 'TASK: kind "explanation" with a "sheet": a title and 3 to 8 lines, one step per line ("write") and short remarks ("note").';
+      return 'TASK: kind "explanation" with a "sheet": a title and 3 to 8 lines, one step per line ("write") and short remarks ("note"). For a geometry notion you may add "figure": {"alt", "shapes"} in a 200 x 150 box (polygon, segment, circle, right_angle, label), at most 12 shapes.';
     default:
       return "TASK: answer the student's message.";
   }
