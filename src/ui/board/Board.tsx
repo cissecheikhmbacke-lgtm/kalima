@@ -258,8 +258,8 @@ function PaceMenu({ speed }: { speed: Speed }) {
         className="board__pace"
         aria-haspopup="menu"
         aria-expanded={open}
-        title={`Pace: ${SPEED_LABEL[speed]}`}
-        aria-label={`Writing pace: ${SPEED_LABEL[speed]}`}
+        aria-label="Writing pace"
+        data-tip="Writing pace"
         onClick={() => setOpen((o) => !o)}
         data-testid="sheet-speed"
       >

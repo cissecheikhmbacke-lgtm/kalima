@@ -24,6 +24,7 @@
 
   The model runner is injectable so unit tests can replace the AI with a script.
 */
+import { studentWording } from '../domain/wording';
 import type { GenerativeModel } from 'firebase/ai';
 import {
   AiTimeoutError,
@@ -391,7 +392,8 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner, opts
   }
 
   return {
-    reply: out,
+    // Internal words ("the extract", sourceIndex...) never reach the student.
+    reply: cleanWording(out),
     source,
     sourceReason: source === 'in_cloud' ? deviceFailureReason(deviceFailure) : undefined,
     ms: Date.now() - t0,
@@ -401,6 +403,16 @@ export async function askTutor(req: TutorRequest, run: Runner = realRunner, opts
     guardBlocked,
     hintLevelShown: out.kind === 'hint' ? out.hintLevel : undefined,
   };
+}
+
+function cleanWording(r: TutorReply): TutorReply {
+  const sheet = r.sheet && {
+    ...r.sheet,
+    title: r.sheet.title && studentWording(r.sheet.title),
+    lines: r.sheet.lines.map((l) => ({ ...l, text: studentWording(l.text) })),
+    annotations: r.sheet.annotations?.map((a) => ({ ...a, note: a.note && studentWording(a.note) })),
+  };
+  return { ...r, message: studentWording(r.message), ...(sheet ? { sheet } : {}) };
 }
 
 function safeJson(text: string): unknown {

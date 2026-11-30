@@ -1232,9 +1232,15 @@
 .lp-footer b {
   color: var(--ink);
 }
-.lp-footer__brand {
+.lp .lp-footer__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 16px;
-  color: var(--night) !important;
+  color: var(--night);
+}
+.lp .lp-footer__brand b {
+  color: inherit;
 }
 .lp-footer__name {
   font-size: 12.5px;

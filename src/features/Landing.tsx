@@ -265,7 +265,11 @@ export function Landing() {
           ],
           [
             'Which subjects and levels?',
-            "Any course a teacher can write down: algebra, probability, proofs, algorithms, physics. The tutor works from the teacher's own material.",
+            "Any subject the teacher uploads, from middle school to university: maths, physics, chemistry and proofs, for example. The tutor works only from the teacher's own material.",
+          ],
+          [
+            'Does it work offline?',
+            "Yes. Once a class is joined, its material is saved on the computer, and on computers that support Chrome's built-in AI the tutor runs on the device, so students can keep working with the Wi-Fi off.",
           ],
           ['Is it free?', 'Yes. Answers on the device cost nothing, whatever the number of students.'],
         ].map(([q, a], i) => (
@@ -291,15 +295,18 @@ export function Landing() {
 
       <footer className="lp-footer">
         <div>
-          <b className="lp-footer__brand">Kalima</b>
+          <Link to="/" className="lp-footer__brand" aria-label="Kalima home">
+            <LogoMark size={26} />
+            <b>Kalima</b>
+          </Link>
           <span>AI that makes students stronger.</span>
           <span className="lp-footer__name">Kalima means &quot;word&quot; in Arabic and echoes xalima, &quot;pen&quot; in Wolof.</span>
         </div>
         <div>
           <b>Product</b>
           <a href="#levels">Board</a>
-          <a href="#teachers">Test my tutor</a>
-          <a href="#how">Class report</a>
+          <Link to="/teach?demo=1">Test my tutor</Link>
+          <a href="#teachers">Class report</a>
         </div>
         <div>
           <b>For</b>
@@ -309,11 +316,11 @@ export function Landing() {
         </div>
         <div>
           <b>Resources</b>
+          <a href="#how">How it works</a>
+          <a href="#faq">FAQ</a>
           <a href={GITHUB} target="_blank" rel="noreferrer">
             GitHub · Apache-2.0
           </a>
-          <a href="#how">How it works</a>
-          <a href="#faq">FAQ</a>
         </div>
       </footer>
     </div>

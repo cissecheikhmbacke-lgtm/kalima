@@ -50,6 +50,16 @@ function script(replies: Partial<Record<'tutor' | 'guard', unknown[]>>, source: 
 }
 
 describe('tutor pipeline', () => {
+  it('never shows internal words: "The extract suggests" reaches the student as your teacher notes', async () => {
+    const { run } = script({
+      tutor: [{ kind: 'question', message: "The extract suggests it's easier to remove the + 5 first. What do you do to both sides?", sources: [], confidence: 0.9 }],
+      guard: [{ leak: false }],
+    });
+    const r = await askTutor(base({ message: 'how do I start?' }), run);
+    expect(r.reply.message).not.toMatch(/extract/i);
+    expect(r.reply.message).toContain("Your teacher's notes suggest");
+  });
+
   it('question: a guiding question passes through and the guard is skipped', async () => {
     const { run, prompts } = script({ tutor: [{ kind: 'question', message: 'Which operation is applied to x first?', sources: [], confidence: 0.9 }] });
     const r = await askTutor(base({ message: 'how do I start?' }), run);

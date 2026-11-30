@@ -425,7 +425,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
             <h1 className="ws-head__title">{title}</h1>
           </div>
           <PrivacyChip items={rec.outgoing} strict={pack.policy.inference === 'strict_on_device'} />
-          <button type="button" className="icon-btn icon-btn--outlined" onClick={() => setView('recap')} title="Finish session" aria-label="Finish session" data-testid="finish-session">
+          <button type="button" className="icon-btn icon-btn--outlined" onClick={() => setView('recap')} data-tip="Finish session" aria-label="Finish session" data-testid="finish-session">
             <Flag size={16} aria-hidden />
           </button>
           <div className="seg" role="group" aria-label="Mode">

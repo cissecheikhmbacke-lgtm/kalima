@@ -8,8 +8,11 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      // A new deploy must win on the next load: the new worker skips waiting, claims the open
+      // pages, and main.tsx reloads once it takes control (registerSW, autoUpdate). Without
+      // this, a first visit to /demo after a deploy showed the old build's "This page doesn't exist".
       registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      injectRegister: false,
       includeAssets: ['fonts/*.woff2', 'brand/*', 'favicon.svg'],
       manifest: {
         name: 'Kalima',
@@ -31,6 +34,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico,webmanifest}', 'fonts/Kalam-full.ttf'],
         // pdf.js worker is large; it is only needed by teachers (online), so skip precaching it.
         globIgnores: ['**/pdf.worker*'],
