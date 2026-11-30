@@ -124,3 +124,21 @@ Vérifications à chaque commit : tsc, eslint, tests unitaires (123, contre 112 
 3. Le bouton « Install app » a été vérifié avec un `beforeinstallprompt` simulé (Chrome automatisé ne le déclenche pas). À regarder une fois sur le site hébergé, dans Chrome, sur ordinateur et sur téléphone : la boîte d'installation doit montrer les deux captures.
 4. Comme hier, les specs e2e cloud (`dev-ai`, `teacher`, `redteam`, `tutor-cloud`, `session`, `sheet-gap`, `hosted`) n'ont pas été relancées, pour garder le quota Gemini. Les sélecteurs de `teacher` et `redteam` ont été mis à jour (la classe démo n'affiche plus de code).
 5. Le thème sombre n'est pas appliqué aux pages de développement cachées (`/dev/ui`, `/dev/ai`, `/lab/photo`), qui gardent leur ancienne barre du haut.
+
+## Journée Notebook
+
+### Fait (commité et poussé sur main)
+- N0. Build OK, le jeton App Check de debug n'est pas dans dist/. **Déploiement en attente** : le déploiement hosting est refusé par les permissions de Claude Code. À lancer à la main : `npm run build && npx firebase-tools deploy --only hosting`.
+- N1. Un seul tableau : la feuille est la surface d'écriture. Une couche d'encre SVG (traits vectoriels) couvre tout le papier ligné. Les lignes de Kalima et les lignes tapées se placent sur la première règle libre sous l'encre écrite avant elles (src/ui/board/notebook.ts). Barre « Type a line » en bas, la page s'allonge de 10 règles à la fois, traits enregistrés par page dans la session Dexie (`pages`). « Check my work » regroupe les traits par bande de règle et lit chaque bande (photo en cloud, champ « Type what you wrote » en Strict ou hors ligne). Undo / Redo par page (Ctrl+Z, Ctrl+Shift+Z). Tests unitaires : notebook.test.ts, gestures.test.ts.
+- N2. Poignées de redimensionnement barre latérale | chat | tableau (rôle separator, flèches de 24 px, double-clic pour réinitialiser, tailles en localStorage). Rien ne change sur téléphone.
+- N3. Menu de compte (Settings, thème clair / sombre / système, raccourcis, Install app, page /help, About, Leave this demo), flèches et Échap, le focus revient au bouton.
+
+### Décisions
+- La mise en page reste un flux de lignes DOM (pour garder le moteur d'animation tel quel) ; des espaces vides poussent chaque ligne sous l'encre plus ancienne, donc l'encre ne se fait jamais recouvrir.
+- Toutes les réponses du tuteur pour une page restent écrites sur cette page (un cahier), Next line agit sur la dernière.
+- Sur téléphone (pointeur grossier), l'outil par défaut est Type pour que le doigt fasse défiler la page ; dès qu'un stylet est utilisé, le toucher ne dessine plus.
+- Couleurs d'encre stockées par nom et dessinées avec des tokens, donc lisibles en clair et en sombre.
+
+### Reste à faire (limite d'usage atteinte vers 11 h GMT)
+- N4 (démo vivante : cours Physics et Chemistry, chats récents avec pages écrites).
+- N5 onglets, N6 outils (surligneur, lasso, gribouiller pour effacer, maintenir pour redresser, zoom : la géométrie est déjà écrite et testée dans gestures.ts, les drapeaux sont dans src/ui/features.ts), N7 PDF, N8, N9.
