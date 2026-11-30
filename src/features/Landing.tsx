@@ -21,7 +21,10 @@ import { LogoMark } from '../ui/Logo';
 import { useSheetPrefs } from '../ui/sheetPrefs';
 import { cx } from '../ui/components';
 import { Doodles } from './LandingDoodles';
-import { CountUp, prefersReducedMotion, useReveal } from '../ui/reveal';
+import { CountUp, prefersReducedMotion, useReveal, useSeen } from '../ui/reveal';
+import { FigureView, figureTiming } from '../ui/Sheet';
+import type { Figure } from '../domain/figure';
+import geometry from '../demo/geometry.json';
 import './landing.css';
 
 const GITHUB = 'https://github.com/cissecheikhmbacke-lgtm/kalima';
@@ -439,19 +442,15 @@ function ProductFrame() {
   );
 }
 
-const LEVELS = [
+/** The Pythagoras triangle of the Geometry demo class (GEO305), drawn by the app's own renderer. */
+const GEO_FIGURE = (geometry.packs[0].content as unknown as { notions: { board?: { figure: Figure } }[] }).notions[0].board!.figure;
+
+type Level = { id: string; tab: string; course: string; question: string; hint: string; chip: string; lines: [string, string]; tutor: string };
+
+/** The hero already writes 3x + 5 = 20, so the tabs open on Geometry and Algebra uses another exercise. */
+const LEVELS: Level[] = [
   {
-    id: 'a',
-    tab: 'Algebra',
-    course: 'Middle school · Algebra',
-    question: 'Solve 3x + 5 = 20',
-    hint: 'Kalima points to the next small move and lets the student write it.',
-    chip: 'Hint 1 of 3',
-    lines: ['3x + 5 = 20', '3x + 5 − 5 = 20 − 5'],
-    tutor: 'Now 3x = 15. What undoes × 3 ?',
-  },
-  {
-    id: 'b',
+    id: 'geo',
     tab: 'Geometry',
     course: 'High school · Geometry',
     question: 'A right triangle has legs 3 and 4. Find the hypotenuse.',
@@ -461,17 +460,17 @@ const LEVELS = [
     tutor: '9 + 16 = 25. Which number squared is 25?',
   },
   {
-    id: 'c',
-    tab: 'Probability',
-    course: 'High school · Probability',
-    question: 'Two dice rolls: chance of at least one 6?',
-    hint: 'It suggests the complement instead of giving 11/36.',
-    chip: 'Hint 2 of 3',
-    lines: ['P(at least one 6) in 2 rolls', '= 1 − P(no 6)'],
-    tutor: 'P(no 6) on one roll = 5/6. And on two?',
+    id: 'phy',
+    tab: 'Physics',
+    course: 'High school · Physics',
+    question: 'A cyclist rides 30 km in 1.5 h. What is her average speed?',
+    hint: 'It asks for the formula first, then lets the student plug in the numbers.',
+    chip: 'Hint 1 of 3',
+    lines: ['v = d / t', 'v = 30 km / 1.5 h'],
+    tutor: 'Which unit will the answer have?',
   },
   {
-    id: 'd',
+    id: 'chem',
     tab: 'Chemistry',
     course: 'High school · Chemistry',
     question: 'Balance H₂ + O₂ → H₂O',
@@ -481,7 +480,17 @@ const LEVELS = [
     tutor: 'Which number in front of H₂O fixes the O?',
   },
   {
-    id: 'e',
+    id: 'prob',
+    tab: 'Probability',
+    course: 'High school · Probability',
+    question: 'Two dice rolls: chance of at least one 6?',
+    hint: 'It suggests the complement instead of giving 11/36.',
+    chip: 'Hint 2 of 3',
+    lines: ['P(at least one 6) in 2 rolls', '= 1 − P(no 6)'],
+    tutor: 'P(no 6) on one roll = 5/6. And on two?',
+  },
+  {
+    id: 'uni',
     tab: 'University',
     course: 'University · Proof by induction',
     question: 'Prove Σ k = n(n+1)/2',
@@ -490,34 +499,32 @@ const LEVELS = [
     lines: ['Show Σ k (k = 1..n) = n(n+1)/2', 'n = 1 : 1 = 1·2/2 ✓'],
     tutor: 'Assume it for n. Add (n+1) to both sides…',
   },
+  {
+    id: 'alg',
+    tab: 'Algebra',
+    course: 'Middle school · Algebra',
+    question: 'Solve 2(x − 3) = 10',
+    hint: 'Kalima points to the next small move and lets the student write it.',
+    chip: 'Hint 1 of 3',
+    lines: ['2(x − 3) = 10', '2x − 6 = 10'],
+    tutor: 'What undoes the − 6?',
+  },
 ];
 
-/** 5. Every subject, every level: each tab is a mini board that writes its lines. */
+/**
+ * 5. Every subject, every level: each tab is a mini board that writes its lines once the
+ * section is on screen. Geometry first draws the triangle with the app's figure renderer
+ * (the same FigureView as the board), 4 rules high, then writes under it.
+ */
 function Levels() {
-  const [level, setLevel] = useState('a');
+  const [level, setLevel] = useState('geo');
   const l = LEVELS.find((x) => x.id === level)!;
-  const geo = level === 'b';
-  // The geometry board draws first, so its lines start later.
-  const d = geo ? [3.6, 5.3, 7] : [0.2, 1.9, 3.6];
-  const lines = (
-    <>
-      <div className="lp-paper__row lp-paper__row--big">
-        <W delay={d[0]} pen={false}>
-          {l.lines[0]}
-        </W>
-      </div>
-      <div className="lp-paper__row lp-paper__row--big">
-        <W delay={d[1]} pen={false}>
-          {l.lines[1]}
-        </W>
-      </div>
-      <div className="lp-paper__row lp-paper__row--tutor">
-        <W delay={d[2]} pen={false}>
-          {l.tutor}
-        </W>
-      </div>
-    </>
-  );
+  const geo = level === 'geo';
+  const panel = useRef<HTMLDivElement>(null);
+  const seen = useSeen(panel);
+  // The lines start once the drawing is finished.
+  const t0 = geo && !prefersReducedMotion() ? figureTiming(GEO_FIGURE).total / 1000 + 0.3 : 0.2;
+  const d = [t0, t0 + 1.7, t0 + 3.4];
   return (
     <RSection id="levels" className="lp-section">
       <div className="lp-head" data-rv>
@@ -536,12 +543,13 @@ function Levels() {
             aria-controls="lv-panel"
             className={cx('lp-tab', level === x.id && 'is-on')}
             onClick={() => setLevel(x.id)}
+            data-testid={`level-${x.id}`}
           >
             {x.tab}
           </button>
         ))}
       </div>
-      <div className="lp-level" data-rv id="lv-panel" role="tabpanel" aria-labelledby={`lv-tab-${level}`}>
+      <div className="lp-level" data-rv id="lv-panel" role="tabpanel" aria-labelledby={`lv-tab-${level}`} ref={panel}>
         <div className="lp-level__card">
           <div className="lp-level__course">{l.course}</div>
           <div className="lp-level__q">{l.question}</div>
@@ -551,30 +559,29 @@ function Levels() {
             <span className="lp-chip">Never the final answer</span>
           </div>
         </div>
-        {/* key: switching subjects restarts the writing. */}
-        <div key={level} className="lp-paper lp-paper--level">
+        {/* key: switching subjects restarts the writing; nothing starts before the section is seen. */}
+        <div key={`${level}:${seen}`} className="lp-paper lp-paper--level" data-testid="level-paper">
           <div className="lp-paper__row" />
-          {geo ? (
-            <div className="lp-level__geo">
-              <svg width="170" height="150" viewBox="0 0 170 150" role="img" aria-label="Right triangle with sides 3, 4 and c">
-                <path className="lp-draw" d="M20 130 L150 130 L20 30 Z" fill="none" stroke="#0F1419" strokeWidth="2.6" strokeLinejoin="round" />
-                <path className="lp-draw" d="M20 112h18v18" fill="none" stroke="#0F1419" strokeWidth="2" style={{ animationDelay: '1.4s' }} />
-                <text x="78" y="148" className="lp-svg-hand" fontSize="18" fill="#0F1419">
-                  4
-                </text>
-                <text x="2" y="86" className="lp-svg-hand" fontSize="18" fill="#0F1419">
-                  3
-                </text>
-                <text x="92" y="72" className="lp-svg-hand lp-pop-svg" fontSize="20" fill="#1877F2" style={{ animationDelay: '2.4s' }}>
-                  c = ?
-                </text>
-              </svg>
-              <div className="grow">{lines}</div>
-            </div>
-          ) : (
-            lines
+          {seen && (
+            <>
+              {geo && <FigureView figure={GEO_FIGURE} animate={!prefersReducedMotion()} />}
+              <div className="lp-paper__row lp-paper__row--big">
+                <W delay={d[0]} pen={false}>
+                  {l.lines[0]}
+                </W>
+              </div>
+              <div className="lp-paper__row lp-paper__row--big">
+                <W delay={d[1]} pen={false}>
+                  {l.lines[1]}
+                </W>
+              </div>
+              <div className="lp-paper__row lp-paper__row--tutor">
+                <W delay={d[2]} pen={false}>
+                  {l.tutor}
+                </W>
+              </div>
+            </>
           )}
-          <div className="lp-paper__row" />
         </div>
       </div>
     </RSection>

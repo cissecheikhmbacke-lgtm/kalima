@@ -459,7 +459,7 @@
   min-width: 0;
   border-radius: 20px;
   padding: 0 24px;
-  min-height: 280px;
+  min-height: 304px;
 }
 
 /* A line that writes itself: the clip opens in steps, the pen rides on its edge. */
@@ -468,15 +468,17 @@
   display: inline-block;
   max-width: 100%;
 }
+/* The clip ends a little outside the box: Kalam's superscripts (the last ² of c²) and
+   slanted letters reach past the text box and were cut. */
 .lp-w__text {
   display: inline-block;
   white-space: nowrap;
-  clip-path: inset(0 100% 0 0);
+  clip-path: inset(-12px 100% -12px -4px);
   animation: lp-write 1.6s steps(30, end) forwards;
 }
 @keyframes lp-write {
   to {
-    clip-path: inset(0 0 0 0);
+    clip-path: inset(-12px -16px -12px -4px);
   }
 }
 .lp-w__pen {
@@ -524,28 +526,6 @@
     opacity: 1;
     transform: rotate(-3deg) scale(1);
   }
-}
-.lp-pop-svg {
-  opacity: 0;
-  animation: lp-fade 0.4s ease-out forwards;
-}
-@keyframes lp-fade {
-  to {
-    opacity: 1;
-  }
-}
-.lp-draw {
-  stroke-dasharray: 320;
-  stroke-dashoffset: 320;
-  animation: lp-draw 1.8s ease-out forwards;
-}
-@keyframes lp-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-.lp-svg-hand {
-  font-family: var(--font-hand);
 }
 
 /* 4. Built with */
@@ -680,17 +660,17 @@
 .lp-level__chips {
   margin-top: auto;
 }
-.lp-level__geo {
-  display: flex;
-  gap: 18px;
-  align-items: flex-start;
+/* The subject board uses the app's 38 px rules, so the drawing (FigureView, 4 rules =
+   152 px) sits on them and the lines start on the rule under it. */
+.lp-paper.lp-paper--level {
+  --row: 38px;
+  background: repeating-linear-gradient(#fff 0 37px, #dce5f0 37px 38px);
 }
-.lp-level__geo .lp-paper__row--big {
-  font-size: 23px;
+.lp-paper--level .lp-paper__row {
+  height: 38px;
 }
-.lp-level__geo .lp-paper__row--tutor {
-  font-size: 20px;
-  white-space: normal;
+.lp-paper--level .sheet__figure {
+  padding-left: 0;
 }
 
 /* 6. Research */
@@ -1345,9 +1325,6 @@
   .lp-frame__board {
     flex-basis: 100%;
   }
-  .lp-level__geo {
-    flex-direction: column;
-  }
   .lp-footer {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 32px 16px;
@@ -1357,9 +1334,7 @@
 /* No motion: every line is written, the drawings are drawn, nothing moves. */
 @media (prefers-reduced-motion: reduce) {
   .lp-w__text,
-  .lp-pop,
-  .lp-pop-svg,
-  .lp-draw {
+  .lp-pop {
     animation: none;
     clip-path: none;
     opacity: 1;

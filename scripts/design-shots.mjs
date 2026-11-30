@@ -77,6 +77,19 @@ const scenarios = {
     await page.waitForTimeout(2500);
     await shot('landing-full', { fullPage: true });
   },
+  // M4: the subject boards, Geometry selected, once the triangle and its lines are written.
+  async 'landing-subjects-geometry'() {
+    await page.goto(`${BASE}/`);
+    await page.locator('#levels').scrollIntoViewIfNeeded();
+    await page.getByTestId('level-geo').click();
+    await page.waitForTimeout(9000);
+    await page.evaluate(() => {
+      const el = document.querySelector('#levels');
+      window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 40);
+    });
+    await page.waitForTimeout(600);
+    await shot('landing-subjects-geometry');
+  },
   async 'teacher-home'() {
     await page.goto(`${BASE}/teach`);
     await page.waitForTimeout(2500);

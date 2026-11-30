@@ -45,6 +45,17 @@ export function useReveal<T extends HTMLElement = HTMLElement>() {
   return ref;
 }
 
+/** True once the element has been 15 % visible. */
+export function useSeen(ref: React.RefObject<HTMLElement | null>): boolean {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || seen) return;
+    return whenSeen(el, () => setSeen(true));
+  }, [ref, seen]);
+  return seen;
+}
+
 /** "−17%", "0.98", "83%": counts up from 0 when first seen. Screen readers get the final value. */
 export function CountUp({ value, decimals = 0, suffix = '', ms = 900 }: { value: number; decimals?: number; suffix?: string; ms?: number }) {
   const ref = useRef<HTMLSpanElement>(null);

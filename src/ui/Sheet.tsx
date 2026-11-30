@@ -558,7 +558,7 @@ export function figureTiming(fig: Figure): { starts: number[]; durs: number[]; t
  * A drawing on the paper, 4 rules high: blue strokes drawn with stroke-dashoffset, then the
  * labels fade in. The pen rides along the first outline with CSS offset-path.
  */
-function FigureView({ figure, animate }: { figure: Figure; animate: boolean }) {
+export function FigureView({ figure, animate }: { figure: Figure; animate: boolean }) {
   const tm = figureTiming(figure);
   // Shapes in drawing order: strokes keep their order, labels come after.
   const order = figure.shapes.map((s, i) => ({ s, i }));
