@@ -17,7 +17,7 @@
 */
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronDown, WifiOff, X } from 'lucide-react';
+import { Check, ChevronDown, Menu, WifiOff, X } from 'lucide-react';
 import { LogoMark } from '../ui/Logo';
 import { useSheetPrefs } from '../ui/sheetPrefs';
 import { cx } from '../ui/components';
@@ -47,8 +47,11 @@ export function Landing() {
     <div className="lp">
       <div className="lp-announce">
         <span className="lp-announce__new">New</span>
-        <span>The board now writes each step at a teacher&apos;s pace.</span>
-        <a href="#levels">See it →</a>
+        <span className="lp-announce__long">The board now writes each step at a teacher&apos;s pace.</span>
+        <span className="lp-announce__short">The board writes at a teacher&apos;s pace.</span>
+        <a href="#levels" aria-label="See it">
+          <span className="lp-announce__long">See it </span>→
+        </a>
       </div>
 
       <LandingNav />
@@ -63,9 +66,7 @@ export function Landing() {
             <span className="lp-badge__short">Maths, physics, chemistry · Works offline</span>
           </div>
           <h1 className="lp-h1 lp-enter" style={enter(2)}>
-            Hints, not answers.
-            <br />
-            Written step by step.
+            <span className="lp-h1__line">Hints, not answers.</span> <span className="lp-h1__line">Written step by step.</span>
           </h1>
           <p className="lp-lede lp-enter" style={enter(3)}>
             Kalima is the AI tutor teachers can trust in class. It never drops a full solution: it writes one line at a time on a board, at the
@@ -86,11 +87,15 @@ export function Landing() {
       </div>
 
       <div className="lp-built">
-        <span>Built with</span>
+        <span className="lp-built__label">Built with</span>
         <b>Firebase AI Logic</b>
-        <span aria-hidden>·</span>
+        <span className="lp-built__dot" aria-hidden>
+          ·
+        </span>
         <b>Gemini Nano in Chrome</b>
-        <span aria-hidden>·</span>
+        <span className="lp-built__dot" aria-hidden>
+          ·
+        </span>
         <b>Gemini in the cloud</b>
       </div>
 
@@ -168,7 +173,7 @@ export function Landing() {
                 'No internet, no tutor',
               ].map((t) => (
                 <li key={t}>
-                  <X size={18} strokeWidth={2.2} aria-hidden /> {t}
+                  <X size={18} strokeWidth={2.2} aria-hidden /> <span>{t}</span>
                 </li>
               ))}
             </ul>
@@ -188,7 +193,7 @@ export function Landing() {
                 'Keeps helping with the Wi-Fi off',
               ].map((t) => (
                 <li key={t}>
-                  <Check size={18} strokeWidth={2.4} aria-hidden /> {t}
+                  <Check size={18} strokeWidth={2.4} aria-hidden /> <span>{t}</span>
                 </li>
               ))}
             </ul>
@@ -338,29 +343,27 @@ function LandingNav() {
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
+  // Phones: the section links live in a sheet under the nav, opened by the menu button.
+  const [menu, setMenu] = useState(false);
+  useEffect(() => {
+    if (!menu) return;
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [menu]);
   return withTerms(
-    <header className={cx('lp-navbar', scrolled && 'is-scrolled')} data-testid="lp-navbar">
+    <header className={cx('lp-navbar', (scrolled || menu) && 'is-scrolled')} data-testid="lp-navbar">
       <nav className="lp-nav lp-enter lp-enter--fade" aria-label="Main">
         <Link to="/" className="lp-nav__brand" aria-label="Kalima home">
           <LogoMark size={32} />
           <span>Kalima</span>
         </Link>
         <div className="lp-nav__links">
-          <a href="#levels" className="lp-pill">
-            Product <ChevronDown size={12} strokeWidth={2.4} aria-hidden />
-          </a>
-          <a href="#how" className="lp-pill">
-            For students
-          </a>
-          <a href="#teachers" className="lp-pill">
-            For teachers
-          </a>
-          <a href="#schools" className="lp-pill">
-            For schools
-          </a>
-          <a href="#science" className="lp-pill">
-            Research <ChevronDown size={12} strokeWidth={2.4} aria-hidden />
-          </a>
+          {NAV_LINKS.map(([href, label, more]) => (
+            <a key={href} href={href} className="lp-pill">
+              {label} {more && <ChevronDown size={12} strokeWidth={2.4} aria-hidden />}
+            </a>
+          ))}
         </div>
         <span className="grow" />
         <Link to="/teach" className="lp-nav__login">
@@ -369,10 +372,44 @@ function LandingNav() {
         <Link to="/demo" className="lp-btn lp-btn--night">
           Try the demo
         </Link>
+        <button
+          type="button"
+          className="lp-nav__menu"
+          aria-label={menu ? 'Close the menu' : 'Open the menu'}
+          aria-expanded={menu}
+          aria-controls="lp-menu"
+          onClick={() => setMenu((m) => !m)}
+          data-testid="lp-menu-btn"
+        >
+          {menu ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
+        </button>
       </nav>
+      {menu && (
+        <>
+          <div className="lp-menu__scrim" onClick={() => setMenu(false)} aria-hidden />
+          <div id="lp-menu" className="lp-menu" data-testid="lp-menu">
+            {NAV_LINKS.map(([href, label]) => (
+              <a key={href} href={href} onClick={() => setMenu(false)}>
+                {label}
+              </a>
+            ))}
+            <Link to="/teach" onClick={() => setMenu(false)}>
+              Log in
+            </Link>
+          </div>
+        </>
+      )}
     </header>
   );
 }
+
+const NAV_LINKS: [string, string, boolean?][] = [
+  ['#levels', 'Product', true],
+  ['#how', 'For students'],
+  ['#teachers', 'For teachers'],
+  ['#schools', 'For schools'],
+  ['#science', 'Research', true],
+];
 
 function SectionHead({ kicker, children, small }: { kicker: string; children: React.ReactNode; small?: boolean }) {
   return withTerms(
@@ -717,7 +754,7 @@ function Research() {
         <div className="lp-science__end" data-rv>
           <div className="lp-science__promise">Our promise: AI that makes every student stronger, never weaker.</div>
           <div className="lp-science__line">
-            That is why Kalima has a <span>Next line</span> button, not a Solve button.
+            That is why Kalima has a <span className="lp-science__hl">Next line</span> button, not a Solve button.
           </div>
           <div className="lp-science__pills">
             <span className="lp-science__next">Next line</span>

@@ -835,7 +835,7 @@
   line-height: 1.3;
   color: #c9d5e4;
 }
-.lp-science__line span {
+.lp-science__hl {
   color: #5b9df7;
 }
 .lp-science__pills {
@@ -1005,7 +1005,7 @@
   flex-wrap: wrap;
   padding: 12px;
 }
-.lp-vs__visual span {
+.lp-vs__visual > span {
   padding: 8px 12px;
   border-radius: 12px;
   background: var(--surface-3);
@@ -1024,13 +1024,13 @@
   font-family: var(--font-hand);
   font-size: 22px;
 }
-.lp-vs__visual--paper span {
+.lp-vs__visual--paper > span {
   padding: 0;
   background: none;
   font-size: 22px;
   color: #fff;
 }
-.lp-vs__visual--paper span.is-blue {
+.lp-vs__visual--paper > span.is-blue {
   color: #8db8fa;
 }
 .lp-vs__tag {
@@ -1268,28 +1268,113 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* Desktop: the phone-only pieces stay hidden. */
+.lp-nav__menu,
+.lp-menu,
+.lp-menu__scrim,
+.lp-announce__short {
+  display: none;
+}
+
+/* ---------- Phones (390 x 844, checked at 360 and 430 too) ---------- */
 @media (max-width: 760px) {
+  /* Announcement: one line, 36 px at most, a short text. */
+  .lp-announce {
+    flex-wrap: nowrap;
+    height: 36px;
+    padding: 0 12px;
+    gap: 8px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .lp-announce__new {
+    font-size: 11px;
+  }
+  .lp-announce__long {
+    display: none;
+  }
+  .lp-announce__short {
+    display: inline;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Nav: logo, Try the demo, and a menu button that opens the section links. */
+  .lp-navbar {
+    height: 60px;
+    margin-bottom: -60px;
+  }
+  .lp-hero-wrap {
+    padding-top: 60px;
+  }
   .lp-nav {
-    padding: 0 16px;
+    padding: 0 20px;
+    gap: 6px;
+  }
+  .lp-nav__brand {
+    margin-right: 0;
   }
   .lp-nav__login {
     display: none;
   }
-  .lp-hero {
-    padding: 48px 16px 32px;
+  .lp-nav .lp-btn--night {
+    height: 38px;
+    padding: 0 14px;
+    font-size: 13.5px;
   }
-  .lp-h1 {
-    font-size: 42px;
-    letter-spacing: -1.4px;
+  .lp-nav__menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
   }
-  .lp-lede {
+  .lp-menu {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    padding: 8px 20px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 18px 40px rgba(10, 22, 40, 0.12);
+    animation: lp-fadein 160ms ease-out;
+  }
+  .lp .lp-menu a {
+    padding: 13px 4px;
     font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1px solid var(--line-soft);
   }
-  .lp-h2,
-  .lp-h2--46,
-  .lp-h2--40 {
-    font-size: 32px;
-    letter-spacing: -0.9px;
+  .lp .lp-menu a:last-child {
+    border-bottom: 0;
+  }
+  .lp-menu__scrim {
+    display: block;
+    position: fixed;
+    inset: 60px 0 0;
+    z-index: 1;
+    background: rgba(10, 22, 40, 0.28);
+  }
+
+  /* Hero */
+  .lp-hero {
+    padding: 44px 20px 40px;
+  }
+  .lp-badge {
+    white-space: nowrap;
+    font-size: 12px;
+    padding: 5px 12px;
+    margin-bottom: 18px;
   }
   .lp-badge__long {
     display: none;
@@ -1297,50 +1382,234 @@
   .lp-badge__short {
     display: inline;
   }
+  .lp-h1 {
+    /* 40 px as asked; balanced lines, so "Written step by step." splits in two even halves. */
+    font-size: 40px;
+    text-wrap: balance;
+    line-height: 1.05;
+    letter-spacing: -1.4px;
+    margin-bottom: 14px;
+  }
+  .lp-lede {
+    font-size: 16px;
+    line-height: 1.55;
+    margin-bottom: 22px;
+  }
+  .lp-ctas {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lp-ctas .lp-btn {
+    width: 100%;
+  }
+
+  /* Product frame: the board only, so the writing shows in the first screen or just below. */
   .lp-frame-wrap {
-    padding: 0 16px 56px;
+    padding: 0 20px 48px;
   }
+  .lp-frame__chat {
+    display: none;
+  }
+  .lp-frame__board {
+    flex-basis: 100%;
+    padding: 12px;
+  }
+  .lp-frame .lp-paper {
+    padding: 0 14px;
+  }
+
+  /* Built with: a 2 x 2 grid of small grey labels, no dots. */
+  .lp-built {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px;
+    padding: 20px;
+    font-size: 12.5px;
+    text-align: center;
+  }
+  .lp-built b {
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .lp-built__dot {
+    display: none;
+  }
+
+  /* Sections: 20 px sides, 56 px vertical, h2 30 px, full-width cards 12 px apart. */
   .lp-section,
-  .lp-section--flush,
-  .lp-faq,
-  .lp-final-wrap {
-    padding-left: 16px;
-    padding-right: 16px;
+  #levels.lp-section,
+  .lp-faq {
+    padding: 56px 20px 0;
   }
-  .lp-science {
-    padding: 64px 16px 0;
+  .lp-section--flush {
+    padding: 0 20px;
+  }
+  .lp-final-wrap {
+    padding: 0 20px;
+    margin: 56px auto 40px;
+  }
+  .lp-schools {
+    margin-top: 56px;
+    padding: 56px 0;
+  }
+  .lp-teachers {
+    padding-bottom: 0;
+    gap: 24px;
+  }
+  .lp-head,
+  .lp-head--760 {
+    margin-bottom: 22px;
+  }
+  .lp-h2,
+  .lp-h2--46,
+  .lp-h2--40,
+  .lp-h2--36 {
+    font-size: 30px;
+    letter-spacing: -0.8px;
+    line-height: 1.12;
+  }
+  .lp-p {
+    font-size: 15px;
   }
   .lp-stats,
   .lp-3,
   .lp-2 {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .lp-how,
+  .lp-vs,
+  .lp-tmt,
+  .lp-school {
+    padding: 20px;
+  }
+  .lp-vs__visual {
+    height: 120px;
+  }
+  .lp-final {
+    padding: 40px 20px;
+  }
+
+  /* Subjects: one row of pills that scrolls, never two lines. */
+  .lp-tabs {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin: 0 -20px 18px;
+    padding: 0 20px;
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+  }
+  .lp-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .lp-tab {
+    flex: none;
+    scroll-snap-align: start;
+    height: 38px;
+    padding: 0 16px;
+  }
+  .lp-tab:last-child {
+    margin-right: 40px;
+  }
+  .lp-level {
+    gap: 12px;
+  }
+  .lp-level__card {
+    padding: 20px;
+  }
+  .lp-paper--level,
+  .lp-level__card {
+    flex-basis: 100%;
+  }
+  .lp-paper--level {
+    padding: 0 16px;
+  }
+  .lp-paper__row:not(.lp-paper__row--head) {
+    font-size: 20px;
+  }
+  .lp-paper__row--tutor:not(.lp-paper__row--head) {
+    font-size: 18px;
+    white-space: normal;
+  }
+  .lp-level__ctas .lp-btn {
+    flex: 1 1 140px;
+  }
+
+  /* Research: 20 px from the edges, no scale (it pushed the cards to the screen edges); a card
+     opens with its height and opacity only. */
+  .lp-science {
+    padding: 56px 20px 0;
+    /* The stacked cards make the section tall: the dark end starts later than on desktop. */
+    background: linear-gradient(180deg, #ffffff 0%, #f3f6fb 30%, #dfe7f2 72%, #2a3b57 86%, #0a1628 96%);
+  }
+  .lp-science__also {
+    margin-top: 16px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.8);
   }
   .lp-stat {
     min-height: 0;
+    padding: 22px 20px 20px;
+    border-radius: 20px;
+  }
+  .lp-stat__num {
+    font-size: 56px;
+    letter-spacing: -2.4px;
+  }
+  .lp-stat__lab {
+    min-height: 0;
+  }
+  .lp-stats:hover .lp-stat:not(:hover):not(:focus-within),
+  .lp-stats.has-open .lp-stat:not(.is-open):not(:hover):not(:focus-within),
+  .lp-stat:hover,
+  .lp-stat:focus-within,
+  .lp-stat.is-open {
+    transform: none;
+  }
+  .lp-stat__det {
+    transform: none;
+    filter: none;
+    max-height: 0;
+    opacity: 0;
+  }
+  .lp-stat:hover .lp-stat__det,
+  .lp-stat:focus-within .lp-stat__det,
+  .lp-stat.is-open .lp-stat__det {
+    transform: none;
+    max-height: 320px;
+  }
+  .lp-science__end {
+    padding: 56px 0 60px;
   }
   .lp-science__promise {
     font-size: 30px;
     letter-spacing: -0.8px;
   }
   .lp-science__line {
-    font-size: 18px;
+    font-size: 17px;
   }
-  .lp-paper__row {
-    font-size: 20px;
-  }
-  .lp-paper__row--tutor {
-    font-size: 18px;
-    white-space: normal;
-  }
-  .lp-paper--level,
-  .lp-level__card,
-  .lp-frame__chat,
-  .lp-frame__board {
-    flex-basis: 100%;
+
+  /* FAQ, final call, footer in two columns. */
+  .lp-faq__item {
+    padding: 16px;
   }
   .lp-footer {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 32px 16px;
+    gap: 24px 16px;
+    padding: 32px 20px 40px;
+    margin-top: 0;
+  }
+  .lp-footer > div:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 359px) {
+  .lp-announce {
+    display: none;
   }
 }
 
@@ -1369,4 +1638,9 @@
   .lp-faq__item summary svg {
     transition: none;
   }
+}
+
+/* The two sentences of the h1, each on its own line (balanced on phones). */
+.lp-h1__line {
+  display: block;
 }
