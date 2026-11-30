@@ -8,6 +8,7 @@ import { Layout } from './Layout';
 import { Shell } from './Shell';
 import { Landing } from '../features/Landing';
 import { Join } from '../features/student/Join';
+import { DemoStart } from '../features/student/DemoStart';
 import { StudentHome } from '../features/student/StudentHome';
 import { Session } from '../features/student/Session';
 import { TeacherHome } from '../features/teacher/TeacherHome';
@@ -29,6 +30,7 @@ export function App() {
           {/* Students and teachers work inside the sidebar shell. */}
           <Route element={<Shell />}>
             <Route path="/join" element={<Join />} />
+            <Route path="/demo" element={<DemoStart />} />
             <Route path="/learn/:classId" element={<StudentHome />} />
             <Route path="/learn/:classId/:packId" element={<Session />} />
             <Route path="/teach" element={<TeacherHome />} />

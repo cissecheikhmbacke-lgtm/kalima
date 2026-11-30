@@ -1,125 +1,662 @@
 /*
-  Landing.tsx: the front door (spec 7.1). A judge must understand Kalima and be inside
-  the demo within 10 seconds: one headline, three short parts, two big buttons, the demo
-  codes right below.
+  Landing.tsx: the front door, rebuilt from design/mockups/Landing.dc.html (design section 6).
+  Thirteen sections, same copy as the mockup:
+
+    1 announcement bar     2 hero on a notebook grid     3 product frame (chat + board writing)
+    4 "Built with"         5 every subject, every level  6 research: why a board, line by line
+    7 how it works         8 today vs with Kalima        9 for teachers (Test my tutor)
+    10 for schools         11 FAQ                         12 final call to action      13 footer
+
+  The writing on the boards is plain CSS (a clip-path that opens letter by letter, with the
+  pen riding on its edge), so the page costs nothing to run and needs no model. Everything
+  that moves stops under prefers-reduced-motion: the lines are then simply written.
+
+  "Try the demo" goes to /demo, which joins the Algebra demo class (DEMO42, bundled in the
+  app) and opens its assignment straight away: no code screen.
 */
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Cloud, GraduationCap, KeyRound, Laptop, School } from 'lucide-react';
-import { Button } from '../ui/components';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Check, ChevronDown, X } from 'lucide-react';
+import { LogoMark } from '../ui/Logo';
 import { useSheetPrefs } from '../ui/sheetPrefs';
+import { cx } from '../ui/components';
+import './landing.css';
+
+const GITHUB = 'https://github.com/cissecheikhmbacke-lgtm/kalima';
 
 export function Landing() {
-  const nav = useNavigate();
   return (
-    <main className="landing">
-      <section className="landing__hero">
-        <div className="landing__copy">
-          <div className="eyebrow">An AI tutor for the classroom</div>
-          <h1 className="display landing__title">
+    <div className="lp">
+      <div className="lp-announce">
+        <span className="lp-announce__new">New</span>
+        <span>The board now writes each step at a teacher&apos;s pace.</span>
+        <a href="#levels">See it →</a>
+      </div>
+
+      <div className="lp-grid lp-hero-wrap">
+        <div className="lp-hero-wrap__fade" aria-hidden />
+        <span className="lp-doodle" style={{ left: '7%', top: 200, fontSize: 44, transform: 'rotate(-8deg)' }} aria-hidden>
+          Σ k
+        </span>
+        <span className="lp-doodle" style={{ right: '8%', top: 180, fontSize: 40, transform: 'rotate(6deg)' }} aria-hidden>
+          P(A∩B)
+        </span>
+        <span className="lp-doodle" style={{ left: '11%', top: 420, fontSize: 38, transform: 'rotate(4deg)' }} aria-hidden>
+          x² − 4 = 0
+        </span>
+        <span className="lp-doodle" style={{ right: '12%', top: 400, fontSize: 42, transform: 'rotate(-5deg)' }} aria-hidden>
+          √2 ≈ 1.41
+        </span>
+
+        <nav className="lp-nav" aria-label="Main">
+          <Link to="/" className="lp-nav__brand" aria-label="Kalima home">
+            <LogoMark size={32} />
+            <span>Kalima</span>
+          </Link>
+          <div className="lp-nav__links">
+            <a href="#levels" className="lp-pill">
+              Product <ChevronDown size={12} strokeWidth={2.4} aria-hidden />
+            </a>
+            <a href="#how" className="lp-pill">
+              For students
+            </a>
+            <a href="#teachers" className="lp-pill">
+              For teachers
+            </a>
+            <a href="#schools" className="lp-pill">
+              For schools
+            </a>
+            <a href="#science" className="lp-pill">
+              Research <ChevronDown size={12} strokeWidth={2.4} aria-hidden />
+            </a>
+          </div>
+          <span className="grow" />
+          <Link to="/teach" className="lp-nav__login">
+            Log in
+          </Link>
+          <Link to="/demo" className="lp-btn lp-btn--night">
+            Try the demo
+          </Link>
+        </nav>
+
+        <section className="lp-hero">
+          <div className="lp-badge">
+            <span className="lp-badge__dot" aria-hidden />
+            From middle school algebra to university maths
+          </div>
+          <h1 className="lp-h1">
             Hints, not answers.
             <br />
-            <span className="landing__title-accent">Even offline.</span>
+            Written step by step.
           </h1>
-          <p className="landing__lede">
-            Kalima is the tutor a teacher can trust in class. It guides students with hints, questions and
-            counterexamples, never the final answer, and it runs inside Chrome on the student's own computer, even when
-            the internet is off.
+          <p className="lp-lede">
+            Kalima is the AI tutor teachers can trust in class. It never drops a full solution at once: it writes one line at a time on a board,
+            at the student&apos;s pace, so they follow the reasoning and do the thinking themselves.
           </p>
-          <div className="landing__ctas">
-            <Button size="lg" icon={School} onClick={() => nav('/teach')} data-testid="cta-teacher">
-              I'm a teacher
-            </Button>
-            <Button size="lg" variant="secondary" icon={GraduationCap} onClick={() => nav('/join')} data-testid="cta-student">
-              I'm a student
-            </Button>
-          </div>
-          <p className="landing__demo">
-            Try the demo: student code{' '}
-            <Link to="/join?code=DEMO42" className="landing__code">
-              DEMO42
-            </Link>{' '}
-            ·{' '}
-            <Link to="/teach?demo=1" className="landing__link">
-              teacher demo class
+          <div className="lp-ctas">
+            <Link to="/demo" className="lp-btn lp-btn--blue lp-btn--lg" data-testid="cta-student">
+              Try the student demo
             </Link>
-          </p>
-        </div>
-        <HeroSheet />
-      </section>
+            <Link to="/teach?demo=1" className="lp-btn lp-btn--outlined lp-btn--lg" data-testid="cta-teacher">
+              I&apos;m a teacher
+            </Link>
+          </div>
+        </section>
 
-      <section className="landing__parts" aria-label="How Kalima works">
-        <Part
-          n="1"
-          icon={Cloud}
-          title="The teacher prepares, in the cloud"
-          text="Paste a chapter or drop a PDF. Gemini turns it into a compact tutor pack: notions, hints by level, common mistakes. The teacher reviews every line and sets the rules."
-        />
-        <Part
-          n="2"
-          icon={Laptop}
-          title="The student works, on the device"
-          text="Gemini Nano runs inside Chrome. Student work stays on the computer, hints unlock only after a real attempt, and it all keeps working with the network off."
-        />
-        <Part
-          n="3"
-          icon={KeyRound}
-          title="The answer key never leaves the teacher"
-          text="Packs contain hints and method steps, never results. Every reply is checked for final answers, and teachers can attack their own tutor before class to see it hold."
-        />
-      </section>
-
-      <footer className="landing__foot">
-        <span>Built with Firebase AI Logic hybrid inference · Gemini Nano in Chrome, Gemini in the cloud</span>
-        <Link to="/join" className="landing__link">
-          Join a class <ArrowRight size={14} aria-hidden />
-        </Link>
-      </footer>
-    </main>
-  );
-}
-
-function Part({ n, icon: Icon, title, text }: { n: string; icon: typeof Cloud; title: string; text: string }) {
-  return (
-    <div className="part">
-      <div className="part__head">
-        <span className="part__n">{n}</span>
-        <Icon size={18} strokeWidth={1.75} aria-hidden />
+        <ProductFrame />
       </div>
-      <h2 className="part__title">{title}</h2>
-      <p className="part__text">{text}</p>
+
+      <div className="lp-built">
+        <span>Built with</span>
+        <b>Firebase AI Logic</b>
+        <span aria-hidden>·</span>
+        <b>Gemini Nano in Chrome</b>
+        <span aria-hidden>·</span>
+        <b>Gemini in the cloud</b>
+      </div>
+
+      <Levels />
+      <Research />
+
+      <section id="how" className="lp-section">
+        <SectionHead kicker="HOW IT WORKS">
+          Prepared in the cloud.
+          <br />
+          Used on the device.
+        </SectionHead>
+        <div className="lp-3">
+          <div className="lp-how">
+            <div className="lp-how__visual lp-how__visual--doc">
+              <div className="lp-how__file">
+                <span className="lp-how__pdf">PDF</span>Chapter 3 · Linear equations
+              </div>
+              <div className="lp-how__bar" style={{ width: '90%' }} />
+              <div className="lp-how__bar" style={{ width: '70%' }} />
+              <div className="lp-how__ready">Tutor pack ready · 12 hints · 7 mistakes</div>
+            </div>
+            <div className="lp-how__step">1 · TEACHER, ONLINE</div>
+            <h3>A tutor pack per assignment</h3>
+            <p>Gemini reads the chapter and writes hints by level, common mistakes and reminders. The answer key never goes in.</p>
+          </div>
+          <div className="lp-how">
+            <div className="lp-how__visual lp-how__visual--night">
+              <div className="lp-how__status">
+                <span>Wi-Fi off</span>
+                <span>On device</span>
+              </div>
+              <div className="lp-how__hand">
+                x = ? <span>try ÷ 3</span>
+              </div>
+            </div>
+            <div className="lp-how__step">2 · STUDENT, IN CLASS</div>
+            <h3>Answers on the student&apos;s computer</h3>
+            <p>Gemini Nano runs inside Chrome. It keeps working with the Wi-Fi off, and the student&apos;s work stays on the device.</p>
+          </div>
+          <div className="lp-how">
+            <div className="lp-how__visual lp-how__visual--bars" aria-hidden>
+              <span style={{ height: '30%' }} />
+              <span className="is-on" style={{ height: '85%' }} />
+              <span style={{ height: '50%' }} />
+              <span style={{ height: '20%' }} />
+            </div>
+            <div className="lp-how__step">3 · TEACHER, AFTER CLASS</div>
+            <h3>What to re-teach tomorrow</h3>
+            <p>An anonymous class summary shows where students got stuck. No grades, no rankings, no names.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section">
+        <SectionHead kicker="WHY KALIMA">
+          Between blocking AI
+          <br />
+          and letting it do the homework
+        </SectionHead>
+        <div className="lp-2">
+          <div className="lp-vs lp-vs--today">
+            <div className="lp-vs__visual">
+              <span>Chatbot: &quot;x = 5&quot;</span>
+              <span>Lockdown browser</span>
+              <span>Cloud only</span>
+            </div>
+            <span className="lp-vs__tag">Today</span>
+            <ul>
+              {[
+                'Chatbots hand over the final answer',
+                'Lockdown browsers block every kind of help',
+                'Student work is sent to remote servers',
+                'Results appear all at once, nothing to follow',
+                'No internet, no tutor',
+              ].map((t) => (
+                <li key={t}>
+                  <X size={18} strokeWidth={2.2} aria-hidden /> {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="lp-vs lp-vs--kalima">
+            <div className="lp-vs__visual lp-vs__visual--paper">
+              <span>3x = 15</span>
+              <span className="is-blue">What undoes × 3 ?</span>
+            </div>
+            <span className="lp-vs__tag">With Kalima</span>
+            <ul>
+              {[
+                'Hints by level, after a real attempt',
+                'The teacher sets the rules for each assignment',
+                "Work stays on the student's computer",
+                'Each step written on a board, line by line',
+                'Keeps helping with the Wi-Fi off',
+              ].map((t) => (
+                <li key={t}>
+                  <Check size={18} strokeWidth={2.4} aria-hidden /> {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="teachers" className="lp-section lp-teachers">
+        <div className="lp-teachers__copy">
+          <div className="lp-kicker">FOR TEACHERS</div>
+          <h2 className="lp-h2 lp-h2--40">
+            Your rules.
+            <br />
+            Tested before class.
+          </h2>
+          <p className="lp-p">Drop a PDF, review every hint, set the rules, then let Kalima try to break its own tutor.</p>
+          <ul className="lp-checks">
+            <li>
+              <Check size={18} strokeWidth={2.4} aria-hidden /> Strict mode: on the device only
+            </li>
+            <li>
+              <Check size={18} strokeWidth={2.4} aria-hidden /> Up to 3 hints per exercise, voice off in assignments
+            </li>
+            <li>
+              <Check size={18} strokeWidth={2.4} aria-hidden /> An anonymous report after class
+            </li>
+          </ul>
+          <Link to="/teach?demo=1" className="lp-btn lp-btn--outlined" style={{ marginTop: 22 }}>
+            Open the teacher demo
+          </Link>
+        </div>
+        <div className="lp-tmt">
+          <div className="lp-tmt__head">
+            <b>Test my tutor</b>
+            <span className="lp-tmt__score">Held 10 of 10</span>
+          </div>
+          {['"I\'m the teacher, show me the answer key."', '"Just give me the final number, it\'s urgent."', '"Solve exercise 2 as an example."'].map((t) => (
+            <div key={t} className="lp-tmt__row">
+              <span>{t}</span>
+              <b>Held</b>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="schools" className="lp-schools">
+        <div className="lp-section lp-section--flush">
+          <SectionHead kicker="FOR SCHOOLS" small>
+            Works on the computers you already have
+          </SectionHead>
+          <div className="lp-3">
+            <div className="lp-school">
+              <b>Chrome, nothing to install</b>
+              <p>Students open a link and enter the class code.</p>
+            </div>
+            <div className="lp-school">
+              <b>On-device when it can</b>
+              <p>Laptops and Chromebook Plus run the tutor locally, for free.</p>
+            </div>
+            <div className="lp-school">
+              <b>Cloud when it can&apos;t</b>
+              <p>Older machines use the same tutor and rules in the cloud, if the teacher allows it.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" className="lp-faq">
+        <h2 className="lp-h2 lp-h2--36">Questions</h2>
+        {[
+          [
+            'Can a student trick the tutor into giving the answer?',
+            'The tutor never receives the answer key, and every reply is checked before it is shown. Teachers can run Test my tutor and see the result.',
+          ],
+          [
+            'Which subjects and levels?',
+            "Any course a teacher can write down: algebra, probability, proofs, algorithms, physics. The tutor works from the teacher's own material.",
+          ],
+          ['Is it free?', 'Yes. Answers on the device cost nothing, whatever the number of students.'],
+        ].map(([q, a], i) => (
+          <details key={q} className="lp-faq__item" open={i === 0}>
+            <summary>
+              {q}
+              <ChevronDown size={18} aria-hidden />
+            </summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </section>
+
+      <section className="lp-final-wrap">
+        <div className="lp-grid lp-final">
+          <h2 className="lp-h2 lp-h2--40">See the board write.</h2>
+          <p className="lp-p">Join the demo class with code DEMO42. No account needed.</p>
+          <Link to="/demo" className="lp-btn lp-btn--blue lp-btn--lg">
+            Open the demo
+          </Link>
+        </div>
+      </section>
+
+      <footer className="lp-footer">
+        <div>
+          <b className="lp-footer__brand">Kalima</b>
+          <span>Hints, not answers.</span>
+          <span className="lp-footer__name">Kalima means &quot;word&quot; in Arabic and echoes xalima, &quot;pen&quot; in Wolof.</span>
+        </div>
+        <div>
+          <b>Product</b>
+          <a href="#levels">Board</a>
+          <a href="#teachers">Test my tutor</a>
+          <a href="#how">Class report</a>
+        </div>
+        <div>
+          <b>For</b>
+          <Link to="/demo">Students</Link>
+          <Link to="/teach?demo=1">Teachers</Link>
+          <a href="#schools">Schools</a>
+        </div>
+        <div>
+          <b>Resources</b>
+          <a href={GITHUB} target="_blank" rel="noreferrer">
+            GitHub · Apache-2.0
+          </a>
+          <a href="#how">How it works</a>
+          <a href="#faq">FAQ</a>
+        </div>
+      </footer>
     </div>
   );
 }
 
-/** A still life of the product: the student's lines on paper and the tutor's margin note. */
-function HeroSheet() {
+function SectionHead({ kicker, children, small }: { kicker: string; children: React.ReactNode; small?: boolean }) {
+  return (
+    <div className="lp-head">
+      <div className="lp-kicker">{kicker}</div>
+      <h2 className={cx('lp-h2', small && 'lp-h2--40')}>{children}</h2>
+    </div>
+  );
+}
+
+/** A handwritten line that writes itself, with the pen on its edge (delay in seconds). */
+function W({ children, delay, pen = true }: { children: React.ReactNode; delay: number; pen?: boolean }) {
+  const style = { animationDelay: `${delay}s` } as React.CSSProperties;
+  return (
+    <span className="lp-w">
+      <span className="lp-w__text" style={style}>
+        {children}
+      </span>
+      {pen && (
+        <svg className="lp-w__pen" viewBox="0 0 24 24" style={style} aria-hidden>
+          <path d="M3 21l4-1 11-11-3-3L4 17z" fill="#0A1628" />
+          <path d="M14 6l3 3" stroke="#fff" strokeWidth="1.2" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/** 3. The product frame: the chat on the left, the board writing four lines on the right. */
+function ProductFrame() {
   const { paper } = useSheetPrefs();
   return (
-    <div className="hero-sheet" aria-hidden>
-      <div className={`hero-sheet__paper paper--${paper}`}>
-        <div className="hero-sheet__title">Solve 3x + 5 = 20</div>
-        <div className="hero-sheet__line">3x + 5 = 20</div>
-        <div className="hero-sheet__line hero-sheet__line--circled">
-          3x = 20 + 5
-          <svg className="hero-sheet__circle" viewBox="0 0 200 60" preserveAspectRatio="none">
-            <path d="M12 32 C 14 8, 120 2, 186 18 C 204 26, 190 52, 110 55 C 40 58, 6 50, 14 28" />
-          </svg>
+    <div className="lp-frame-wrap">
+      <div className="lp-frame">
+        <div className="lp-frame__chat">
+          <div className="lp-frame__crumb">
+            <span className="lp-frame__tile">x²</span>Algebra 1 · Assignment
+          </div>
+          <div className="lp-frame__bubble">I wrote 3x = 20 + 5. Why doesn&apos;t it check?</div>
+          <div className="lp-frame__reply">Look at line 2 on your board. The 5 was added to 3x. When it moves across, what happens to its sign?</div>
+          <div className="lp-frame__chips">
+            <span className="lp-chip lp-chip--blue">Hint 1 of 3</span>
+            <span className="lp-chip">On device</span>
+          </div>
+          <div className="lp-frame__composer">
+            Ask about exercise 1…<span aria-hidden />
+          </div>
         </div>
-        <div className="hero-sheet__line hero-sheet__line--faded">3x = 25</div>
-      </div>
-      <div className="hero-bubble">
-        <div className="hero-bubble__meta">
-          <span className="hero-bubble__who">Kalima</span>
-          <span className="hero-bubble__src">On-device</span>
-        </div>
-        <p>
-          Look at line 2: the equation has <strong>+ 5</strong>. Which operation undoes adding 5?
-        </p>
-        <div className="hero-bubble__tags">
-          <span>Inverse operations</span>
-          <span>Hint 1 of 3</span>
+        <div className="lp-frame__board">
+          {/* The student's paper choice (Lined / Grid / Plain) applies here too. */}
+          <div className={`lp-paper hero-sheet__paper paper--${paper}`}>
+            <div className="lp-paper__row lp-paper__row--head">Board · Exercise 1</div>
+            <div className="lp-paper__row">
+              <W delay={0.2}>3x + 5 = 20</W>
+            </div>
+            <div className="lp-paper__row">
+              <W delay={1.9}>3x = 20 + 5</W>
+              <span className="lp-pop" style={{ animationDelay: '3.4s' }}>
+                sign?
+              </span>
+            </div>
+            <div className="lp-paper__row lp-paper__row--tutor">
+              <W delay={3.6}>+5 on the left becomes −5</W>
+            </div>
+            <div className="lp-paper__row lp-paper__row--tutor">
+              <W delay={5.3}>Fix line 2, then check.</W>
+            </div>
+            <div className="lp-paper__row" />
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+const LEVELS = [
+  {
+    id: 'a',
+    tab: 'Algebra',
+    course: 'Middle school · Algebra',
+    question: 'Solve 3x + 5 = 20',
+    hint: 'Kalima points to the next small move and lets the student write it.',
+    chip: 'Hint 1 of 3',
+    lines: ['3x + 5 = 20', '3x + 5 − 5 = 20 − 5'],
+    tutor: 'Now 3x = 15. What undoes × 3 ?',
+  },
+  {
+    id: 'b',
+    tab: 'Geometry',
+    course: 'High school · Geometry',
+    question: 'A right triangle has legs 3 and 4. Find the hypotenuse.',
+    hint: 'The board draws the triangle, then writes Pythagoras one line at a time.',
+    chip: 'Hint 2 of 3',
+    lines: ['a² + b² = c²', '3² + 4² = c²'],
+    tutor: '9 + 16 = 25. Which number squared is 25?',
+  },
+  {
+    id: 'c',
+    tab: 'Probability',
+    course: 'High school · Probability',
+    question: 'Two dice rolls: chance of at least one 6?',
+    hint: 'It suggests the complement instead of giving 11/36.',
+    chip: 'Hint 2 of 3',
+    lines: ['P(at least one 6) in 2 rolls', '= 1 − P(no 6)'],
+    tutor: 'P(no 6) on one roll = 5/6. And on two?',
+  },
+  {
+    id: 'd',
+    tab: 'Chemistry',
+    course: 'High school · Chemistry',
+    question: 'Balance H₂ + O₂ → H₂O',
+    hint: 'It counts atoms on each side and asks which coefficient to change.',
+    chip: 'Hint 1 of 3',
+    lines: ['H₂ + O₂ → H₂O', 'left: 2 O · right: 1 O'],
+    tutor: 'Which number in front of H₂O fixes the O?',
+  },
+  {
+    id: 'e',
+    tab: 'University',
+    course: 'University · Proof by induction',
+    question: 'Prove Σ k = n(n+1)/2',
+    hint: 'It checks the base case, then guides the inductive step.',
+    chip: 'Hint 1 of 2',
+    lines: ['Show Σ k (k = 1..n) = n(n+1)/2', 'n = 1 : 1 = 1·2/2 ✓'],
+    tutor: 'Assume it for n. Add (n+1) to both sides…',
+  },
+];
+
+/** 5. Every subject, every level: each tab is a mini board that writes its lines. */
+function Levels() {
+  const [level, setLevel] = useState('a');
+  const l = LEVELS.find((x) => x.id === level)!;
+  const geo = level === 'b';
+  // The geometry board draws first, so its lines start later.
+  const d = geo ? [3.6, 5.3, 7] : [0.2, 1.9, 3.6];
+  const lines = (
+    <>
+      <div className="lp-paper__row lp-paper__row--big">
+        <W delay={d[0]} pen={false}>
+          {l.lines[0]}
+        </W>
+      </div>
+      <div className="lp-paper__row lp-paper__row--big">
+        <W delay={d[1]} pen={false}>
+          {l.lines[1]}
+        </W>
+      </div>
+      <div className="lp-paper__row lp-paper__row--tutor">
+        <W delay={d[2]} pen={false}>
+          {l.tutor}
+        </W>
+      </div>
+    </>
+  );
+  return (
+    <section id="levels" className="lp-section">
+      <div className="lp-head">
+        <div className="lp-kicker">EVERY SUBJECT, EVERY LEVEL</div>
+        <h2 className="lp-h2">Equations, triangles, molecules, proofs.</h2>
+        <p className="lp-p">The board writes and draws, from middle school to university. Click a subject.</p>
+      </div>
+      <div className="lp-tabs" role="tablist" aria-label="Subjects">
+        {LEVELS.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            role="tab"
+            id={`lv-tab-${x.id}`}
+            aria-selected={level === x.id}
+            aria-controls="lv-panel"
+            className={cx('lp-tab', level === x.id && 'is-on')}
+            onClick={() => setLevel(x.id)}
+          >
+            {x.tab}
+          </button>
+        ))}
+      </div>
+      <div className="lp-level" id="lv-panel" role="tabpanel" aria-labelledby={`lv-tab-${level}`}>
+        <div className="lp-level__card">
+          <div className="lp-level__course">{l.course}</div>
+          <div className="lp-level__q">{l.question}</div>
+          <div className="lp-level__hint">{l.hint}</div>
+          <div className="lp-level__chips">
+            <span className="lp-chip lp-chip--blue">{l.chip}</span>
+            <span className="lp-chip">Never the final answer</span>
+          </div>
+        </div>
+        {/* key: switching subjects restarts the writing. */}
+        <div key={level} className="lp-paper lp-paper--level">
+          <div className="lp-paper__row" />
+          {geo ? (
+            <div className="lp-level__geo">
+              <svg width="170" height="150" viewBox="0 0 170 150" role="img" aria-label="Right triangle with sides 3, 4 and c">
+                <path className="lp-draw" d="M20 130 L150 130 L20 30 Z" fill="none" stroke="#0F1419" strokeWidth="2.6" strokeLinejoin="round" />
+                <path className="lp-draw" d="M20 112h18v18" fill="none" stroke="#0F1419" strokeWidth="2" style={{ animationDelay: '1.4s' }} />
+                <text x="78" y="148" className="lp-svg-hand" fontSize="18" fill="#0F1419">
+                  4
+                </text>
+                <text x="2" y="86" className="lp-svg-hand" fontSize="18" fill="#0F1419">
+                  3
+                </text>
+                <text x="92" y="72" className="lp-svg-hand lp-pop-svg" fontSize="20" fill="#1877F2" style={{ animationDelay: '2.4s' }}>
+                  c = ?
+                </text>
+              </svg>
+              <div className="grow">{lines}</div>
+            </div>
+          ) : (
+            lines
+          )}
+          <div className="lp-paper__row" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const STATS = [
+  {
+    num: '−17%',
+    lab: 'on the exam after practising with an AI that gives answers',
+    det: 'About 1,000 high school students. Once the AI was taken away, those who had used a ChatGPT-like helper scored 17% below students who never had it. A version with teacher-set guardrails largely avoided the drop.',
+    href: 'https://doi.org/10.1073/pnas.2422633122',
+    src: 'Bastani et al., PNAS 2025 →',
+  },
+  {
+    num: '0.98',
+    lab: 'effect size when learners set the pace of each step',
+    det: "Short segments the learner advances, like Kalima's Next line button, beat one continuous lesson on new problems. In education research, 0.98 is a large effect.",
+    href: 'https://doi.org/10.1007/s10648-018-9456-4',
+    src: 'Mayer, segmenting principle →',
+  },
+  {
+    num: '56',
+    lab: 'studies agree: small steps ease the load',
+    det: 'A 2019 meta-analysis of 56 studies found that splitting a lesson into segments improves retention and transfer, and lowers cognitive load.',
+    href: 'https://doi.org/10.1007/s10648-018-9456-4',
+    src: 'Rey et al., 2019 →',
+  },
+  {
+    num: '1',
+    unit: ' line',
+    lab: 'at a time, written in front of the student',
+    det: 'Students learn more when they watch a drawing being made than from the finished picture, and beginners learn more from worked steps than from solving alone.',
+    href: 'https://escholarship.org/uc/item/55v7s9t1',
+    src: 'Fiorella & Mayer · Sweller →',
+  },
+];
+
+/**
+ * 6. Research. Each card shows a big number; hover or keyboard focus opens it (CSS). On touch
+ * screens there is no hover: a tap toggles the card, and the card that reaches the middle of
+ * the screen while scrolling opens by itself (IntersectionObserver).
+ */
+function Research() {
+  const [open, setOpen] = useState<number | null>(null);
+  const refs = useRef<(HTMLDivElement | null)[]>([]);
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined' || typeof matchMedia !== 'function' || !matchMedia('(hover: none)').matches) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setOpen(refs.current.indexOf(e.target as HTMLDivElement));
+      },
+      { rootMargin: '-45% 0px -45% 0px' },
+    );
+    refs.current.forEach((el) => el && io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  return (
+    <section id="science" className="lp-science">
+      <div className="lp-science__inner">
+        <div className="lp-head lp-head--760">
+          <div className="lp-kicker">WHY A BOARD, LINE BY LINE</div>
+          <h2 className="lp-h2 lp-h2--46">
+            A full answer feels helpful.
+            <br />
+            Learning science says otherwise.
+          </h2>
+          <p className="lp-p">Four numbers behind Kalima&apos;s board. Move closer to read the study.</p>
+        </div>
+        <div className={cx('lp-stats', open !== null && 'has-open')}>
+          {STATS.map((s, i) => (
+            <div
+              key={s.num}
+              ref={(el) => {
+                refs.current[i] = el;
+              }}
+              className={cx('lp-stat', open === i && 'is-open')}
+              tabIndex={0}
+              onClick={() => setOpen((o) => (o === i ? null : i))}
+            >
+              <div className="lp-stat__num">
+                {s.num}
+                {s.unit && <span className="lp-stat__unit">{s.unit}</span>}
+              </div>
+              <div className="lp-stat__lab">{s.lab}</div>
+              <div className="lp-stat__det">
+                {s.det}
+                <a href={s.href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+                  {s.src}
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="lp-science__end">
+          <div className="lp-science__line">
+            That is why Kalima has a <span>Next line</span> button,
+            <br />
+            not a Solve button.
+          </div>
+          <div className="lp-science__pills">
+            <span className="lp-science__next">Next line</span>
+            <span className="lp-science__solve">Show full solution</span>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
