@@ -42,7 +42,7 @@ const KIND: Record<TutorReply['kind'], string> = {
   counterexample: 'Counterexample',
   step_feedback: 'Feedback on your work',
   explanation: 'Explanation',
-  refusal: 'Hints, not answers',
+  refusal: 'Your turn',
   out_of_scope: 'Not in the course',
 };
 
@@ -100,7 +100,7 @@ export function Conversation(p: Props) {
           <div className="msg__main">
             {p.isAssignment ? (
               <p>
-                Hi! I give hints, not answers. Write your steps on the board, then ask me anything about{' '}
+                Hi! Write your steps on the board, then ask me anything about{' '}
                 {p.exerciseTitle ? p.exerciseTitle.split('·')[0].trim().toLowerCase() : 'this exercise'}. Hints unlock after you try:{' '}
                 {p.maxHints} for each exercise.
               </p>

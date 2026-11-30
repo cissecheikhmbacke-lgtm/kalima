@@ -708,11 +708,11 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
                   </button>
                 </div>
               </form>
-              <p className="composer__note">
-                {busy === 'photo'
-                  ? 'Reading your photo…'
-                  : note ?? (isA ? 'Voice is off during assignments. Kalima gives hints, never the final answer.' : 'Revision mode: ask anything, by text or by voice.')}
-              </p>
+              {/* Only what changes with the state (A2): the mode line already says hints only. */}
+              {(() => {
+                const t = busy === 'photo' ? 'Reading your photo…' : (note ?? (isA && speech.supported ? 'Voice is off during assignments.' : null));
+                return t ? <p className="composer__note">{t}</p> : null;
+              })()}
               {isA && gateReason && (
                 <p id="hint-gate" className="composer__gate">
                   <Lock size={12} aria-hidden /> {gateReason}
