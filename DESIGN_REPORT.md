@@ -1,0 +1,64 @@
+# Rapport de la nuit design
+
+Spec suivie : `design/DESIGN_NIGHT.md` (elle prime sur la section 9 de KALIMA_SPEC.md).
+Un commit par tâche, tous poussés sur `main`.
+
+## Fait
+
+| Tâche | Commit | Contenu |
+|---|---|---|
+| D1 | c64aba7 | Tokens night et bleu, Inter auto-hébergée, anciennes polices retirées |
+| D2 | 877b82c | Logo B3 en ligne, favicon, icônes PWA, couleurs du manifest |
+| D3 | c2028e1 | Shell avec barre latérale claire repliable (cours, récents, New chat, recherche, état de l'appareil) |
+| D4 + D5 | c6b0774 | Espace de travail (Assignment / Revision, bouton Board, fil, puces, composer avec la règle du micro) et tableau (Type / Pen / Eraser, Pen, menu Pace, papiers, Next line / Show all) |
+| D6 | b1eee20 | Figures (modèle, rendu SVG trait par trait, champ du schéma, règles de fuite sur les étiquettes) et classe démo Geometry GEO305 (Mrs. Sow, Pythagore) |
+| D7 | a5346d5 | Tiroir d'écriture : poignée, saisie avec embellisseur math, pad manuscrit, Clear, Add to board, vérification de l'écriture |
+| D8 | 5f27f5c | Page de cours `/learn/:classId` |
+| D9 | 9e0b883 | Landing, les 13 sections, avec `/demo` qui ouvre directement l'exercice DEMO42 |
+| D10 | a62e211 | Pages enseignant restylées, aucune fonction changée |
+| D11 | 000a3d3 | Responsive 1100 / 760 px, Escape, prefers-reduced-motion |
+| D12 | 8e3e04b | Captures et sélecteurs e2e mis à jour, correctif du stylo |
+| D13 | (déploiement) | Build de production, jeton de debug absent du bundle, hébergement déployé |
+
+L'addendum est respecté : le moteur d'écriture existant est gardé et seulement restylé (Web Animations, 9 cps ±20 %, pauses, Calm / Normal / Quick, un clic ou Entrée termine, le stylo suit le trait). Ses réglages sont dans la barre du tableau, la grille reste à 19 / 38 px, et les lignes longues passent à la règle suivante sans réduire la police (test unitaire `wrap.test.ts` avec une note longue).
+
+Vérifications : tsc, eslint, 112 tests unitaires et `npm run contrast` passent.
+
+## Captures à regarder (`docs/screenshots/`)
+
+- `workspace-assignment-1440x900.png`, `workspace-revision-pythagoras-1440x900.png`, `workspace-handwriting-tray-1440x900.png`, `workspace-collapsed-1440x900.png`
+- `course-page-1440x900.png`, `landing-full-1440x900.png`, `teacher-home-1440x900.png`
+- Mêmes écrans en `1024x768` et `390x844` : `workspace-*`, `course-page-*`, `landing-*`
+- Tableau : `sheet-lined`, `sheet-grid`, `sheet-plain`, `sheet-writing`, `sheet-feedback-grid` (1440x900)
+
+Certaines anciennes captures (`home-*`, `join-*`, `session-*`, `devui-*`) datent d'avant la refonte : elles ne sont mises à jour que par leurs specs e2e.
+
+## Écarts avec les maquettes, et pourquoi
+
+- `--ink-3` est un peu plus foncé (#667281 au lieu de #6B7785) pour passer AA sur `--surface-2`. Le bouton pilule bleu (blanc sur #1877F2, 4,23:1) n'est AA que pour le gros texte, ce qui est le cas de ses usages.
+- Les anciens noms de variables CSS (ember, sage, paper...) sont des alias vers la nouvelle palette, pour ne pas réécrire tout le CSS existant.
+- L'élève est anonyme : le bas de la barre latérale affiche « Student / On this computer » et l'état de l'appareil, qui ouvre le panneau appareil (il n'est plus dans une barre du haut).
+- Assignment | Revision bascule entre le devoir et le cours de la même classe. En Revision, le composer garde « Show me on paper » et « Quiz » à la place de Check / Hint.
+- Le compteur de confidentialité devient un bouton bouclier dans l'en-tête ; il dit « Nothing » et jamais « 0 bytes ». Finish session est une icône drapeau dans l'en-tête.
+- Le bouton Plain text est dans le pied du tableau (pas de place dans la barre). Pace est un petit bouton icône avec un menu, caché en Plain text et en mouvement réduit.
+- La gomme efface aussi les lignes de l'élève sur le tableau. Une marque « circle » entoure la note (« sign? ») comme dans la maquette.
+- Les tableaux écrits par l'enseignant dans le pack (classe Geometry) s'affichent avec une puce « From the course » : la figure s'affiche même sans modèle.
+- Écriture manuscrite : en mode cloud, chaque ligne est lue par une transcription photo (comptée dans le panneau confidentialité). En Strict ou hors ligne, Kalima demande « Type what you wrote so Kalima can check it ». Une ligne manuscrite compte comme un premier essai pour débloquer les indices.
+- Page de cours : les « Course documents » sont les packs de l'enseignant (tuiles NOTES et SHEET). Les packs n'ont pas de fichiers PDF ni de tailles, donc je n'en invente pas.
+- Landing : « Log in » mène à `/teach`. Le lien GitHub du pied de page pointe vers le dépôt. Les cartes de recherche s'ouvrent au survol, au focus clavier, au toucher, et au milieu de l'écran sur les appareils tactiles.
+- Sous 1100 px, le tableau passe par-dessus le fil avec un voile (Escape ou un clic sur le voile le ferme) au lieu de l'écraser.
+
+## Ce qui reste
+
+1. **Specs e2e cloud bloquées par le quota.** Après les captures et les tests de la nuit, le cloud Gemini répond 429 (« The cloud is busy right now ») à chaque appel, même plusieurs minutes plus tard. C'est sans doute le quota journalier du palier gratuit. Bloquées pour cette seule raison : `dev-ai`, `teacher` (2 tests), `redteam`, `tutor-cloud`, et 2 des 3 tests de `session` (le premier « Check my work » de `session` est passé avant la coupure). J'ai vérifié que leurs sélecteurs existent tous dans le code. À relancer quand le quota revient, un fichier à la fois : `npx playwright test tests/e2e/<nom>.spec.ts`.
+2. **`sheet-gap.spec.ts` échoue à cause du modèle, pas de la refonte.** Le modèle cloud voit sur l'échantillon « Missing step » une erreur de distribution à la ligne 2 au lieu d'une étape sautée, de façon stable (3 essais). J'ai vérifié que le travail envoyé est exact (`1: 2(x − 4) = 3x − 11`, `2: −x − 8 = −11`) et que retirer mes ajouts au prompt (règle des figures) ne change rien. Le test n'est ni modifié ni supprimé. Piste : renforcer la consigne MISSING STEP du prompt `check`.
+3. **Passent :** `data`, `device`, `photo`, `sheet-paper` (3 tests), `offline` (sur la preview de production), le test « revision flow » de `session`.
+4. La classe GEO305 vient du code (démos embarquées), comme DEMO42 et ALGO24. `scripts/seed.mjs` la connaît, mais je n'ai pas relancé `npm run seed` (aucun changement de console ou de Firestore cette nuit).
+
+## Version hébergée
+
+URL : https://kalima-13fde.web.app
+
+- Le build de production ne contient pas le jeton de debug App Check : la valeur de `.env` est absente de `dist/`, et seul le SDK Firebase y lit le nom de la variable.
+- Vérification automatique : la landing s'affiche, « Try the student demo » ouvre directement l'exercice Algebra en Assignment, la classe GEO305 dessine le triangle, et il n'y a aucune erreur JavaScript.
+- **Le chemin cloud hébergé doit être vérifié à la main.** Comme hier, App Check refuse les requêtes dans Chrome automatisé (« The cloud refused this request (App Check) »), donc `hosted.spec.ts` échoue à cause de reCAPTCHA. À faire : fenêtre privée de Chrome, https://kalima-13fde.web.app, Try the student demo (ou code DEMO42), Linear equations, demander « how do I start? », et vérifier qu'une réponse arrive avec la puce Cloud.
