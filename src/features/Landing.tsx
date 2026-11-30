@@ -16,10 +16,11 @@
 */
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronDown, X } from 'lucide-react';
+import { Check, ChevronDown, WifiOff, X } from 'lucide-react';
 import { LogoMark } from '../ui/Logo';
 import { useSheetPrefs } from '../ui/sheetPrefs';
 import { cx } from '../ui/components';
+import { Doodles } from './LandingDoodles';
 import './landing.css';
 
 const GITHUB = 'https://github.com/cissecheikhmbacke-lgtm/kalima';
@@ -35,19 +36,6 @@ export function Landing() {
 
       <div className="lp-grid lp-hero-wrap">
         <div className="lp-hero-wrap__fade" aria-hidden />
-        <span className="lp-doodle" style={{ left: '7%', top: 200, fontSize: 44, transform: 'rotate(-8deg)' }} aria-hidden>
-          Σ k
-        </span>
-        <span className="lp-doodle" style={{ right: '8%', top: 180, fontSize: 40, transform: 'rotate(6deg)' }} aria-hidden>
-          P(A∩B)
-        </span>
-        <span className="lp-doodle" style={{ left: '11%', top: 420, fontSize: 38, transform: 'rotate(4deg)' }} aria-hidden>
-          x² − 4 = 0
-        </span>
-        <span className="lp-doodle" style={{ right: '12%', top: 400, fontSize: 42, transform: 'rotate(-5deg)' }} aria-hidden>
-          √2 ≈ 1.41
-        </span>
-
         <nav className="lp-nav" aria-label="Main">
           <Link to="/" className="lp-nav__brand" aria-label="Kalima home">
             <LogoMark size={32} />
@@ -80,9 +68,11 @@ export function Landing() {
         </nav>
 
         <section className="lp-hero">
+          <Doodles />
           <div className="lp-badge">
             <span className="lp-badge__dot" aria-hidden />
-            From middle school algebra to university maths
+            <span className="lp-badge__long">Maths, physics, chemistry and more · Works offline in Chrome</span>
+            <span className="lp-badge__short">Maths, physics, chemistry · Works offline</span>
           </div>
           <h1 className="lp-h1">
             Hints, not answers.
@@ -90,8 +80,9 @@ export function Landing() {
             Written step by step.
           </h1>
           <p className="lp-lede">
-            Kalima is the AI tutor teachers can trust in class. It never drops a full solution at once: it writes one line at a time on a board,
-            at the student&apos;s pace, so they follow the reasoning and do the thinking themselves.
+            Kalima is the AI tutor teachers can trust in class. It never drops a full solution: it writes one line at a time on a board, at the
+            student&apos;s pace, so students do the thinking. It runs in Chrome on the student&apos;s own computer and keeps working with the Wi-Fi
+            off.
           </p>
           <div className="lp-ctas">
             <Link to="/demo" className="lp-btn lp-btn--blue lp-btn--lg" data-testid="cta-student">
@@ -383,6 +374,9 @@ function ProductFrame() {
           <div className="lp-frame__chips">
             <span className="lp-chip lp-chip--blue">Hint 1 of 3</span>
             <span className="lp-chip">On device</span>
+            <span className="lp-chip lp-chip--wifi" data-testid="wifi-off-pill">
+              <WifiOff size={12} strokeWidth={2.2} aria-hidden /> Wi-Fi off
+            </span>
           </div>
           <div className="lp-frame__composer">
             Ask about exercise 1…<span aria-hidden />

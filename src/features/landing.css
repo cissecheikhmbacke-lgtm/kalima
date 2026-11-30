@@ -54,12 +54,86 @@
   background: radial-gradient(ellipse 60% 55% at 50% 38%, rgba(247, 249, 252, 0) 0%, rgba(247, 249, 252, 0.6) 60%, #f7f9fc 100%);
   pointer-events: none;
 }
+/* Faint handwriting around the hero (LandingDoodles.tsx). Placed outside the text column
+   (right / left: calc(100% + n) of .lp-hero), so it never sits behind the text. */
+.lp-doodles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .lp-doodle {
   position: absolute;
   font-family: var(--font-hand);
-  color: #c9d5e4;
+  color: var(--doodle, #c9d5e4);
   pointer-events: none;
   white-space: nowrap;
+  line-height: 1;
+  rotate: var(--rot, 0deg);
+  animation: lp-drift var(--dur, 8s) ease-in-out infinite alternate;
+}
+.lp-doodle svg {
+  display: block;
+}
+@keyframes lp-drift {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: var(--dx, 3px) var(--dy, 3px);
+  }
+}
+/* Left of the text column */
+.lp-doodle--d1 { top: 50px; right: calc(100% + 70px); font-size: 28px; --rot: -6deg; }
+.lp-doodle--d2 { top: 150px; right: calc(100% + 40px); --rot: 4deg; }
+.lp-doodle--d6 { top: 350px; right: calc(100% + 40px); font-size: 36px; --rot: -4deg; }
+.lp-doodle--d8 { top: 560px; right: calc(100% + 110px); font-size: 32px; --rot: 5deg; }
+.lp-doodle--d10 { top: 760px; right: calc(100% + 115px); font-size: 30px; --rot: -3deg; }
+/* Right of the text column */
+.lp-doodle--d5 { top: 44px; left: calc(100% + 80px); font-size: 34px; --rot: 5deg; }
+.lp-doodle--d3 { top: 150px; left: calc(100% + 70px); --rot: -8deg; }
+.lp-doodle--d4 { top: 340px; left: calc(100% + 16px); font-size: 19px; --rot: 3deg; }
+.lp-doodle--d9 { top: 570px; left: calc(100% + 108px); font-size: 20px; --rot: -3deg; }
+.lp-doodle--d7 { top: 760px; left: calc(100% + 112px); font-size: 30px; --rot: 4deg; }
+@media (max-width: 1320px) {
+  .lp-doodle.is-wide,
+  .lp-doodle--d7,
+  .lp-doodle--d8,
+  .lp-doodle--d10 {
+    display: none;
+  }
+}
+/* Under 1100 px the sides are too narrow: four small items in the corners of the hero
+   padding, never beside the text. */
+@media (max-width: 1099px) {
+  .lp-doodle:not(.is-corner) {
+    display: none;
+  }
+  .lp-doodle.is-corner {
+    display: block;
+    right: auto;
+    left: auto;
+    font-size: 17px;
+  }
+  .lp-doodle.lp-doodle--d5 { top: 14px; left: 8px; }
+  .lp-doodle.lp-doodle--d6 { top: 16px; right: 8px; }
+  .lp-doodle.lp-doodle--d10 { top: auto; bottom: 8px; left: 8px; }
+  .lp-doodle.lp-doodle--d3 { top: auto; bottom: 2px; right: 10px; }
+  .lp-doodle--d3 svg {
+    width: 34px;
+    height: 34px;
+  }
+}
+.lp-badge__short {
+  display: none;
+}
+.lp-chip.lp-chip--wifi {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-color: var(--night);
+  background: var(--night);
+  color: #fff;
+  font-weight: 600;
 }
 .lp-nav {
   position: relative;
@@ -1134,8 +1208,11 @@
     font-size: 32px;
     letter-spacing: -0.9px;
   }
-  .lp-doodle {
+  .lp-badge__long {
     display: none;
+  }
+  .lp-badge__short {
+    display: inline;
   }
   .lp-frame-wrap {
     padding: 0 16px 56px;
@@ -1196,6 +1273,9 @@
   }
   .lp-w__pen {
     display: none;
+  }
+  .lp-doodle {
+    animation: none;
   }
   .lp-stat,
   .lp-stat__det,

@@ -62,3 +62,13 @@ URL : https://kalima-13fde.web.app
 - Le build de production ne contient pas le jeton de debug App Check : la valeur de `.env` est absente de `dist/`, et seul le SDK Firebase y lit le nom de la variable.
 - Vérification automatique : la landing s'affiche, « Try the student demo » ouvre directement l'exercice Algebra en Assignment, la classe GEO305 dessine le triangle, et il n'y a aucune erreur JavaScript.
 - **Le chemin cloud hébergé doit être vérifié à la main.** Comme hier, App Check refuse les requêtes dans Chrome automatisé (« The cloud refused this request (App Check) »), donc `hosted.spec.ts` échoue à cause de reCAPTCHA. À faire : fenêtre privée de Chrome, https://kalima-13fde.web.app, Try the student demo (ou code DEMO42), Linear equations, demander « how do I start? », et vérifier qu'une réponse arrive avec la puce Cloud.
+
+# Passe du matin
+
+Spec suivie : `KALIMA_PROMPT_FINAL_MATIN.md` (avec ses deux ajouts du M5). Un commit par tâche, tsc, eslint et tests unitaires avant chaque commit, push après chaque commit. Les specs e2e cloud n'ont pas été lancées (quota Gemini réservé à la vidéo et au jury).
+
+## Décisions
+
+- M1. Dix formules autour du hero : quatre de chimie (CH₃–CH₂–OH, éthanol développé en SVG, benzène en SVG, photosynthèse), trois de physique (F = m·a, E = mc², PV = nRT), deux d'université (∫₀¹ x² dx, la limite de sin x / x) et P(A∩B). Aucune d'algèbre, et v = d / t n'y est pas : l'onglet Physics l'écrit déjà plus bas, et la spec demande 8 à 10 éléments.
+- M1. Les formules sont placées par rapport à la colonne de texte (`right: calc(100% + n)`), pas par rapport à l'écran : elles ne peuvent pas passer derrière le texte, quelle que soit la largeur. Entre 1100 et 1320 px, les plus longues et celles à côté du cadre produit sont cachées (elles seraient coupées par le bord). Sous 1100 px, il en reste quatre, petites, dans les coins du hero.
+- M1. Le badge a une version courte sur téléphone (« Maths, physics, chemistry · Works offline ») pour tenir sur une ligne.
