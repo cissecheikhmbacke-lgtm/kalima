@@ -181,8 +181,11 @@ export function Board(p: BoardProps) {
             </button>
           ))}
         </div>
-        <button type="button" className="icon-btn" aria-label="Close the board" onClick={p.onClose} data-testid="close-board">
+        <button type="button" className="icon-btn board__close" aria-label="Close the board" onClick={p.onClose} data-testid="close-board">
           <X size={18} aria-hidden />
+          <span className="board__close-label" aria-hidden>
+            Close
+          </span>
         </button>
       </div>
 

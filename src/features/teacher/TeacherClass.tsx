@@ -4,6 +4,7 @@
 */
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { PageBar } from '../../app/Shell';
 import { ArrowLeft, BarChart3, BookOpen, Copy, FlaskConical, Inbox, Layers, PencilLine, Plus } from 'lucide-react';
 import { Term } from '../../ui/Term';
 import { Banner, Button, Chip, EmptyState, Tabs, TypingDots, useToast } from '../../ui/components';
@@ -52,6 +53,7 @@ export function TeacherClass() {
 
   return (
     <main className="page">
+      <PageBar title={cls.name} />
       <Link to="/teach" className="backlink"><ArrowLeft size={16} aria-hidden /> Your classes</Link>
       <div className="page__head" style={{ marginTop: 10 }}>
         <div>

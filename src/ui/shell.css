@@ -15,7 +15,48 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+/* The page itself: it scrolls, under the phone top bar. */
+.shell__page {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow: auto;
+}
+
+/* ---------- Phone top bar (under 760 px) ---------- */
+.mbar {
+  flex: none;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  padding-top: env(safe-area-inset-top, 0px);
+  box-sizing: content-box;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.mbar__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mbar__title:empty::before {
+  content: 'Kalima';
+}
+.mbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .shell__float {
   position: absolute;

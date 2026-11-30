@@ -4,6 +4,7 @@
 */
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { PageBar } from '../../app/Shell';
 import { ArrowRight, BookOpen, CircleCheck, PencilLine } from 'lucide-react';
 import { Banner, Button, Card, Chip, TypingDots } from '../../ui/components';
 import { joinClass, listJoined } from '../../data/sync';
@@ -71,6 +72,7 @@ export function Join() {
 
   return (
     <main className="page page--narrow join">
+      <PageBar title="Join a class" />
       <div className="join__card">
         <div className="eyebrow">Student</div>
         <h1 className="display page__title">Join your class</h1>
@@ -145,6 +147,7 @@ export function Join() {
 function Joined({ joined, onOpen }: { joined: JoinedClass; onOpen: () => void }) {
   return (
     <main className="page page--narrow join">
+      <PageBar title="Joined" />
       <Card className="joined" data-testid="joined">
         <div className="joined__check" aria-hidden>
           <CircleCheck size={28} strokeWidth={1.75} />

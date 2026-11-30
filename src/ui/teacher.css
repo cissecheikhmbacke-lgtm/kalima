@@ -718,6 +718,22 @@
   }
 }
 
+/* Phones: a pack row stacks its text above its two buttons. */
+@media (max-width: 760px) {
+  .pack-row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .pack-row > .grow {
+    flex: 1 1 calc(100% - 60px);
+    min-width: 0;
+  }
+  .pack-row > .k-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
 /* Photo lab */
 .lab {
   display: grid;

@@ -10,6 +10,7 @@
 */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { PageBar } from '../../app/Shell';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -66,6 +67,7 @@ export function PackEditor() {
 
   return (
     <main className="page editor">
+      <PageBar title={packId ? 'Review and rules' : 'New pack'} />
       <Link to={`/teach/${classId}`} className="backlink"><ArrowLeft size={16} aria-hidden /> {cls?.name ?? 'Class'}</Link>
       {error && <div style={{ marginTop: 16 }}><Banner kind="warn">{error}</Banner></div>}
       {pack ? (

@@ -470,6 +470,47 @@
   justify-content: center;
   cursor: pointer;
 }
+/* The More menu (phones only). */
+.more {
+  display: none;
+  position: relative;
+}
+.more__menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+  display: flex;
+  flex-direction: column;
+}
+.more__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.more__item:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+.more__item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .send-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -811,8 +852,14 @@
     border-radius: 20px;
     padding: 12px 10px 8px;
   }
-  .composer__row .grow {
+  .composer__row {
+    flex-wrap: nowrap;
+  }
+  .cbtn--wide {
     display: none;
+  }
+  .more {
+    display: block;
   }
   .msg__bubble {
     max-width: 88%;

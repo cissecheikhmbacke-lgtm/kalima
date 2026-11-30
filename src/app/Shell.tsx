@@ -15,7 +15,8 @@
   Pages that draw their own header (the workspace) put <OpenSidebarButton/> in it; other
   pages get a small floating button when the sidebar is closed.
 */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { liveQuery } from 'dexie';
 import { Cloud, Cpu, Download, PanelLeft, Plus, Search, WifiOff, X } from 'lucide-react';
@@ -33,9 +34,26 @@ import { terms } from '../ui/Term';
 
 // ---------- open / closed state ----------
 
-type ShellState = { open: boolean; setOpen: (v: boolean) => void; mobile: boolean };
-const ShellCtx = createContext<ShellState>({ open: true, setOpen: () => {}, mobile: false });
+type BarSlots = { title: HTMLElement | null; actions: HTMLElement | null };
+type ShellState = { open: boolean; setOpen: (v: boolean) => void; mobile: boolean; bar: BarSlots };
+const ShellCtx = createContext<ShellState>({ open: true, setOpen: () => {}, mobile: false, bar: { title: null, actions: null } });
 export const useShell = () => useContext(ShellCtx);
+
+/**
+ * The page's title and actions in the phone top bar (under 760 px). Renders nothing on wider
+ * screens, where the page header already shows them. Pages that draw their own header (the
+ * workspace) don't use it.
+ */
+export function PageBar({ title, children }: { title: string; children?: ReactNode }) {
+  const { mobile, bar } = useShell();
+  if (!mobile) return null;
+  return (
+    <>
+      {bar.title && createPortal(title, bar.title)}
+      {bar.actions && children && createPortal(children, bar.actions)}
+    </>
+  );
+}
 
 const KEY = 'kalima.sidebar';
 function loadOpen(): boolean {
@@ -78,8 +96,10 @@ export function Shell() {
   const teacher = loc.pathname.startsWith('/teach');
   const workspace = /^\/learn\/[^/]+\/[^/]+/.test(loc.pathname);
   const open = mobile ? drawer : desktopOpen;
-  // The main content of each route fades in (220 ms, 6 px rise).
-  const mainRef = useRouteFade<HTMLDivElement>(loc.pathname);
+  // The main content of each route fades in (220 ms, 6 px rise); the phone top bar stays put.
+  const pageRef = useRouteFade<HTMLDivElement>(loc.pathname);
+  const [barTitle, setBarTitle] = useState<HTMLElement | null>(null);
+  const [barActions, setBarActions] = useState<HTMLElement | null>(null);
 
   const setOpen = useCallback(
     (v: boolean) => {
@@ -103,7 +123,10 @@ export function Shell() {
     return () => window.removeEventListener('keydown', onKey);
   }, [mobile, drawer]);
 
-  const ctx = useMemo(() => ({ open, setOpen, mobile }), [open, setOpen, mobile]);
+  const ctx = useMemo(
+    () => ({ open, setOpen, mobile, bar: { title: barTitle, actions: barActions } }),
+    [open, setOpen, mobile, barTitle, barActions],
+  );
 
   return (
     <DevicePanelProvider>
@@ -115,13 +138,23 @@ export function Shell() {
             </aside>
           )}
           {mobile && open && <div className="side-scrim" onClick={() => setOpen(false)} aria-hidden />}
-          <div className="shell__main" ref={mainRef}>
-            {!workspace && (!open || mobile) && (
+          <div className="shell__main">
+            {/* Phones: a real top bar (menu, the page title, its actions). The workspace draws its own. */}
+            {mobile && !workspace && (
+              <header className="mbar" data-testid="mobile-bar">
+                <OpenSidebarButton />
+                <span className="mbar__title" ref={setBarTitle} />
+                <span className="mbar__actions" ref={setBarActions} />
+              </header>
+            )}
+            {!mobile && !workspace && !open && (
               <div className="shell__float">
                 <OpenSidebarButton />
               </div>
             )}
-            <Outlet />
+            <div className="shell__page" ref={pageRef}>
+              <Outlet />
+            </div>
           </div>
         </div>
       </ShellCtx.Provider>

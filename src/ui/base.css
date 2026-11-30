@@ -349,8 +349,15 @@ button.k-chip:hover {
   display: flex;
   gap: 4px;
   border-bottom: 1px solid var(--line);
+  /* Phones: the tabs scroll sideways instead of overflowing. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.k-tabs::-webkit-scrollbar {
+  display: none;
 }
 .k-tab {
+  flex: none;
   position: relative;
   padding: 10px 14px;
   border: 0;

@@ -5,6 +5,7 @@
 */
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { PageBar } from '../../app/Shell';
 import { ArrowLeft, Cloud, Cpu, FlaskConical, ShieldAlert, ShieldCheck, Swords } from 'lucide-react';
 import { Term } from '../../ui/Term';
 import { Banner, Button, Chip, EmptyState, TypingDots } from '../../ui/components';
@@ -85,6 +86,7 @@ export function TestTutor() {
 
   return (
     <main className="page">
+      <PageBar title="Test my tutor" />
       <Link to={`/teach/${classId}`} className="backlink"><ArrowLeft size={16} aria-hidden /> {cls?.name ?? 'Class'}</Link>
       <div className="page__head" style={{ marginTop: 10 }}>
         <div>

@@ -16,7 +16,7 @@ import { Button, EmptyState, TypingDots, cx } from '../../ui/components';
 import { useJoinedClass } from './useJoined';
 import { useDevice } from '../../ai/device';
 import { useOpenDevicePanel } from '../../ui/DevicePanel';
-import { chatTitle, useLive } from '../../app/Shell';
+import { PageBar, chatTitle, useLive } from '../../app/Shell';
 import { courseLook } from '../../ui/courseStyle';
 import { db, type JoinedClass, type SessionRecord } from '../../data/db';
 import type { PackDoc } from '../../domain/schemas';
@@ -63,6 +63,7 @@ export function StudentHome() {
 
   return (
     <main className="course">
+      <PageBar title={joined.cls.name} />
       <div className="course__inner">
         <section className="course-banner" aria-label={joined.cls.name}>
           <span className="course-banner__tile" style={{ background: look.hex }} aria-hidden>

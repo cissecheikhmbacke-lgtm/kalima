@@ -18,7 +18,7 @@
 */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUp, BookOpen, CheckCheck, Flag, GraduationCap, Lightbulb, ListChecks, Lock, Mic, MicOff, NotebookPen, PencilLine, Plus, SquareCheckBig } from 'lucide-react';
+import { ArrowLeft, ArrowUp, BookOpen, CheckCheck, Ellipsis, Flag, GraduationCap, Lightbulb, ListChecks, Lock, Mic, MicOff, NotebookPen, PencilLine, Plus, SquareCheckBig, type LucideIcon } from 'lucide-react';
 import { EmptyState, TypingDots, cx } from '../../ui/components';
 import { DevicePanelBody } from '../../ui/DevicePanel';
 import { Board, tutorSteps } from '../../ui/board/Board';
@@ -397,6 +397,32 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
       </main>
     );
 
+  // The composer's two actions: Check my work and Hint (assignment), or Show me on paper and Quiz (revision).
+  const actions: ComposerAction[] = isA
+    ? [
+        {
+          id: 'check-work',
+          label: 'Check my work',
+          icon: SquareCheckBig,
+          disabled: boardEmpty || !!busy,
+          run: () => void send('check'),
+          title: boardEmpty ? 'Write your steps on the board first.' : 'Kalima checks each line of your work.',
+        },
+        {
+          id: 'get-hint',
+          label: 'Hint',
+          icon: Lightbulb,
+          disabled: !!gateReason || !!busy,
+          run: () => void send('hint'),
+          title: gateReason ?? `${hintsLeft} hint${hintsLeft === 1 ? '' : 's'} left for this exercise`,
+          describedBy: gateReason ? 'hint-gate' : undefined,
+        },
+      ]
+    : [
+        { id: 'show-paper', label: 'Show me on paper', icon: NotebookPen, disabled: !!busy, run: () => void send('paper') },
+        { id: 'open-quiz', label: 'Quiz', icon: ListChecks, disabled: false, run: () => setView('quiz') },
+      ];
+
   const top =
     view === 'chat' ? (
       isA ? (
@@ -559,40 +585,23 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
                   >
                     <Plus size={17} aria-hidden />
                   </button>
-                  {isA ? (
-                    <>
-                      <button
-                        type="button"
-                        className="cbtn"
-                        disabled={boardEmpty || !!busy}
-                        onClick={() => void send('check')}
-                        title={boardEmpty ? 'Write your steps on the board first.' : 'Kalima checks each line of your work.'}
-                        data-testid="check-work"
-                      >
-                        <SquareCheckBig size={15} className="cbtn__icon" aria-hidden /> Check my work
-                      </button>
-                      <button
-                        type="button"
-                        className="cbtn"
-                        disabled={!!gateReason || !!busy}
-                        onClick={() => void send('hint')}
-                        title={gateReason ?? `${hintsLeft} hint${hintsLeft === 1 ? '' : 's'} left for this exercise`}
-                        aria-describedby={gateReason ? 'hint-gate' : undefined}
-                        data-testid="get-hint"
-                      >
-                        <Lightbulb size={15} className="cbtn__icon" aria-hidden /> Hint
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button type="button" className="cbtn" disabled={!!busy} onClick={() => void send('paper')} data-testid="show-paper">
-                        <NotebookPen size={15} className="cbtn__icon" aria-hidden /> Show me on paper
-                      </button>
-                      <button type="button" className="cbtn" onClick={() => setView('quiz')} data-testid="open-quiz">
-                        <ListChecks size={15} className="cbtn__icon" aria-hidden /> Quiz
-                      </button>
-                    </>
-                  )}
+                  {/* Wide screens: the two actions as buttons. Phones: in the More menu, so +, More,
+                      the mic and send stay on one row. */}
+                  {actions.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      className="cbtn cbtn--wide"
+                      disabled={a.disabled}
+                      onClick={a.run}
+                      title={a.title}
+                      aria-describedby={a.describedBy}
+                      data-testid={a.id}
+                    >
+                      <a.icon size={15} className="cbtn__icon" aria-hidden /> {a.label}
+                    </button>
+                  ))}
+                  <MoreMenu actions={actions} />
                   <span className="grow" />
                   {isA ? (
                     <button type="button" className="cbtn cbtn--icon cbtn--mic-off" disabled aria-label="Voice is off during assignments" title="Voice is off during assignments">
@@ -663,6 +672,53 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
             stepHint={stepHint}
           />
         </>
+      )}
+    </div>
+  );
+}
+
+type ComposerAction = { id: string; label: string; icon: LucideIcon; disabled: boolean; run: () => void; title?: string; describedBy?: string };
+
+/** Phones: the composer's actions in a small menu that opens above the More button. */
+function MoreMenu({ actions }: { actions: ComposerAction[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  return (
+    <div className="more" ref={ref}>
+      <button type="button" className="cbtn cbtn--more" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="composer-more">
+        <Ellipsis size={16} aria-hidden /> More
+      </button>
+      {open && (
+        <div className="more__menu" role="menu" aria-label="More actions">
+          {actions.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              role="menuitem"
+              className="more__item"
+              disabled={a.disabled}
+              title={a.title}
+              onClick={() => {
+                setOpen(false);
+                a.run();
+              }}
+              data-testid={`more-${a.id}`}
+            >
+              <a.icon size={16} className="cbtn__icon" aria-hidden /> {a.label}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

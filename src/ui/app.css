@@ -175,6 +175,42 @@
   border-color: var(--ink);
   box-shadow: 0 0 0 3px rgba(20, 36, 82, 0.12);
 }
+/* ---------- Phones: page frame, stacked headers, code boxes that fit ---------- */
+@media (max-width: 760px) {
+  .page {
+    padding: 20px 20px 64px;
+  }
+  .page__head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .page__head > .row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .page__head > .row > * {
+    width: 100%;
+    justify-content: center;
+  }
+  .page__title {
+    font-size: 26px;
+  }
+  .code-boxes {
+    gap: 8px;
+  }
+  .code-box {
+    flex: 0 1 auto;
+    min-width: 0;
+    width: calc((100% - 5 * 8px) / 6);
+    max-width: 56px;
+    height: 56px;
+    font-size: 24px;
+  }
+}
+
 .join__actions {
   display: flex;
   align-items: center;

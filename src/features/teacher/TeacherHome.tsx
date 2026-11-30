@@ -11,7 +11,7 @@ import { Banner, Button, Card, EmptyState, Field, Input, TypingDots } from '../.
 import { createClass, listMyClasses } from '../../data/remote';
 import type { ClassDoc } from '../../domain/schemas';
 import { useDevice } from '../../ai/device';
-import { refreshTeacherClasses } from '../../app/Shell';
+import { PageBar, refreshTeacherClasses } from '../../app/Shell';
 
 
 export function getTeacherName(): string {
@@ -76,6 +76,11 @@ export function TeacherHome() {
 
   return (
     <main className="page">
+      <PageBar title="Your classes">
+        <button type="button" className="icon-btn icon-btn--outlined" aria-label="New class" onClick={() => setCreating(true)} disabled={!device.online}>
+          <Plus size={18} aria-hidden />
+        </button>
+      </PageBar>
       <div className="page__head">
         <div>
           <div className="eyebrow">Teacher</div>
