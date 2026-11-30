@@ -11,6 +11,7 @@
   "packs": [
     {
       "id": "geo-course-right",
+      "sourcePdf": "/demo/geometry-right-triangles.pdf",
       "kind": "course",
       "title": "Right triangles: Pythagoras",
       "status": "published",

@@ -50,7 +50,7 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico,webmanifest}', 'fonts/Kalam-full.ttf'],
+        globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico,webmanifest}', 'fonts/Kalam-full.ttf', 'demo/*.pdf'],
         // pdf.js worker is large; it is only needed by teachers (online), so skip precaching it.
         // The install-dialog screenshots are never needed offline.
         globIgnores: ['**/pdf.worker*', '**/screenshots/**'],

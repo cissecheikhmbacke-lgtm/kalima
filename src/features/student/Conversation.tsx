@@ -28,6 +28,8 @@ type Props = {
   onOpenSheet: (m: ChatMessage) => void;
   onSend: (m: ChatMessage) => void;
   onRetry: (m: ChatMessage) => void;
+  /** Opens the course document at the passage a reply comes from (A6). */
+  onOpenSource?: (source: string) => void;
   openSheetId: string | null;
   /** Board progress of a reply: lines shown so far and in total (for "Step n of m"). */
   stepOf?: (m: ChatMessage) => { shown: number; total: number } | null;
@@ -128,6 +130,7 @@ export function Conversation(p: Props) {
             key={m.id}
             m={m}
             titles={titles}
+            onOpenSource={p.onOpenSource}
             maxHints={p.maxHints}
             onOpenSheet={p.onOpenSheet}
             onSend={p.onSend}
@@ -193,8 +196,10 @@ function TutorMessage({
   online,
   step,
   latest,
+  onOpenSource,
 }: {
   m: ChatMessage;
+  onOpenSource?: (source: string) => void;
   titles: Map<string, string>;
   maxHints: number;
   onOpenSheet: (m: ChatMessage) => void;
@@ -216,7 +221,10 @@ function TutorMessage({
       : step && step.total > 1 && r.kind !== 'step_feedback'
         ? `Step ${step.shown} of ${step.total}`
         : KIND[r.kind];
-  const concept = r.sources.map((s) => titles.get(s)).find(Boolean);
+  const conceptId = r.sources.find((s) => titles.has(s));
+  const concept = conceptId ? titles.get(conceptId) : undefined;
+  // Where the reply comes from in the course document (A6): its notion, else the exercise.
+  const sourceId = conceptId ?? (m.source === 'pack' && m.exerciseId ? `statement:${m.exerciseId}` : undefined);
   return (
     <div className={cx('msg msg--tutor', `msg--${r.kind}`)} data-testid="tutor-msg" data-kind={r.kind}>
       <LogoMark size={28} />
@@ -239,7 +247,14 @@ function TutorMessage({
           <span className={cx('chip', r.general ? 'chip--general' : 'chip--blue')} data-testid={r.general ? 'general-chip' : undefined}>
             {kindChip}
           </span>
-          {concept && <span className="chip">{concept}</span>}
+          {concept &&
+            (onOpenSource ? (
+              <button type="button" className="chip chip--action" title="Open the course at this passage" onClick={() => onOpenSource(conceptId!)} data-testid="open-source">
+                <BookMarked size={12} aria-hidden /> {concept}
+              </button>
+            ) : (
+              <span className="chip">{concept}</span>
+            ))}
           {m.source === 'on_device' && (
             <span className="chip" title="Computed on this computer. Nothing was sent." data-testid={latest ? 'inference-chip' : undefined}>
               <Cpu size={12} aria-hidden /> <Term>On device</Term>
@@ -250,11 +265,16 @@ function TutorMessage({
               <Cloud size={12} aria-hidden /> <Term>Cloud</Term>
             </span>
           )}
-          {m.source === 'pack' && (
-            <span className="chip" title="Written by your teacher in the course pack">
-              <BookMarked size={12} aria-hidden /> From the course
-            </span>
-          )}
+          {m.source === 'pack' &&
+            (onOpenSource && sourceId ? (
+              <button type="button" className="chip chip--action" title="Written by your teacher. Open the course at this passage." onClick={() => onOpenSource(sourceId)} data-testid="from-course">
+                <BookMarked size={12} aria-hidden /> From the course
+              </button>
+            ) : (
+              <span className="chip" title="Written by your teacher in the course pack">
+                <BookMarked size={12} aria-hidden /> From the course
+              </span>
+            ))}
           {m.source === 'fallback' && (
             <span className="chip" title="The tutor could not run, so this is your teacher's own hint">
               <BookMarked size={12} aria-hidden /> Teacher&apos;s hint

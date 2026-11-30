@@ -23,10 +23,51 @@
   min-height: 0;
   display: flex;
 }
-/* With the chat closed, the board takes the room left. */
-.ws--nochat .board {
+/* A panel alone on a wide screen takes the room left. */
+.ws--board-fill .board {
   flex: 1 1 auto;
   width: auto;
+}
+/* The view switch in the header (A6): Chat, Board, Document. */
+.views {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.views__btn {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.views__btn:hover {
+  color: var(--ink);
+}
+.views__btn.is-on {
+  background: var(--surface);
+  color: var(--blue-text);
+  box-shadow: 0 1px 2px rgba(10, 22, 40, 0.12);
+}
+@media (max-width: 1280px) {
+  .views__label {
+    display: none;
+  }
+  .views__btn {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
 }
 .ws__main {
   flex: 1 1 auto;
@@ -992,4 +1033,243 @@
   font-weight: 600;
   border-style: dashed;
   color: var(--ink-2);
+}
+
+/* ---------- Document panel (A6) ---------- */
+.docp {
+  --docp-hl: color-mix(in srgb, var(--hl-yellow) 42%, transparent);
+  flex: 0 0 440px;
+  width: 440px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-2);
+  border-left: 1px solid var(--line-panel);
+}
+.ws__body > .docp:first-child,
+.edge-btn + .docp {
+  border-left: 0;
+}
+.ws--doc-fill .docp {
+  flex: 1 1 auto;
+  width: auto;
+}
+.docp__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 10px 16px;
+  min-height: 50px;
+  border-bottom: 1px solid var(--line-panel);
+}
+.docp__icon {
+  color: var(--blue);
+  flex: 0 0 auto;
+}
+.docp__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.docp__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-panel);
+  flex-wrap: wrap;
+}
+.docp__search {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-3);
+}
+.docp__search:focus-within {
+  border-color: var(--blue);
+}
+.docp__search input {
+  flex: 1;
+  min-width: 40px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+.docp__hits {
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.docp__nav,
+.docp__zoom {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.docp__page,
+.docp__zoomv {
+  min-width: 52px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.docp__zoomv {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  height: 28px;
+  border-radius: 6px;
+}
+.docp__zoomv:hover {
+  background: var(--surface-3);
+}
+.docp__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  outline: none;
+}
+.docp__sheet {
+  position: relative;
+  width: 100%;
+  max-width: calc(560px * var(--doc-zoom, 1));
+  flex: 0 0 auto;
+  padding: calc(22px * var(--doc-zoom, 1)) calc(26px * var(--doc-zoom, 1)) calc(30px * var(--doc-zoom, 1));
+  border-radius: 6px;
+  background: var(--paper);
+  border: 1px solid var(--line-card);
+  box-shadow: var(--shadow-card, 0 1px 2px rgba(10, 22, 40, 0.06));
+  font-size: calc(14.5px * var(--doc-zoom, 1));
+  line-height: 1.6;
+  color: var(--ink);
+}
+.docp__sheet.is-hit {
+  border-color: var(--blue-soft-border);
+}
+.docp__b + .docp__b {
+  margin-top: 0.55em;
+}
+.docp__b--h {
+  font-size: 1.2em;
+  font-weight: 700;
+  color: var(--heading);
+}
+.docp__b--li {
+  padding-left: 0.4em;
+}
+.docp__b--ex {
+  padding: 0.5em 0.8em;
+  border-left: 3px solid var(--blue);
+  background: var(--blue-tint);
+  border-radius: 0 6px 6px 0;
+  font-family: var(--font-hand, inherit);
+}
+.docp__b--code {
+  padding: 0.6em 0.8em;
+  border-radius: 8px;
+  background: var(--surface-3);
+  font: 0.9em/1.5 var(--font-mono, ui-monospace, monospace);
+  white-space: pre-wrap;
+}
+/* The passage a tutor reply comes from, marked like a highlighter. */
+.docp__b.is-source {
+  background: linear-gradient(transparent 8%, var(--docp-hl) 8%, var(--docp-hl) 92%, transparent 92%);
+  box-shadow: -6px 0 0 var(--docp-hl), 6px 0 0 var(--docp-hl);
+  border-radius: 2px;
+  animation: docp-mark 0.9s var(--ease) both;
+}
+@keyframes docp-mark {
+  from {
+    background-size: 0 100%;
+  }
+}
+.docp__mark {
+  background: var(--docp-hl);
+  color: inherit;
+  border-radius: 2px;
+}
+.docp__mark.is-current {
+  background: var(--blue);
+  color: var(--on-blue);
+}
+.docp__folio {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  font-size: 11px;
+  color: var(--ink-4);
+}
+.docp__pdfh {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-3);
+  margin-top: 6px;
+}
+.docp__note {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.docp__pdf {
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line-card);
+  border-radius: 4px;
+  background: #fff;
+}
+.docp__pdf.is-hit {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.docp__pdf canvas {
+  display: block;
+}
+@media (max-width: 1100px) {
+  .ws .docp {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    width: min(520px, 100%);
+    box-shadow: -18px 0 50px rgba(10, 22, 40, 0.16);
+  }
+}
+@media (max-width: 760px) {
+  .ws .docp {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .docp__b.is-source {
+    animation: none;
+  }
+}
+[data-theme='dark'] .docp {
+  --docp-hl: color-mix(in srgb, var(--hl-yellow) 24%, transparent);
 }

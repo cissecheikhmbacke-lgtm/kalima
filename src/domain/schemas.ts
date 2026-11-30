@@ -113,7 +113,13 @@ const PackBase = {
   version: z.number().int().min(1),
   updatedAt: z.number(),
 };
-export const CoursePackDocSchema = z.object({ ...PackBase, kind: z.literal('course'), content: CoursePackSchema });
+export const CoursePackDocSchema = z.object({
+  ...PackBase,
+  kind: z.literal('course'),
+  content: CoursePackSchema,
+  /** The teacher's course document as a PDF (a URL), shown in the Document panel (A6). */
+  sourcePdf: z.string().max(500).optional(),
+});
 export const AssignmentPackDocSchema = z.object({
   ...PackBase,
   kind: z.literal('assignment'),

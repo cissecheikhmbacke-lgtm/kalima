@@ -34,6 +34,7 @@ import {
   NotebookPen,
   PanelLeftOpen,
   PanelRightOpen,
+  MessageSquare,
   PencilLine,
   Plus,
   SquareCheckBig,
@@ -46,7 +47,9 @@ import { inkToPng, strokesToPng } from '../../ui/board/ink';
 import { effortText, pageHasWork, studentLines, workText } from '../../ui/board/notebook';
 import { OpenSidebarButton, useShell } from '../../app/Shell';
 import { EdgeButton, Splitter, usePanelSize } from '../../ui/Splitter';
-import { PANEL_MIN, closePanel, openPanel, touchPanel, type PanelId } from './workspace/panels';
+import { PANEL_MIN, PANEL_NAME, closePanel, onScreen, openPanel, togglePanel, touchPanel, type PanelId } from './workspace/panels';
+import { buildCourseDoc, findSource, hasCourseDoc } from './workspace/courseDoc';
+import { DocPanel, type DocTarget } from './workspace/DocPanel';
 import { NotebookTabs, type TabInfo } from '../../ui/board/Tabs';
 import { FEATURES } from '../../ui/features';
 import { pagesOfSession, printPages } from '../print/printNotebook';
@@ -262,15 +265,22 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   // Open panels on a wide screen (A4, A6), least recently used first. See workspace/panels.ts.
   const [panels, setPanels] = useState<PanelId[]>(() => (isWide() ? ['chat', 'board'] : ['chat']));
   const boardOpen = panels.includes('board');
+  const docOpen = panels.includes('doc');
+  // Two panels on a wide screen, one at a time over the chat on phones and tablets.
+  const showPanel = useCallback(
+    (id: PanelId) => setPanels((p) => (isWide() ? openPanel(p, id) : id === 'chat' ? ['chat'] : openPanel(p, id, 1))),
+    [],
+  );
   const setBoardOpen = useCallback(
     (v: boolean | ((o: boolean) => boolean)) =>
       setPanels((p) => {
         const want = typeof v === 'function' ? v(p.includes('board')) : v;
-        return want ? openPanel(p, 'board') : closePanel(p, 'board');
+        return want ? openPanel(p, 'board', isWide() ? 2 : 1) : closePanel(p, 'board');
       }),
     [],
   );
   const [view, setView] = useState<'chat' | 'quiz' | 'recap'>('chat');
+  const [docTarget, setDocTarget] = useState<DocTarget | null>(null);
   const [needTyped, setNeedTyped] = useState<string[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -307,22 +317,30 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
           : null;
     if (id) setPanels((p) => touchPanel(p, id));
   };
-  const boardMax = Math.max(360, Math.min(winW * 0.7, winW - sideWidth - 380));
+  // Two panels side by side: the left one fills, the right one has its width (A6).
+  const shown = wide ? onScreen(panels) : [];
+  const pair = shown.length === 2 ? { left: shown[0], right: shown[1] } : null;
+  const avail = winW - sideWidth;
+  const leftMin = pair ? PANEL_MIN[pair.left] : PANEL_MIN.chat;
+  const boardMax = Math.max(360, Math.min(winW * 0.7, avail - leftMin));
   const boardWidth = Math.max(360, Math.min(boardMax, boardW));
-  // Under 1100 px the board covers the thread: Escape closes it (unless a menu inside is open).
+  const [docW, setDocW, resetDocW] = usePanelSize('kalima.size.doc', 440);
+  const docMax = Math.max(360, Math.min(winW * 0.6, avail - PANEL_MIN.chat));
+  const docWidth = Math.max(360, Math.min(docMax, docW));
+  // Under 1100 px the board or the document covers the thread: Escape closes it (unless a menu inside is open).
   useEffect(() => {
-    if (!boardOpen) return;
+    if (!boardOpen && !docOpen) return;
     const esc = (e: KeyboardEvent) => {
       if (
         e.key === 'Escape' &&
         !isWide() &&
         !document.querySelector('.pace__menu, .toolpop, .ntabs__menu, .ntab__edit, .k-modal')
       )
-        setBoardOpen(false);
+        setPanels(['chat']);
     };
     document.addEventListener('keydown', esc);
     return () => document.removeEventListener('keydown', esc);
-  }, [boardOpen, setBoardOpen]);
+  }, [boardOpen, docOpen]);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const messages = useMemo(
@@ -758,6 +776,17 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
         },
       ];
 
+  // The course material as a document (A6), and where to open it.
+  // Built on each render: a few dozen small blocks, and no hook may follow the early returns above.
+  const courseDoc = buildCourseDoc(joined.packs, isA ? exercise : undefined, shortCourseName(joined.cls.name));
+  const hasDoc = hasCourseDoc(joined.packs) || Boolean(courseDoc.pdf);
+  const openDoc = (source?: string) => {
+    // A source the document does not hold (an exercise's method) opens at the statement.
+    const at = source ? (findSource(courseDoc, source) ?? (isA && exercise ? findSource(courseDoc, `statement:${exercise.id}`) : null)) : null;
+    setDocTarget(at ? { ...at, nonce: Date.now() } : null);
+    showPanel('doc');
+  };
+
   const top =
     view === 'chat' ? (
       isA ? (
@@ -765,6 +794,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
         <StatementCard
           text={exercise.statement}
           samples={samplesFor(pack.id, exercise.id)}
+          onOpenDoc={hasDoc ? () => openDoc(`statement:${exercise.id}`) : undefined}
           onSample={(w) =>
             setEntries(
               entriesFromWork(w).map((e, i) => ({ ...e, id: randomId('e-'), ts: Date.now() + i })),
@@ -785,7 +815,16 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
     ) : null;
 
   return (
-    <div className={cx('ws', boardOpen && 'ws--board', !chatOpen && 'ws--nochat')} data-mode={mode}>
+    <div
+      className={cx(
+        'ws',
+        boardOpen && 'ws--board',
+        !chatOpen && 'ws--nochat',
+        wide && shown.length === 1 && `ws--${shown[0]}-fill`,
+        pair?.left === 'doc' && 'ws--doc-fill',
+      )}
+      data-mode={mode}
+    >
       <header className="ws-head">
         <OpenSidebarButton />
         <div className="ws-head__titles">
@@ -830,16 +869,36 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
             Revision
           </button>
         </div>
-        <button
-          type="button"
-          className={cx('ws-board-btn', boardOpen && 'is-on')}
-          aria-pressed={boardOpen}
-          aria-label="Show or hide the board"
-          onClick={() => setBoardOpen((o) => !o)}
-          data-testid="open-board"
-        >
-          <PencilLine size={17} strokeWidth={1.8} aria-hidden /> Board
-        </button>
+        {/* The view switch (A6): Chat, Board, Document; two can be on (one on phones). */}
+        <div className="views" role="group" aria-label="Panels">
+          {(
+            [
+              { id: 'chat', label: 'Chat', icon: MessageSquare, on: wide ? chatOpen : !boardOpen && !docOpen },
+              { id: 'board', label: 'Board', icon: PencilLine, on: boardOpen },
+              ...(hasDoc ? [{ id: 'doc', label: 'Document', icon: FileText, on: docOpen }] : []),
+            ] as { id: PanelId; label: string; icon: LucideIcon; on: boolean }[]
+          ).map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              className={cx('views__btn', v.on && 'is-on')}
+              aria-pressed={v.on}
+              aria-label={v.label}
+              data-tip={v.on && wide ? `Hide the ${PANEL_NAME[v.id]}` : `Show the ${PANEL_NAME[v.id]}`}
+              onClick={() =>
+                wide
+                  ? setPanels((p) => togglePanel(p, v.id))
+                  : v.on && v.id !== 'chat'
+                    ? setPanels(['chat'])
+                    : showPanel(v.id)
+              }
+              data-testid={v.id === 'board' ? 'open-board' : `view-${v.id}`}
+            >
+              <v.icon size={16} strokeWidth={1.9} aria-hidden />
+              <span className="views__label">{v.label}</span>
+            </button>
+          ))}
+        </div>
       </header>
       <div
         className="ws__body"
@@ -914,6 +973,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
                         s.patchMessage(m.id, { sentToTeacher: true });
                       }}
                       openSheetId={boardOpen ? (tutorMsg?.id ?? null) : null}
+                      onOpenSource={hasDoc ? openDoc : undefined}
                       onRetry={(m: ChatMessage) =>
                         m.retry && void send(m.retry.action, m.retry.text, m)
                       }
@@ -1071,10 +1131,36 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
           />
         )}
 
+        {docOpen && (
+          <>
+            {!wide && <div className="ws-scrim" onClick={() => setPanels(['chat'])} aria-hidden />}
+            {pair?.right === 'doc' && (
+              <Splitter
+                label="Resize the document"
+                value={docWidth}
+                min={PANEL_MIN.doc}
+                max={docMax}
+                dir={-1}
+                onChange={setDocW}
+                onReset={resetDocW}
+                collapseSelf={{ below: PANEL_MIN.doc, run: () => setPanels((p) => closePanel(p, 'doc')) }}
+                collapseOther={{ above: avail - PANEL_MIN.chat, run: () => setPanels((p) => closePanel(p, 'chat')) }}
+                testId="split-doc"
+              />
+            )}
+            <DocPanel
+              doc={courseDoc}
+              target={docTarget}
+              width={pair?.right === 'doc' ? docWidth : undefined}
+              onClose={() => setPanels((p) => closePanel(p, 'doc'))}
+            />
+          </>
+        )}
+
         {boardOpen && (
           <>
-            <div className="ws-scrim" onClick={() => setBoardOpen(false)} aria-hidden />
-            {wide && chatOpen && (
+            {!wide && <div className="ws-scrim" onClick={() => setBoardOpen(false)} aria-hidden />}
+            {pair?.right === 'board' && (
               <Splitter
                 label="Resize the board"
                 value={boardWidth}
@@ -1087,14 +1173,14 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
                 // get under 380 px and closes. Enter closes the board.
                 collapseSelf={{ below: PANEL_MIN.board, run: () => setBoardOpen(false) }}
                 collapseOther={{
-                  above: winW - sideWidth - PANEL_MIN.chat,
-                  run: () => setPanels((p) => closePanel(p, 'chat')),
+                  above: avail - leftMin,
+                  run: () => setPanels((p) => closePanel(p, pair.left)),
                 }}
                 testId="split-board"
               />
             )}
             <Board
-              width={wide && chatOpen ? boardWidth : undefined}
+              width={pair?.right === 'board' ? boardWidth : undefined}
               key={viewId}
               mode={mode}
               title={
@@ -1187,7 +1273,7 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
             />
           </>
         )}
-        {wide && !boardOpen && (
+        {wide && !boardOpen && !docOpen && (
           <EdgeButton
             side="right"
             label="Show board"
