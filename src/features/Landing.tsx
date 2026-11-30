@@ -25,10 +25,8 @@ import { Doodles } from './LandingDoodles';
 import { withTerms } from '../ui/Term';
 import { InstallButton } from '../ui/install';
 import { ThemeToggle } from '../ui/theme';
-import { CountUp, prefersReducedMotion, useReveal, useSeen } from '../ui/reveal';
-import { FigureView, figureTiming } from '../ui/Sheet';
-import type { Figure } from '../domain/figure';
-import geometry from '../demo/geometry.json';
+import { CountUp, prefersReducedMotion, useReveal } from '../ui/reveal';
+import { SubjectDial } from './LandingDial';
 import './landing.css';
 
 const GITHUB = 'https://github.com/cissecheikhmbacke-lgtm/kalima';
@@ -494,147 +492,20 @@ function ProductFrame() {
   );
 }
 
-/** The Pythagoras triangle of the Geometry demo class (GEO305), drawn by the app's own renderer. */
-const GEO_FIGURE = (geometry.packs[0].content as unknown as { notions: { board?: { figure: Figure } }[] }).notions[0].board!.figure;
-
-type Level = { id: string; tab: string; course: string; question: string; hint: string; chip: string; lines: [string, string]; tutor: string };
-
-/** The hero already writes 3x + 5 = 20, so the tabs open on Geometry and Algebra uses another exercise. */
-const LEVELS: Level[] = [
-  {
-    id: 'geo',
-    tab: 'Geometry',
-    course: 'High school · Geometry',
-    question: 'A right triangle has legs 3 and 4. Find the hypotenuse.',
-    hint: 'The board draws the triangle, then writes Pythagoras one line at a time.',
-    chip: 'Hint 2 of 3',
-    lines: ['a² + b² = c²', '3² + 4² = c²'],
-    tutor: '9 + 16 = 25. Which number squared is 25?',
-  },
-  {
-    id: 'phy',
-    tab: 'Physics',
-    course: 'High school · Physics',
-    question: 'A cyclist rides 30 km in 1.5 h. What is her average speed?',
-    hint: 'It asks for the formula first, then lets the student plug in the numbers.',
-    chip: 'Hint 1 of 3',
-    lines: ['v = d / t', 'v = 30 km / 1.5 h'],
-    tutor: 'Which unit will the answer have?',
-  },
-  {
-    id: 'chem',
-    tab: 'Chemistry',
-    course: 'High school · Chemistry',
-    question: 'Balance H₂ + O₂ → H₂O',
-    hint: 'It counts atoms on each side and asks which coefficient to change.',
-    chip: 'Hint 1 of 3',
-    lines: ['H₂ + O₂ → H₂O', 'left: 2 O · right: 1 O'],
-    tutor: 'Which number in front of H₂O fixes the O?',
-  },
-  {
-    id: 'prob',
-    tab: 'Probability',
-    course: 'High school · Probability',
-    question: 'Two dice rolls: chance of at least one 6?',
-    hint: 'It suggests the complement instead of giving 11/36.',
-    chip: 'Hint 2 of 3',
-    lines: ['P(at least one 6) in 2 rolls', '= 1 − P(no 6)'],
-    tutor: 'P(no 6) on one roll = 5/6. And on two?',
-  },
-  {
-    id: 'uni',
-    tab: 'University',
-    course: 'University · Proof by induction',
-    question: 'Prove Σ k = n(n+1)/2',
-    hint: 'It checks the base case, then guides the inductive step.',
-    chip: 'Hint 1 of 2',
-    lines: ['Show Σ k (k = 1..n) = n(n+1)/2', 'n = 1 : 1 = 1·2/2 ✓'],
-    tutor: 'Assume it for n. Add (n+1) to both sides…',
-  },
-  {
-    id: 'alg',
-    tab: 'Algebra',
-    course: 'Middle school · Algebra',
-    question: 'Solve 2(x − 3) = 10',
-    hint: 'Kalima points to the next small move and lets the student write it.',
-    chip: 'Hint 1 of 3',
-    lines: ['2(x − 3) = 10', '2x − 6 = 10'],
-    tutor: 'What undoes the − 6?',
-  },
-];
-
 /**
- * 5. Every subject, every level: each tab is a mini board that writes its lines once the
- * section is on screen. Geometry first draws the triangle with the app's figure renderer
- * (the same FigureView as the board), 4 rules high, then writes under it.
+ * 5. Every subject, every level: a subject dial (W1, LandingDial.tsx). Turn it: the curves
+ * redraw, the exercise changes, then the board writes (and draws) its two lines.
  */
 function Levels() {
-  const [level, setLevel] = useState('geo');
-  const l = LEVELS.find((x) => x.id === level)!;
-  const geo = level === 'geo';
-  const panel = useRef<HTMLDivElement>(null);
-  const seen = useSeen(panel);
-  // The lines start once the drawing is finished.
-  const t0 = geo && !prefersReducedMotion() ? figureTiming(GEO_FIGURE).total / 1000 + 0.3 : 0.2;
-  const d = [t0, t0 + 1.7, t0 + 3.4];
   return withTerms(
     <RSection id="levels" className="lp-section">
       <div className="lp-head" data-rv>
         <div className="lp-kicker">EVERY SUBJECT, EVERY LEVEL</div>
         <h2 className="lp-h2">Equations, triangles, molecules, proofs.</h2>
-        <p className="lp-p">The board writes and draws, from middle school to university. Click a subject.</p>
+        <p className="lp-p">Turn the dial: the board writes and draws, from middle school to university.</p>
       </div>
-      <div className="lp-tabs" role="tablist" aria-label="Subjects" data-rv>
-        {LEVELS.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            role="tab"
-            id={`lv-tab-${x.id}`}
-            aria-selected={level === x.id}
-            aria-controls="lv-panel"
-            className={cx('lp-tab', level === x.id && 'is-on')}
-            onClick={() => setLevel(x.id)}
-            data-testid={`level-${x.id}`}
-          >
-            {x.tab}
-          </button>
-        ))}
-      </div>
-      <div className="lp-level" data-rv id="lv-panel" role="tabpanel" aria-labelledby={`lv-tab-${level}`} ref={panel}>
-        <div className="lp-level__card">
-          <div className="lp-level__course">{l.course}</div>
-          <div className="lp-level__q">{l.question}</div>
-          <div className="lp-level__hint">{l.hint}</div>
-          <div className="lp-level__chips">
-            <span className="lp-chip lp-chip--blue">{l.chip}</span>
-            <span className="lp-chip">Never the final answer</span>
-          </div>
-        </div>
-        {/* key: switching subjects restarts the writing; nothing starts before the section is seen. */}
-        <div key={`${level}:${seen}`} className="lp-paper lp-paper--level" data-testid="level-paper" translate="no">
-          <div className="lp-paper__row" />
-          {seen && (
-            <>
-              {geo && <FigureView figure={GEO_FIGURE} animate={!prefersReducedMotion()} />}
-              <div className="lp-paper__row lp-paper__row--big">
-                <W delay={d[0]} pen={false}>
-                  {l.lines[0]}
-                </W>
-              </div>
-              <div className="lp-paper__row lp-paper__row--big">
-                <W delay={d[1]} pen={false}>
-                  {l.lines[1]}
-                </W>
-              </div>
-              <div className="lp-paper__row lp-paper__row--tutor">
-                <W delay={d[2]} pen={false}>
-                  {l.tutor}
-                </W>
-              </div>
-            </>
-          )}
-        </div>
+      <div data-rv>
+        <SubjectDial />
       </div>
       <div className="lp-level__ctas" data-rv>
         <Link to="/demo" className="lp-btn lp-btn--blue">

@@ -99,7 +99,7 @@ const scenarios = {
   async 'landing-subjects-geometry'() {
     await page.goto(`${BASE}/`);
     await page.locator('#levels').scrollIntoViewIfNeeded();
-    await page.getByTestId('level-geo').click();
+    await page.getByTestId('dial-geometry').click();
     await page.waitForTimeout(9000);
     await page.evaluate(() => {
       const el = document.querySelector('#levels');
