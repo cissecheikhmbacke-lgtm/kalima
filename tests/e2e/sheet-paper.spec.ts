@@ -47,7 +47,9 @@ test('the sheet writes at a teacher pace, a click finishes it, the paper choice 
   await openWorkedExample(page);
   const paper = page.getByTestId('sheet-paper');
   // The pace is a small menu next to the Pen toggle in the board toolbar.
-  await expect(page.getByTestId('sheet-speed')).toHaveAttribute('aria-label', /Normal/);
+  await page.getByTestId('sheet-speed').click();
+  await expect(page.getByTestId('pace-normal')).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
   await expect(paper).toHaveAttribute('data-paper', 'lined');
 
   // About 9 characters per second: after 1.5 s the first line (20 characters) is still being written.
@@ -75,7 +77,9 @@ test('the sheet writes at a teacher pace, a click finishes it, the paper choice 
   await page.getByTestId('paper-grid').click();
   await page.getByTestId('sheet-speed').click();
   await page.getByTestId('pace-quick').click();
-  await expect(page.getByTestId('sheet-speed')).toHaveAttribute('aria-label', /Quick/);
+  await page.getByTestId('sheet-speed').click();
+  await expect(page.getByTestId('pace-quick')).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
   const saved = JSON.parse((await page.evaluate(() => localStorage.getItem('kalima.sheet'))) ?? '{}');
   expect(saved).toMatchObject({ paper: 'grid', speed: 'quick' });
   await page.goto('/');

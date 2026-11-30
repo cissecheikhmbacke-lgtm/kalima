@@ -11,6 +11,8 @@
   display: flex;
   background: var(--surface);
   overflow: hidden;
+  /* clip: nothing (focus, a scrolled tab) can shift the panels sideways inside it */
+  overflow: clip;
 }
 .ws__main {
   flex: 1 1 auto;

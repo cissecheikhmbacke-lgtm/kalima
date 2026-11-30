@@ -409,7 +409,11 @@ export function Board(p: BoardProps) {
               aria-pressed={paper === id}
               aria-label={PAPER_LABEL[id]}
               title={PAPER_LABEL[id]}
-              onClick={() => apply({ ...pageRef.current, paper: id })}
+              onClick={() => {
+                // This page keeps its paper; the choice also becomes the default for new pages.
+                apply({ ...pageRef.current, paper: id });
+                setSheetPrefs({ paper: id });
+              }}
               data-testid={`paper-${id}`}
             >
               <span className={`swatch swatch--${id}`} />
