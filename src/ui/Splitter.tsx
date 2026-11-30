@@ -6,8 +6,13 @@
   move it by 24 px, a double-click resets it. Sizes are saved on this device (localStorage,
   inside try/catch: a private window keeps them for the visit). On phones there is no handle:
   the sidebar is a drawer and the board is full screen.
+
+  Collapse (A4), like Claude: dragging past a limit snaps a panel closed. `collapseSelf` closes
+  the panel this handle sizes when it would get under its minimum; `collapseOther` closes the
+  panel on the other side when it would get under its own. The arrow keys do the same at the
+  ends, and Enter closes the panel this handle sizes. A closed panel leaves an EdgeButton.
 */
-import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 
 const read = (key: string, d: number) => {
   try {
@@ -53,9 +58,16 @@ type Props = {
   onChange: (v: number) => void;
   onReset: () => void;
   testId?: string;
+  /** Close the panel this handle sizes when it would get narrower than `below`. */
+  collapseSelf?: { below: number; run: () => void };
+  /** Close the panel on the other side when this one would get wider than `above`. */
+  collapseOther?: { above: number; run: () => void };
 };
 
-export function Splitter({ label, value, min, max, dir, onChange, onReset, testId }: Props) {
+/** Set when a panel was closed from the keyboard: its edge button takes the focus. */
+let focusEdge = false;
+
+export function Splitter({ label, value, min, max, dir, onChange, onReset, testId, collapseSelf, collapseOther }: Props) {
   const drag = useRef<{ x: number; w: number } | null>(null);
   const raf = useRef(0);
   const [active, setActive] = useState(false);
@@ -71,7 +83,18 @@ export function Splitter({ label, value, min, max, dir, onChange, onReset, testI
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d) return;
-    const v = clamp(d.w + (e.clientX - d.x) * dir);
+    const raw = d.w + (e.clientX - d.x) * dir;
+    const snap = collapseSelf && raw < collapseSelf.below ? collapseSelf.run : collapseOther && raw > collapseOther.above ? collapseOther.run : null;
+    if (snap) {
+      drag.current = null;
+      setActive(false);
+      cancelAnimationFrame(raf.current);
+      // The panel comes back later at the width it had before this drag.
+      onChange(d.w);
+      snap();
+      return;
+    }
+    const v = clamp(raw);
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(() => onChange(v));
   };
@@ -83,7 +106,16 @@ export function Splitter({ label, value, min, max, dir, onChange, onReset, testI
     const step = e.key === 'ArrowRight' ? 24 * dir : e.key === 'ArrowLeft' ? -24 * dir : 0;
     if (step) {
       e.preventDefault();
-      onChange(clamp(value + step));
+      const raw = value + step;
+      if (collapseSelf && raw < min && value <= min + 0.5) {
+        focusEdge = true;
+        return collapseSelf.run();
+      }
+      if (collapseOther && raw > max && (value >= max - 0.5 || raw > collapseOther.above)) {
+        focusEdge = true;
+        return collapseOther.run();
+      }
+      onChange(clamp(raw));
     } else if (e.key === 'Home') {
       e.preventDefault();
       onChange(dir > 0 ? min : max);
@@ -92,7 +124,10 @@ export function Splitter({ label, value, min, max, dir, onChange, onReset, testI
       onChange(dir > 0 ? max : min);
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      onReset();
+      if (collapseSelf) {
+        focusEdge = true;
+        collapseSelf.run();
+      } else onReset();
     }
   };
 
@@ -106,7 +141,7 @@ export function Splitter({ label, value, min, max, dir, onChange, onReset, testI
       aria-valuemin={min}
       aria-valuemax={Math.round(max)}
       tabIndex={0}
-      title={`${label}. Drag, or use the arrow keys. Double-click to reset.`}
+      title={`${label}. Drag, or use the arrow keys. Double-click to reset.${collapseSelf ? ' Enter closes the panel.' : ''}`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -115,5 +150,25 @@ export function Splitter({ label, value, min, max, dir, onChange, onReset, testI
       onKeyDown={key}
       data-testid={testId}
     />
+  );
+}
+
+/**
+ * The slim edge a closed panel leaves (A4): 16 px, an icon and a tooltip ("Show chat"). It
+ * brings the panel back at its last width. It takes the focus when the panel was closed from
+ * the keyboard, so Enter on the handle, then Enter here, toggles the panel.
+ */
+export function EdgeButton({ side, label, icon, onOpen, testId }: { side: 'left' | 'right'; label: string; icon: ReactNode; onOpen: () => void; testId?: string }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (focusEdge) {
+      focusEdge = false;
+      ref.current?.focus();
+    }
+  }, []);
+  return (
+    <button ref={ref} type="button" className={`edge-btn edge-btn--${side}`} aria-label={label} data-tip={label} onClick={onOpen} data-testid={testId}>
+      {icon}
+    </button>
   );
 }

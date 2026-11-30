@@ -19,7 +19,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { createPortal } from 'react-dom';
 import { Link, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { liveQuery } from 'dexie';
-import { Cloud, Cpu, Download, PanelLeft, Plus, Search, WifiOff, X } from 'lucide-react';
+import { Cloud, Cpu, Download, PanelLeft, PanelLeftOpen, Plus, Search, WifiOff, X } from 'lucide-react';
 import { Logo } from '../ui/Logo';
 import { DevicePanelProvider, deviceChipLabel, useOpenDevicePanel } from '../ui/DevicePanel';
 import { courseLook, shortCourseName } from '../ui/courseStyle';
@@ -31,7 +31,7 @@ import { getTeacherName } from '../features/teacher/TeacherHome';
 import { cx } from '../ui/components';
 import { useRouteFade } from '../ui/reveal';
 import { terms } from '../ui/Term';
-import { Splitter, usePanelSize } from '../ui/Splitter';
+import { EdgeButton, Splitter, usePanelSize } from '../ui/Splitter';
 import { AccountMenu } from './AccountMenu';
 import { isDemoClass, seedDemoStudent } from '../demo/seed';
 
@@ -64,6 +64,8 @@ export function PageBar({ title, children }: { title: string; children?: ReactNo
 const KEY = 'kalima.sidebar';
 const SIDE_MIN = 220;
 const SIDE_MAX = 360;
+/** Dragged narrower than this, the sidebar snaps closed (A4). */
+const SIDE_SNAP = 200;
 function loadOpen(): boolean {
   try {
     return localStorage.getItem(KEY) !== 'closed';
@@ -170,8 +172,20 @@ export function Shell() {
             </aside>
           )}
           {!mobile && open && (
-            <Splitter label="Resize the sidebar" value={sideWidth} min={SIDE_MIN} max={SIDE_MAX} dir={1} onChange={setSideW} onReset={resetSideW} testId="split-sidebar" />
+            <Splitter
+              label="Resize the sidebar"
+              value={sideWidth}
+              min={SIDE_MIN}
+              max={SIDE_MAX}
+              dir={1}
+              onChange={setSideW}
+              onReset={resetSideW}
+              collapseSelf={{ below: SIDE_SNAP, run: () => setOpen(false) }}
+              testId="split-sidebar"
+            />
           )}
+          {/* A4: dragged under 200 px, the sidebar closes and leaves a slim edge to bring it back. */}
+          {!mobile && !open && <EdgeButton side="left" label="Show sidebar" icon={<PanelLeftOpen size={13} aria-hidden />} onOpen={() => setOpen(true)} testId="edge-sidebar" />}
           {mobile && open && <div className="side-scrim" onClick={() => setOpen(false)} aria-hidden />}
           <div className="shell__main">
             {/* Phones: a real top bar (menu, the page title, its actions). The workspace draws its own. */}

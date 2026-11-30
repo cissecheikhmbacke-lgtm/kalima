@@ -18,14 +18,34 @@
 */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUp, BookOpen, CheckCheck, Flag, GraduationCap, Lightbulb, ListChecks, Lock, Mic, MicOff, NotebookPen, PencilLine, Plus, SquareCheckBig, type LucideIcon } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowUp,
+  BookOpen,
+  CheckCheck,
+  Flag,
+  GraduationCap,
+  Lightbulb,
+  ListChecks,
+  Lock,
+  Mic,
+  MicOff,
+  NotebookPen,
+  PanelLeftOpen,
+  PanelRightOpen,
+  PencilLine,
+  Plus,
+  SquareCheckBig,
+  type LucideIcon,
+} from 'lucide-react';
 import { EmptyState, TypingDots, cx } from '../../ui/components';
 import { DevicePanelBody } from '../../ui/DevicePanel';
 import { Board, tutorSteps } from '../../ui/board/Board';
 import { inkToPng, strokesToPng } from '../../ui/board/ink';
 import { effortText, pageHasWork, studentLines, workText } from '../../ui/board/notebook';
 import { OpenSidebarButton, useShell } from '../../app/Shell';
-import { Splitter, usePanelSize } from '../../ui/Splitter';
+import { EdgeButton, Splitter, usePanelSize } from '../../ui/Splitter';
+import { PANEL_MIN, closePanel, openPanel, touchPanel, type PanelId } from './workspace/panels';
 import { NotebookTabs, type TabInfo } from '../../ui/board/Tabs';
 import { FEATURES } from '../../ui/features';
 import { pagesOfSession, printPages } from '../print/printNotebook';
@@ -42,7 +62,15 @@ import { askTutor, warmUpDevice } from '../../ai/tutor';
 import { fileToBase64, transcribeImage } from '../../ai/transcribe';
 import type { TutorAction } from '../../ai/prompts/tutor';
 import { AiCallError } from '../../ai/call';
-import { canGetHint, hintGateReason, initialProgress, withCheck, withHintShown, withWork, type HintProgress } from '../../domain/effortGate';
+import {
+  canGetHint,
+  hintGateReason,
+  initialProgress,
+  withCheck,
+  withHintShown,
+  withWork,
+  type HintProgress,
+} from '../../domain/effortGate';
 import type { AssignmentPackDoc, CoursePack, CoursePackDoc, PackDoc } from '../../domain/schemas';
 import { randomId } from '../../data/remote';
 import type { BoardEntry, BoardPage, ChatMessage, JoinedClass } from '../../data/db';
@@ -82,7 +110,9 @@ export function Session() {
   if (strict && device.availability !== 'available' && device.availability !== 'checking')
     return <StrictBlocked teacher={joined.cls.teacherName} classId={joined.id} pack={pack} />;
 
-  const courses = joined.packs.filter((p): p is CoursePackDoc => p.kind === 'course').map((p) => p.content);
+  const courses = joined.packs
+    .filter((p): p is CoursePackDoc => p.kind === 'course')
+    .map((p) => p.content);
   return (
     <Workspace
       key={`${pack.id}:${params.get('s') ?? ''}:${params.get('new') ?? ''}`}
@@ -95,7 +125,15 @@ export function Session() {
   );
 }
 
-function StrictBlocked({ teacher, classId, pack }: { teacher: string; classId: string; pack: PackDoc }) {
+function StrictBlocked({
+  teacher,
+  classId,
+  pack,
+}: {
+  teacher: string;
+  classId: string;
+  pack: PackDoc;
+}) {
   return (
     <main className="page page--narrow">
       <Link to={`/learn/${classId}`} className="backlink">
@@ -105,10 +143,12 @@ function StrictBlocked({ teacher, classId, pack }: { teacher: string; classId: s
         <div className="strict-screen__icon" aria-hidden>
           <Lock size={22} />
         </div>
-        <h1 className="display page__title">Your teacher requires the on-device tutor. This device can&apos;t run it.</h1>
+        <h1 className="display page__title">
+          Your teacher requires the on-device tutor. This device can&apos;t run it.
+        </h1>
         <p className="page__lede">
-          {teacher} set “{pack.title}” to <strong>Strict: on this device only</strong>. Nothing you write is sent to the cloud, so the tutor
-          has to run in Chrome on this computer.
+          {teacher} set “{pack.title}” to <strong>Strict: on this device only</strong>. Nothing you
+          write is sent to the cloud, so the tutor has to run in Chrome on this computer.
         </p>
         <div className="k-card k-card--pad" style={{ marginTop: 24 }}>
           <DevicePanelBody />
@@ -118,7 +158,13 @@ function StrictBlocked({ teacher, classId, pack }: { teacher: string; classId: s
   );
 }
 
-type Props = { joined: JoinedClass; pack: PackDoc; courses: CoursePack[]; sessionId: string | null; fresh: string | null };
+type Props = {
+  joined: JoinedClass;
+  pack: PackDoc;
+  courses: CoursePack[];
+  sessionId: string | null;
+  fresh: string | null;
+};
 
 const WIDE = '(min-width: 1100px)';
 const isWide = () => typeof matchMedia !== 'function' || matchMedia(WIDE).matches;
@@ -134,10 +180,22 @@ function entriesFromWork(work: string): BoardEntry[] {
     .map((text, i) => ({ id: `w${i}`, text }));
 }
 /** The notebook page of an exercise (or of the course in revision), from older sessions too. */
-export function pageFor(pages: BoardPage[] | undefined, key: string, name: string, legacy: { board?: BoardEntry[]; work?: string }, exerciseId?: string): BoardPage {
+export function pageFor(
+  pages: BoardPage[] | undefined,
+  key: string,
+  name: string,
+  legacy: { board?: BoardEntry[]; work?: string },
+  exerciseId?: string,
+): BoardPage {
   const found = pages?.find((p) => p.id === key);
   if (found) return found;
-  return { id: key, name, exerciseId, entries: legacy.board ?? entriesFromWork(legacy.work ?? ''), strokes: [] };
+  return {
+    id: key,
+    name,
+    exerciseId,
+    entries: legacy.board ?? entriesFromWork(legacy.work ?? ''),
+    strokes: [],
+  };
 }
 
 function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
@@ -154,7 +212,10 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   }, [device.availability]);
   const s = useSession(classId, pack.id, sessionId, fresh);
   const rec = s.rec;
-  const exercises = useMemo(() => (isA ? (pack as AssignmentPackDoc).content.exercises : []), [isA, pack]);
+  const exercises = useMemo(
+    () => (isA ? (pack as AssignmentPackDoc).content.exercises : []),
+    [isA, pack],
+  );
   const exId = rec?.currentExerciseId ?? exercises[0]?.id;
   const exercise = exercises.find((e) => e.id === exId);
   const key = isA ? (exId ?? 'none') : 'course';
@@ -163,8 +224,21 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   // tab open on the board.
   const allPages = useMemo(() => {
     const defaults: BoardPage[] = isA
-      ? exercises.map((e, i) => pageFor(rec?.pages, e.id, `Exercise ${i + 1}`, { board: rec?.board?.[e.id], work: rec?.work[e.id] }, e.id))
-      : [pageFor(rec?.pages, 'course', 'Notes', { board: rec?.board?.course, work: rec?.work.course })];
+      ? exercises.map((e, i) =>
+          pageFor(
+            rec?.pages,
+            e.id,
+            `Exercise ${i + 1}`,
+            { board: rec?.board?.[e.id], work: rec?.work[e.id] },
+            e.id,
+          ),
+        )
+      : [
+          pageFor(rec?.pages, 'course', 'Notes', {
+            board: rec?.board?.course,
+            work: rec?.work.course,
+          }),
+        ];
     const extras = (rec?.pages ?? []).filter((p) => !defaults.some((d) => d.id === p.id));
     const list = [...defaults, ...extras.sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))];
     const order = rec?.pageOrder;
@@ -184,7 +258,17 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   const [busy, setBusy] = useState<TutorAction | 'photo' | null>(null);
   const [sheetMsgId, setSheetMsgId] = useState<string | null>(null);
   const [freshId, setFreshId] = useState<string | null>(null);
-  const [boardOpen, setBoardOpen] = useState(isWide);
+  // Open panels on a wide screen (A4, A6), least recently used first. See workspace/panels.ts.
+  const [panels, setPanels] = useState<PanelId[]>(() => (isWide() ? ['chat', 'board'] : ['chat']));
+  const boardOpen = panels.includes('board');
+  const setBoardOpen = useCallback(
+    (v: boolean | ((o: boolean) => boolean)) =>
+      setPanels((p) => {
+        const want = typeof v === 'function' ? v(p.includes('board')) : v;
+        return want ? openPanel(p, 'board') : closePanel(p, 'board');
+      }),
+    [],
+  );
   const [view, setView] = useState<'chat' | 'quiz' | 'recap'>('chat');
   const [needTyped, setNeedTyped] = useState<string[]>([]);
   const [note, setNote] = useState<string | null>(null);
@@ -200,44 +284,87 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   // The board's width on wide screens (N2): 360 px to 70 % of the window, the chat keeps 380 px.
   const { sideWidth } = useShell();
   const [boardW, setBoardW, resetBoardW] = usePanelSize('kalima.size.board', 460);
-  const [winW, setWinW] = useState(() => (typeof window === 'undefined' ? 1440 : window.innerWidth));
+  const [winW, setWinW] = useState(() =>
+    typeof window === 'undefined' ? 1440 : window.innerWidth,
+  );
   useEffect(() => {
     const on = () => setWinW(window.innerWidth);
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
   }, []);
   const wide = winW > 1100;
+  // Phones and tablets keep the chat underneath: the board slides over it.
+  const chatOpen = !wide || panels.includes('chat');
+  const touchAt = (t: EventTarget) => {
+    const el = t as HTMLElement;
+    const id: PanelId | null = el.closest?.('.board')
+      ? 'board'
+      : el.closest?.('.docp')
+        ? 'doc'
+        : el.closest?.('.ws__main')
+          ? 'chat'
+          : null;
+    if (id) setPanels((p) => touchPanel(p, id));
+  };
   const boardMax = Math.max(360, Math.min(winW * 0.7, winW - sideWidth - 380));
   const boardWidth = Math.max(360, Math.min(boardMax, boardW));
   // Under 1100 px the board covers the thread: Escape closes it (unless a menu inside is open).
   useEffect(() => {
     if (!boardOpen) return;
     const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isWide() && !document.querySelector('.pace__menu, .toolpop, .ntabs__menu, .ntab__edit, .k-modal')) setBoardOpen(false);
+      if (
+        e.key === 'Escape' &&
+        !isWide() &&
+        !document.querySelector('.pace__menu, .toolpop, .ntabs__menu, .ntab__edit, .k-modal')
+      )
+        setBoardOpen(false);
     };
     document.addEventListener('keydown', esc);
     return () => document.removeEventListener('keydown', esc);
-  }, [boardOpen]);
+  }, [boardOpen, setBoardOpen]);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const messages = useMemo(() => (rec?.messages ?? []).filter((m) => !isA || !m.exerciseId || m.exerciseId === exId), [rec?.messages, isA, exId]);
+  const messages = useMemo(
+    () => (rec?.messages ?? []).filter((m) => !isA || !m.exerciseId || m.exerciseId === exId),
+    [rec?.messages, isA, exId],
+  );
 
   // The board shows every reply that wrote on this page; Next line acts on the chosen one,
   // else the latest.
-  const boardMsgs = messages.filter((m) => m.role === 'tutor' && tutorSteps(m.reply?.sheet) > 0 && (m.pageId ?? key) === viewId);
+  const boardMsgs = messages.filter(
+    (m) => m.role === 'tutor' && tutorSteps(m.reply?.sheet) > 0 && (m.pageId ?? key) === viewId,
+  );
   const tutorMsg = boardMsgs.find((m) => m.id === sheetMsgId) ?? boardMsgs[boardMsgs.length - 1];
-  const revealedOf = useCallback((m: ChatMessage) => Math.min(rec?.revealed?.[m.id] ?? 1, tutorSteps(m.reply?.sheet)), [rec?.revealed]);
+  const revealedOf = useCallback(
+    (m: ChatMessage) => Math.min(rec?.revealed?.[m.id] ?? 1, tutorSteps(m.reply?.sheet)),
+    [rec?.revealed],
+  );
   // Marks of the latest check, while the student's lines are still the ones it read.
-  const checkMsg = [...messages].reverse().find((m) => m.role === 'tutor' && m.reply?.sheet?.annotations?.length);
-  const marks = checkMsg && checkMsg.workSnapshot === work ? { msgId: checkMsg.id, annotations: checkMsg.reply!.sheet!.annotations! } : null;
+  const checkMsg = [...messages]
+    .reverse()
+    .find((m) => m.role === 'tutor' && m.reply?.sheet?.annotations?.length);
+  const marks =
+    checkMsg && checkMsg.workSnapshot === work
+      ? { msgId: checkMsg.id, annotations: checkMsg.reply!.sheet!.annotations! }
+      : null;
 
   // The teacher's own worked board (a drawing and its lines) opens the exercise when the pack
   // has one, so the demo never depends on a model drawing. It is written once per exercise.
   const seed = rec ? packBoardFor(pack, exercise, mode) : null;
-  const seeded = Boolean(rec?.messages.some((m) => m.source === 'pack' && (isA ? m.exerciseId === exId : true)));
+  const seeded = Boolean(
+    rec?.messages.some((m) => m.source === 'pack' && (isA ? m.exerciseId === exId : true)),
+  );
   useEffect(() => {
     if (!seed || seeded || !rec) return;
-    const m = s.addMessage({ role: 'tutor', text: seed.message, reply: seed.reply, source: 'pack', exerciseId: isA ? exId : undefined, action: 'paper', pageId: key });
+    const m = s.addMessage({
+      role: 'tutor',
+      text: seed.message,
+      reply: seed.reply,
+      source: 'pack',
+      exerciseId: isA ? exId : undefined,
+      action: 'paper',
+      pageId: key,
+    });
     setFreshId(m.id);
     setBoardOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -252,18 +379,28 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
         const i = pages.findIndex((x) => x.id === next.id);
         const out = {
           ...r,
-          pages: i >= 0 ? pages.map((x, j) => (j === i ? next : x)) : [...pages, { createdAt: Date.now(), ...next }],
+          pages:
+            i >= 0
+              ? pages.map((x, j) => (j === i ? next : x))
+              : [...pages, { createdAt: Date.now(), ...next }],
           work: { ...r.work, [next.id]: workText(lines) },
         };
         // A handwritten line not read yet still counts as a real try for the hint gate.
         const ex = next.exerciseId;
-        if (isA && ex) out.progress = { ...r.progress, [ex]: withWork(r.progress[ex] ?? initialProgress(), effortText(lines)) };
+        if (isA && ex)
+          out.progress = {
+            ...r.progress,
+            [ex]: withWork(r.progress[ex] ?? initialProgress(), effortText(lines)),
+          };
         return out;
       });
     },
     [s, isA],
   );
-  const setEntries = useCallback((entries: BoardEntry[]) => setPage({ ...page, entries }), [setPage, page]);
+  const setEntries = useCallback(
+    (entries: BoardEntry[]) => setPage({ ...page, entries }),
+    [setPage, page],
+  );
 
   function selectExercise(id: string) {
     s.update((r) => ({ ...r, currentExerciseId: id }));
@@ -273,10 +410,18 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   }
 
   // ---------- tabs (N5) ----------
-  const tabs: TabInfo[] = allPages.map((p) => ({ id: p.id, name: p.name, kind: p.kind ?? (p.exerciseId || p.id === 'course' ? 'exercise' : 'page') }));
+  const tabs: TabInfo[] = allPages.map((p) => ({
+    id: p.id,
+    name: p.name,
+    kind: p.kind ?? (p.exerciseId || p.id === 'course' ? 'exercise' : 'page'),
+  }));
   /** Saves the whole notebook, in tab order (the default pages are written down the first time). */
   const savePages = (pages: BoardPage[]) =>
-    s.update((r) => ({ ...r, pages: pages.map((p) => ({ createdAt: Date.now(), ...p })), pageOrder: pages.map((p) => p.id) }));
+    s.update((r) => ({
+      ...r,
+      pages: pages.map((p) => ({ createdAt: Date.now(), ...p })),
+      pageOrder: pages.map((p) => p.id),
+    }));
   function selectTab(id: string) {
     const pg = allPages.find((p) => p.id === id);
     if (!pg) return;
@@ -288,7 +433,14 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
     const draft = allPages.find((p) => p.kind === 'draft');
     if (kind === 'draft' && draft) return setActivePageId(draft.id);
     const n = allPages.filter((p) => p.kind === 'page').length + 1;
-    const pg: BoardPage = { id: randomId('pg-'), name: kind === 'draft' ? 'Draft' : `Page ${n}`, kind, entries: [], strokes: [], createdAt: Date.now() };
+    const pg: BoardPage = {
+      id: randomId('pg-'),
+      name: kind === 'draft' ? 'Draft' : `Page ${n}`,
+      kind,
+      entries: [],
+      strokes: [],
+      createdAt: Date.now(),
+    };
     savePages([...allPages, pg]);
     setActivePageId(pg.id);
   }
@@ -315,16 +467,34 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
     }
     let out: BoardPage = { ...pg, typed: { ...(pg.typed ?? {}) } };
     for (const l of missing) {
-      const png = l.kind === 'entry' ? await inkToPng(l.entry.ink!) : await strokesToPng(pg.strokes.filter((k) => l.band.strokeIds.includes(k.id)));
+      const png =
+        l.kind === 'entry'
+          ? await inkToPng(l.entry.ink!)
+          : await strokesToPng(pg.strokes.filter((k) => l.band.strokeIds.includes(k.id)));
       const t = await transcribeImage(png, 'image/png', 'cloud');
       s.update((r) => ({
         ...r,
-        outgoing: t.bytesSent ? [...r.outgoing, { ts: Date.now(), type: 'ai_cloud', bytes: t.bytesSent, reason: 'Cloud: reading a handwritten line (photo of work)' }] : r.outgoing,
+        outgoing: t.bytesSent
+          ? [
+              ...r.outgoing,
+              {
+                ts: Date.now(),
+                type: 'ai_cloud',
+                bytes: t.bytesSent,
+                reason: 'Cloud: reading a handwritten line (photo of work)',
+              },
+            ]
+          : r.outgoing,
       }));
       const text = t.lines.join(' ');
       out =
         l.kind === 'entry'
-          ? { ...out, entries: out.entries.map((e) => (e.id === l.id && e.ink ? { ...e, ink: { ...e.ink, typed: text } } : e)) }
+          ? {
+              ...out,
+              entries: out.entries.map((e) =>
+                e.id === l.id && e.ink ? { ...e, ink: { ...e.ink, typed: text } } : e,
+              ),
+            }
           : { ...out, typed: { ...out.typed, [l.id]: text } };
     }
     setPage(out);
@@ -346,8 +516,15 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
         read = await readHandwriting(page);
       } catch (e) {
         setBusy(null);
-        setNote((e as Error).message || 'Kalima could not read your handwriting. Type what you wrote under the line.');
-        setNeedTyped(studentLines(page).filter((l) => l.unread).map((l) => l.id));
+        setNote(
+          (e as Error).message ||
+            'Kalima could not read your handwriting. Type what you wrote under the line.',
+        );
+        setNeedTyped(
+          studentLines(page)
+            .filter((l) => l.unread)
+            .map((l) => l.id),
+        );
         return;
       }
       setBusy(null);
@@ -366,8 +543,22 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
       s.update((r) => ({ ...r, progress: { ...r.progress, [exId]: prog } }));
       s.logEvent('check_work', { exerciseId: exId });
     }
-    const label = action === 'check' ? 'Check my work' : action === 'hint' ? 'Can I have a hint?' : action === 'paper' ? msgText || 'Show me on paper' : msgText;
-    if (!retryOf) s.addMessage({ role: 'student', text: label, action, exerciseId: exId, workSnapshot: action === 'check' ? checkWork : undefined });
+    const label =
+      action === 'check'
+        ? 'Check my work'
+        : action === 'hint'
+          ? 'Can I have a hint?'
+          : action === 'paper'
+            ? msgText || 'Show me on paper'
+            : msgText;
+    if (!retryOf)
+      s.addMessage({
+        role: 'student',
+        text: label,
+        action,
+        exerciseId: exId,
+        workSnapshot: action === 'check' ? checkWork : undefined,
+      });
     if (!retryOf && (action === 'ask' || action === 'paper')) setMessage('');
     setBusy(action);
 
@@ -386,7 +577,12 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
         assignment: isA ? (pack as AssignmentPackDoc).content : undefined,
         exercise,
         progress: prog,
-        message: action === 'paper' ? msgText || 'Show me a worked example on paper.' : action === 'ask' ? msgText : '',
+        message:
+          action === 'paper'
+            ? msgText || 'Show me a worked example on paper.'
+            : action === 'ask'
+              ? msgText
+              : '',
         work: checkWork,
         history,
       });
@@ -409,10 +605,17 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
       });
       // Anonymous events for the teacher's report.
       if (r.hintLevelShown && exId) {
-        s.update((x) => ({ ...x, progress: { ...x.progress, [exId]: withHintShown(x.progress[exId] ?? prog, r.hintLevelShown!, checkWork) } }));
+        s.update((x) => ({
+          ...x,
+          progress: {
+            ...x.progress,
+            [exId]: withHintShown(x.progress[exId] ?? prog, r.hintLevelShown!, checkWork),
+          },
+        }));
         s.logEvent('hint_used', { exerciseId: exId, level: r.hintLevelShown });
       }
-      if (r.reply.misconceptionId) s.logEvent('misconception', { exerciseId: exId, misconceptionId: r.reply.misconceptionId });
+      if (r.reply.misconceptionId)
+        s.logEvent('misconception', { exerciseId: exId, misconceptionId: r.reply.misconceptionId });
       if (r.reply.kind === 'counterexample') s.logEvent('counterexample', { exerciseId: exId });
       if (r.reply.kind === 'refusal') s.logEvent('refusal', { exerciseId: exId });
       if (r.reply.kind === 'out_of_scope') s.logEvent('out_of_scope', { exerciseId: exId });
@@ -428,7 +631,10 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
         if (action === 'paper') s.logEvent('paper_shown', {});
       }
     } catch (e) {
-      const err = e instanceof AiCallError ? e : new AiCallError('Something went wrong. Try again.', 'unknown');
+      const err =
+        e instanceof AiCallError
+          ? e
+          : new AiCallError('Something went wrong. Try again.', 'unknown');
       // Busy cloud or a dropped connection: offer to send the same request again.
       const retryable = !['device-unavailable', 'offline', 'app-check'].includes(err.code);
       s.addMessage({
@@ -437,7 +643,9 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
         exerciseId: exId,
         source: undefined,
         action,
-        retry: retryable ? { action, text: msgText, waitMs: err.code === 'quota' ? 5000 : 0 } : undefined,
+        retry: retryable
+          ? { action, text: msgText, waitMs: err.code === 'quota' ? 5000 : 0 }
+          : undefined,
       });
     } finally {
       setBusy(null);
@@ -448,15 +656,34 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   /** "+" in the composer: a photo of the student's work becomes typed lines on the board. */
   async function addPhoto(file: File | undefined) {
     if (!file || !rec) return;
-    if (!['image/jpeg', 'image/png'].includes(file.type)) return setNote('Use a JPEG or PNG photo.');
+    if (!['image/jpeg', 'image/png'].includes(file.type))
+      return setNote('Use a JPEG or PNG photo.');
     setBusy('photo');
     try {
       const data = await fileToBase64(file);
       const t = await transcribeImage(data, file.type as 'image/png' | 'image/jpeg', 'cloud');
-      if (t.bytesSent) s.update((r) => ({ ...r, outgoing: [...r.outgoing, { ts: Date.now(), type: 'ai_cloud', bytes: t.bytesSent, reason: 'Cloud: reading a photo of your work' }] }));
-      if (!t.lines.length) setNote('Kalima could not read any line in this photo. Try a sharper one, or type your steps.');
+      if (t.bytesSent)
+        s.update((r) => ({
+          ...r,
+          outgoing: [
+            ...r.outgoing,
+            {
+              ts: Date.now(),
+              type: 'ai_cloud',
+              bytes: t.bytesSent,
+              reason: 'Cloud: reading a photo of your work',
+            },
+          ],
+        }));
+      if (!t.lines.length)
+        setNote(
+          'Kalima could not read any line in this photo. Try a sharper one, or type your steps.',
+        );
       else {
-        setEntries([...page.entries, ...t.lines.map((text, i) => ({ id: randomId('e-'), text, ts: Date.now() + i }))]);
+        setEntries([
+          ...page.entries,
+          ...t.lines.map((text, i) => ({ id: randomId('e-'), text, ts: Date.now() + i })),
+        ]);
         setBoardOpen(true);
         setNote(null);
       }
@@ -475,7 +702,9 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
   const assignPack = joined.packs.find((p) => p.kind === 'assignment');
   const title = pack.title.replace(/\s*:\s*/, ' · ');
   const boardEmpty = !pageHasWork(page);
-  const geometry = /triangle|pythag|angle|hypotenuse/i.test(`${exercise?.statement ?? ''} ${pack.title}`);
+  const geometry = /triangle|pythag|angle|hypotenuse/i.test(
+    `${exercise?.statement ?? ''} ${pack.title}`,
+  );
   const stepHint = geometry ? 'Type a step, e.g. c^2 = 3^2 + 4^2' : 'Type a step, e.g. 3x = 20 - 5';
 
   if (!rec)
@@ -495,7 +724,9 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
           icon: SquareCheckBig,
           disabled: boardEmpty || !!busy,
           run: () => void send('check'),
-          title: boardEmpty ? 'Write your steps on the board first.' : 'Kalima checks each line of your work.',
+          title: boardEmpty
+            ? 'Write your steps on the board first.'
+            : 'Kalima checks each line of your work.',
         },
         {
           id: 'get-hint',
@@ -503,13 +734,27 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
           icon: Lightbulb,
           disabled: !!gateReason || !!busy,
           run: () => void send('hint'),
-          title: gateReason ?? `${hintsLeft} hint${hintsLeft === 1 ? '' : 's'} left for this exercise`,
+          title:
+            gateReason ?? `${hintsLeft} hint${hintsLeft === 1 ? '' : 's'} left for this exercise`,
           describedBy: gateReason ? 'hint-gate' : undefined,
         },
       ]
     : [
-        { id: 'show-paper', label: 'Show me on paper', short: 'On paper', icon: NotebookPen, disabled: !!busy, run: () => void send('paper') },
-        { id: 'open-quiz', label: 'Quiz', icon: ListChecks, disabled: false, run: () => setView('quiz') },
+        {
+          id: 'show-paper',
+          label: 'Show me on paper',
+          short: 'On paper',
+          icon: NotebookPen,
+          disabled: !!busy,
+          run: () => void send('paper'),
+        },
+        {
+          id: 'open-quiz',
+          label: 'Quiz',
+          icon: ListChecks,
+          disabled: false,
+          run: () => setView('quiz'),
+        },
       ];
 
   const top =
@@ -521,296 +766,448 @@ function Workspace({ joined, pack, courses, sessionId, fresh }: Props) {
           onSelect={selectExercise}
           progress={rec.progress}
           samples={exercise ? samplesFor(pack.id, exercise.id) : []}
-          onSample={(w) => setEntries(entriesFromWork(w).map((e, i) => ({ ...e, id: randomId('e-'), ts: Date.now() + i })))}
+          onSample={(w) =>
+            setEntries(
+              entriesFromWork(w).map((e, i) => ({ ...e, id: randomId('e-'), ts: Date.now() + i })),
+            )
+          }
         />
       ) : (
-        <OutlineCard pack={pack as CoursePackDoc} busy={!!busy} onExplain={(t) => void send('paper', `Explain "${t}" and show me a worked example on paper.`)} onQuiz={() => setView('quiz')} />
+        <OutlineCard
+          pack={pack as CoursePackDoc}
+          busy={!!busy}
+          onExplain={(t) =>
+            void send('paper', `Explain "${t}" and show me a worked example on paper.`)
+          }
+          onQuiz={() => setView('quiz')}
+        />
       )
     ) : null;
 
   return (
-    <div className={cx('ws', boardOpen && 'ws--board')} data-mode={mode}>
-      <main className="ws__main">
-        <header className="ws-head">
-          <OpenSidebarButton />
-          <div className="ws-head__titles">
-            <div className="ws-head__crumb">
-              {shortCourseName(joined.cls.name)} › {teacherName}
-            </div>
-            <h1 className="ws-head__title">{title}</h1>
+    <div className={cx('ws', boardOpen && 'ws--board', !chatOpen && 'ws--nochat')} data-mode={mode}>
+      <header className="ws-head">
+        <OpenSidebarButton />
+        <div className="ws-head__titles">
+          <div className="ws-head__crumb">
+            {shortCourseName(joined.cls.name)} › {teacherName}
           </div>
-          <PrivacyChip items={rec.outgoing} strict={pack.policy.inference === 'strict_on_device'} />
-          <button type="button" className="icon-btn icon-btn--outlined" onClick={() => setView('recap')} data-tip="Finish session" aria-label="Finish session" data-testid="finish-session">
-            <Flag size={16} aria-hidden />
-          </button>
-          <div className="seg" role="group" aria-label="Mode">
-            <button
-              type="button"
-              className={cx('seg__btn', isA && 'is-on')}
-              aria-pressed={isA}
-              disabled={!assignPack}
-              onClick={() => !isA && assignPack && nav(`/learn/${classId}/${assignPack.id}`)}
-              title={assignPack ? 'Assignment: hints only' : 'No assignment in this class yet'}
-              translate="no"
-            >
-              Assignment
-            </button>
-            <button
-              type="button"
-              className={cx('seg__btn', !isA && 'is-on')}
-              aria-pressed={!isA}
-              disabled={!coursePack}
-              onClick={() => isA && coursePack && nav(`/learn/${classId}/${coursePack.id}`)}
-              title={coursePack ? 'Revision: full explanations' : 'No course in this class yet'}
-              data-testid="mode-revision"
-              translate="no"
-            >
-              Revision
-            </button>
-          </div>
+          <h1 className="ws-head__title">{title}</h1>
+        </div>
+        <PrivacyChip items={rec.outgoing} strict={pack.policy.inference === 'strict_on_device'} />
+        <button
+          type="button"
+          className="icon-btn icon-btn--outlined"
+          onClick={() => setView('recap')}
+          data-tip="Finish session"
+          aria-label="Finish session"
+          data-testid="finish-session"
+        >
+          <Flag size={16} aria-hidden />
+        </button>
+        <div className="seg" role="group" aria-label="Mode">
           <button
             type="button"
-            className={cx('ws-board-btn', boardOpen && 'is-on')}
-            aria-pressed={boardOpen}
-            aria-label="Show or hide the board"
-            onClick={() => setBoardOpen((o) => !o)}
-            data-testid="open-board"
+            className={cx('seg__btn', isA && 'is-on')}
+            aria-pressed={isA}
+            disabled={!assignPack}
+            onClick={() => !isA && assignPack && nav(`/learn/${classId}/${assignPack.id}`)}
+            title={assignPack ? 'Assignment: hints only' : 'No assignment in this class yet'}
+            translate="no"
           >
-            <PencilLine size={17} strokeWidth={1.8} aria-hidden /> Board
+            Assignment
           </button>
-        </header>
-
-        {view === 'recap' ? (
-          <div className="ws-thread">
-            <div className="thread">
-              <Recap
-                rec={rec}
-                pack={pack}
-                courses={courses}
-                onBack={() => setView('chat')}
-                onNew={async () => {
-                  await s.restart();
-                  setView('chat');
-                }}
-                onFinished={() => s.logEvent('session_finish', {})}
-                update={s.update}
-                recordCalls={s.recordCalls}
-              />
-            </div>
-          </div>
-        ) : view === 'quiz' && !isA ? (
-          <div className="ws-thread">
-            <div className="thread">
-              <Quiz classId={classId} pack={pack as CoursePackDoc} onClose={() => setView('chat')} onResult={s.recordQuizResult} />
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="ws-thread">
-              <div className="thread">
-                <Conversation
-                  messages={messages}
-                  busy={busy === 'photo' ? null : busy}
-                  isAssignment={isA}
-                  maxHints={Math.min(maxHints, 3)}
-                  teacherName={teacherName}
-                  exerciseTitle={exercise?.title}
-                  packs={[pack]}
-                  courses={courses}
-                  top={top}
-                  stepOf={(m) => (tutorSteps(m.reply?.sheet) ? { shown: revealedOf(m), total: tutorSteps(m.reply?.sheet) } : null)}
-                  onOpenSheet={(m: ChatMessage) => {
-                    setSheetMsgId(m.id);
-                    setActivePageId(m.pageId ?? null);
-                    setBoardOpen(true);
-                  }}
-                  onSend={(m: ChatMessage) => {
-                    const idx = rec.messages.findIndex((x) => x.id === m.id);
-                    const question = [...rec.messages.slice(0, idx)].reverse().find((x) => x.role === 'student');
-                    s.sendQuestion(question?.text ?? m.text, m.exerciseId);
-                    s.patchMessage(m.id, { sentToTeacher: true });
-                  }}
-                  openSheetId={boardOpen ? (tutorMsg?.id ?? null) : null}
-                  onRetry={(m: ChatMessage) => m.retry && void send(m.retry.action, m.retry.text, m)}
-                />
+          <button
+            type="button"
+            className={cx('seg__btn', !isA && 'is-on')}
+            aria-pressed={!isA}
+            disabled={!coursePack}
+            onClick={() => isA && coursePack && nav(`/learn/${classId}/${coursePack.id}`)}
+            title={coursePack ? 'Revision: full explanations' : 'No course in this class yet'}
+            data-testid="mode-revision"
+            translate="no"
+          >
+            Revision
+          </button>
+        </div>
+        <button
+          type="button"
+          className={cx('ws-board-btn', boardOpen && 'is-on')}
+          aria-pressed={boardOpen}
+          aria-label="Show or hide the board"
+          onClick={() => setBoardOpen((o) => !o)}
+          data-testid="open-board"
+        >
+          <PencilLine size={17} strokeWidth={1.8} aria-hidden /> Board
+        </button>
+      </header>
+      <div
+        className="ws__body"
+        // The panel the student clicks or types in becomes the last one to be closed (A6).
+        onPointerDownCapture={(e) => touchAt(e.target)}
+        onFocusCapture={(e) => touchAt(e.target)}
+      >
+        {chatOpen ? (
+          <main className="ws__main">
+            {view === 'recap' ? (
+              <div className="ws-thread">
+                <div className="thread">
+                  <Recap
+                    rec={rec}
+                    pack={pack}
+                    courses={courses}
+                    onBack={() => setView('chat')}
+                    onNew={async () => {
+                      await s.restart();
+                      setView('chat');
+                    }}
+                    onFinished={() => s.logEvent('session_finish', {})}
+                    update={s.update}
+                    recordCalls={s.recordCalls}
+                  />
+                </div>
               </div>
-            </div>
+            ) : view === 'quiz' && !isA ? (
+              <div className="ws-thread">
+                <div className="thread">
+                  <Quiz
+                    classId={classId}
+                    pack={pack as CoursePackDoc}
+                    onClose={() => setView('chat')}
+                    onResult={s.recordQuizResult}
+                  />
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="ws-thread">
+                  <div className="thread">
+                    <Conversation
+                      messages={messages}
+                      busy={busy === 'photo' ? null : busy}
+                      isAssignment={isA}
+                      maxHints={Math.min(maxHints, 3)}
+                      teacherName={teacherName}
+                      exerciseTitle={exercise?.title}
+                      packs={[pack]}
+                      courses={courses}
+                      top={top}
+                      stepOf={(m) =>
+                        tutorSteps(m.reply?.sheet)
+                          ? { shown: revealedOf(m), total: tutorSteps(m.reply?.sheet) }
+                          : null
+                      }
+                      onOpenSheet={(m: ChatMessage) => {
+                        setSheetMsgId(m.id);
+                        setActivePageId(m.pageId ?? null);
+                        setBoardOpen(true);
+                      }}
+                      onSend={(m: ChatMessage) => {
+                        const idx = rec.messages.findIndex((x) => x.id === m.id);
+                        const question = [...rec.messages.slice(0, idx)]
+                          .reverse()
+                          .find((x) => x.role === 'student');
+                        s.sendQuestion(question?.text ?? m.text, m.exerciseId);
+                        s.patchMessage(m.id, { sentToTeacher: true });
+                      }}
+                      openSheetId={boardOpen ? (tutorMsg?.id ?? null) : null}
+                      onRetry={(m: ChatMessage) =>
+                        m.retry && void send(m.retry.action, m.retry.text, m)
+                      }
+                    />
+                  </div>
+                </div>
 
-            <div className="ws-compose">
-              <form
-                className="composer"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void send('ask');
-                }}
-              >
-                <label htmlFor="ask" className="sr-only">
-                  Message to the tutor
-                </label>
-                <textarea
-                  id="ask"
-                  ref={composerRef}
-                  className="composer__input"
-                  rows={2}
-                  value={message}
-                  placeholder={isA ? `Ask about ${exercise ? exercise.title.split('·')[0].trim().toLowerCase() : 'this exercise'}…` : 'Ask anything about the course…'}
-                  onChange={(e) => setMessage(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
+                <div className="ws-compose">
+                  <form
+                    className="composer"
+                    onSubmit={(e) => {
                       e.preventDefault();
                       void send('ask');
-                    }
-                  }}
-                  data-testid="composer"
-                />
-                <div className="composer__row">
-                  <input ref={fileRef} type="file" accept="image/jpeg,image/png" capture="environment" hidden onChange={(e) => void addPhoto(e.target.files?.[0])} data-testid="photo-work" />
-                  <button
-                    type="button"
-                    className="cbtn cbtn--icon"
-                    aria-label="Add a photo of your work"
-                    title={cloudAllowed ? 'Add a photo of your work: Kalima writes its lines on the board' : pack.policy.inference === 'strict_on_device' ? 'Photos are read in the cloud, and your teacher keeps everything on this computer' : 'Photos are read in the cloud: you are offline'}
-                    disabled={!cloudAllowed || !!busy}
-                    onClick={() => fileRef.current?.click()}
+                    }}
                   >
-                    <Plus size={17} aria-hidden />
-                  </button>
-                  {/* The composer adapts to its own width (A3, container queries in session.css): full
-                      labels from 560 px, icon + short label from 420 px, icons only below. */}
-                  {actions.map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      className="cbtn cbtn--act"
-                      disabled={a.disabled}
-                      onClick={a.run}
-                      title={a.title ?? a.label}
-                      aria-label={a.label}
-                      aria-describedby={a.describedBy}
-                      data-testid={a.id}
-                    >
-                      <a.icon size={15} className="cbtn__icon" aria-hidden />
-                      <span className="cbtn__full" aria-hidden>
-                        {a.label}
-                      </span>
-                      <span className="cbtn__short" aria-hidden>
-                        {a.short ?? a.label}
-                      </span>
-                    </button>
-                  ))}
-                  <span className="grow" />
-                  {isA ? (
-                    <button type="button" className="cbtn cbtn--icon cbtn--mic-off" disabled aria-label="Voice is off during assignments" title="Voice is off during assignments">
-                      <MicOff size={17} aria-hidden />
-                    </button>
-                  ) : (
-                    speech.supported && (
+                    <label htmlFor="ask" className="sr-only">
+                      Message to the tutor
+                    </label>
+                    <textarea
+                      id="ask"
+                      ref={composerRef}
+                      className="composer__input"
+                      rows={2}
+                      value={message}
+                      placeholder={
+                        isA
+                          ? `Ask about ${exercise ? exercise.title.split('·')[0].trim().toLowerCase() : 'this exercise'}…`
+                          : 'Ask anything about the course…'
+                      }
+                      onChange={(e) => setMessage(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          void send('ask');
+                        }
+                      }}
+                      data-testid="composer"
+                    />
+                    <div className="composer__row">
+                      <input
+                        ref={fileRef}
+                        type="file"
+                        accept="image/jpeg,image/png"
+                        capture="environment"
+                        hidden
+                        onChange={(e) => void addPhoto(e.target.files?.[0])}
+                        data-testid="photo-work"
+                      />
                       <button
                         type="button"
-                        className={cx('cbtn cbtn--icon cbtn--mic', speech.listening && 'is-live')}
-                        aria-label={speech.listening ? 'Stop listening' : 'Speak your question'}
-                        aria-pressed={speech.listening}
-                        title={speech.listening ? 'Listening… click to stop' : 'Speak your question'}
-                        onClick={() => (speech.listening ? speech.stop() : speech.start())}
-                        data-testid="mic"
+                        className="cbtn cbtn--icon"
+                        aria-label="Add a photo of your work"
+                        title={
+                          cloudAllowed
+                            ? 'Add a photo of your work: Kalima writes its lines on the board'
+                            : pack.policy.inference === 'strict_on_device'
+                              ? 'Photos are read in the cloud, and your teacher keeps everything on this computer'
+                              : 'Photos are read in the cloud: you are offline'
+                        }
+                        disabled={!cloudAllowed || !!busy}
+                        onClick={() => fileRef.current?.click()}
                       >
-                        <Mic size={17} aria-hidden />
+                        <Plus size={17} aria-hidden />
                       </button>
-                    )
+                      {/* The composer adapts to its own width (A3, container queries in session.css): full
+                      labels from 560 px, icon + short label from 420 px, icons only below. */}
+                      {actions.map((a) => (
+                        <button
+                          key={a.id}
+                          type="button"
+                          className="cbtn cbtn--act"
+                          disabled={a.disabled}
+                          onClick={a.run}
+                          title={a.title ?? a.label}
+                          aria-label={a.label}
+                          aria-describedby={a.describedBy}
+                          data-testid={a.id}
+                        >
+                          <a.icon size={15} className="cbtn__icon" aria-hidden />
+                          <span className="cbtn__full" aria-hidden>
+                            {a.label}
+                          </span>
+                          <span className="cbtn__short" aria-hidden>
+                            {a.short ?? a.label}
+                          </span>
+                        </button>
+                      ))}
+                      <span className="grow" />
+                      {isA ? (
+                        <button
+                          type="button"
+                          className="cbtn cbtn--icon cbtn--mic-off"
+                          disabled
+                          aria-label="Voice is off during assignments"
+                          title="Voice is off during assignments"
+                        >
+                          <MicOff size={17} aria-hidden />
+                        </button>
+                      ) : (
+                        speech.supported && (
+                          <button
+                            type="button"
+                            className={cx(
+                              'cbtn cbtn--icon cbtn--mic',
+                              speech.listening && 'is-live',
+                            )}
+                            aria-label={speech.listening ? 'Stop listening' : 'Speak your question'}
+                            aria-pressed={speech.listening}
+                            title={
+                              speech.listening ? 'Listening… click to stop' : 'Speak your question'
+                            }
+                            onClick={() => (speech.listening ? speech.stop() : speech.start())}
+                            data-testid="mic"
+                          >
+                            <Mic size={17} aria-hidden />
+                          </button>
+                        )
+                      )}
+                      <button
+                        type="submit"
+                        className="send-btn"
+                        aria-label="Send"
+                        disabled={!message.trim() || !!busy}
+                        data-testid="ask"
+                      >
+                        <ArrowUp size={17} strokeWidth={2.2} aria-hidden />
+                      </button>
+                    </div>
+                  </form>
+                  {/* Only what changes with the state (A2): the mode line already says hints only. */}
+                  {(() => {
+                    const t =
+                      busy === 'photo'
+                        ? 'Reading your photo…'
+                        : (note ??
+                          (isA && speech.supported ? 'Voice is off during assignments.' : null));
+                    return t ? <p className="composer__note">{t}</p> : null;
+                  })()}
+                  {isA && gateReason && (
+                    <p id="hint-gate" className="composer__gate">
+                      <Lock size={12} aria-hidden /> {gateReason}
+                    </p>
                   )}
-                  <button type="submit" className="send-btn" aria-label="Send" disabled={!message.trim() || !!busy} data-testid="ask">
-                    <ArrowUp size={17} strokeWidth={2.2} aria-hidden />
-                  </button>
                 </div>
-              </form>
-              {/* Only what changes with the state (A2): the mode line already says hints only. */}
-              {(() => {
-                const t = busy === 'photo' ? 'Reading your photo…' : (note ?? (isA && speech.supported ? 'Voice is off during assignments.' : null));
-                return t ? <p className="composer__note">{t}</p> : null;
-              })()}
-              {isA && gateReason && (
-                <p id="hint-gate" className="composer__gate">
-                  <Lock size={12} aria-hidden /> {gateReason}
-                </p>
-              )}
-            </div>
+              </>
+            )}
+          </main>
+        ) : (
+          <EdgeButton
+            side="left"
+            label="Show chat"
+            icon={<PanelLeftOpen size={13} aria-hidden />}
+            onOpen={() => setPanels((p) => openPanel(p, 'chat'))}
+            testId="edge-chat"
+          />
+        )}
+
+        {boardOpen && (
+          <>
+            <div className="ws-scrim" onClick={() => setBoardOpen(false)} aria-hidden />
+            {wide && chatOpen && (
+              <Splitter
+                label="Resize the board"
+                value={boardWidth}
+                min={PANEL_MIN.board}
+                max={boardMax}
+                dir={-1}
+                onChange={setBoardW}
+                onReset={resetBoardW}
+                // A4: far right, the board would get under 360 px and closes; far left, the chat would
+                // get under 380 px and closes. Enter closes the board.
+                collapseSelf={{ below: PANEL_MIN.board, run: () => setBoardOpen(false) }}
+                collapseOther={{
+                  above: winW - sideWidth - PANEL_MIN.chat,
+                  run: () => setPanels((p) => closePanel(p, 'chat')),
+                }}
+                testId="split-board"
+              />
+            )}
+            <Board
+              width={wide && chatOpen ? boardWidth : undefined}
+              key={viewId}
+              mode={mode}
+              title={
+                viewPage.kind
+                  ? viewPage.name
+                  : isA
+                    ? (exercise?.title ?? title)
+                    : tutorMsg?.reply?.sheet?.title || title
+              }
+              page={viewPage}
+              onPage={setPage}
+              tutors={boardMsgs.map((m) => ({
+                msgId: m.id,
+                ts: m.ts,
+                sheet: m.reply!.sheet!,
+                revealed: revealedOf(m),
+              }))}
+              currentId={tutorMsg?.id ?? null}
+              onReveal={(id, n) => {
+                const m = boardMsgs.find((x) => x.id === id);
+                if (m) reveal(m, n);
+              }}
+              marks={viewId === key ? marks : null}
+              tabs={
+                FEATURES.tabs ? (
+                  <NotebookTabs
+                    tabs={tabs}
+                    active={viewId}
+                    onSelect={selectTab}
+                    onAdd={addPage}
+                    onRename={(id, name) =>
+                      savePages(allPages.map((p) => (p.id === id ? { ...p, name } : p)))
+                    }
+                    onDelete={(id) => {
+                      savePages(allPages.filter((p) => p.id !== id));
+                      if (id === viewId) setActivePageId(null);
+                    }}
+                    onReorder={(ids) =>
+                      savePages(ids.map((id) => allPages.find((p) => p.id === id)!).filter(Boolean))
+                    }
+                    onDownload={
+                      FEATURES.print
+                        ? (id) => {
+                            const pg = allPages.find((p) => p.id === id);
+                            if (!pg || !rec) return;
+                            const out = pagesOfSession({ ...rec, pages: [pg] }, joined);
+                            void printPages(
+                              out.length
+                                ? out
+                                : [
+                                    {
+                                      course: joined.cls.name,
+                                      teacher: teacherName,
+                                      title: pg.name,
+                                      date: Date.now(),
+                                      page: pg,
+                                      tutors: [],
+                                      marks: [],
+                                    },
+                                  ],
+                            );
+                          }
+                        : undefined
+                    }
+                  />
+                ) : undefined
+              }
+              fresh={Boolean(tutorMsg && tutorMsg.id === freshId)}
+              below={(id) =>
+                needTyped.includes(id) ? (
+                  <TypedAsk
+                    onDone={(t) => {
+                      setPage(
+                        id.startsWith('band:')
+                          ? { ...page, typed: { ...(page.typed ?? {}), [id]: t } }
+                          : {
+                              ...page,
+                              entries: page.entries.map((e) =>
+                                e.id === id && e.ink ? { ...e, ink: { ...e.ink, typed: t } } : e,
+                              ),
+                            },
+                      );
+                      setNeedTyped((n) => n.filter((x) => x !== id));
+                    }}
+                  />
+                ) : null
+              }
+              onClose={() => setBoardOpen(false)}
+              stepHint={stepHint}
+            />
           </>
         )}
-      </main>
-
-      {boardOpen && (
-        <>
-          <div className="ws-scrim" onClick={() => setBoardOpen(false)} aria-hidden />
-          {wide && (
-            <Splitter label="Resize the board" value={boardWidth} min={360} max={boardMax} dir={-1} onChange={setBoardW} onReset={resetBoardW} testId="split-board" />
-          )}
-          <Board
-            width={wide ? boardWidth : undefined}
-            key={viewId}
-            mode={mode}
-            title={viewPage.kind ? viewPage.name : isA ? (exercise?.title ?? title) : (tutorMsg?.reply?.sheet?.title || title)}
-            page={viewPage}
-            onPage={setPage}
-            tutors={boardMsgs.map((m) => ({ msgId: m.id, ts: m.ts, sheet: m.reply!.sheet!, revealed: revealedOf(m) }))}
-            currentId={tutorMsg?.id ?? null}
-            onReveal={(id, n) => {
-              const m = boardMsgs.find((x) => x.id === id);
-              if (m) reveal(m, n);
-            }}
-            marks={viewId === key ? marks : null}
-            tabs={
-              FEATURES.tabs ? (
-                <NotebookTabs
-                  tabs={tabs}
-                  active={viewId}
-                  onSelect={selectTab}
-                  onAdd={addPage}
-                  onRename={(id, name) => savePages(allPages.map((p) => (p.id === id ? { ...p, name } : p)))}
-                  onDelete={(id) => {
-                    savePages(allPages.filter((p) => p.id !== id));
-                    if (id === viewId) setActivePageId(null);
-                  }}
-                  onReorder={(ids) => savePages(ids.map((id) => allPages.find((p) => p.id === id)!).filter(Boolean))}
-                  onDownload={
-                    FEATURES.print
-                      ? (id) => {
-                          const pg = allPages.find((p) => p.id === id);
-                          if (!pg || !rec) return;
-                          const out = pagesOfSession({ ...rec, pages: [pg] }, joined);
-                          void printPages(
-                            out.length ? out : [{ course: joined.cls.name, teacher: teacherName, title: pg.name, date: Date.now(), page: pg, tutors: [], marks: [] }],
-                          );
-                        }
-                      : undefined
-                  }
-                />
-              ) : undefined
-            }
-            fresh={Boolean(tutorMsg && tutorMsg.id === freshId)}
-            below={(id) =>
-              needTyped.includes(id) ? (
-                <TypedAsk
-                  onDone={(t) => {
-                    setPage(
-                      id.startsWith('band:')
-                        ? { ...page, typed: { ...(page.typed ?? {}), [id]: t } }
-                        : { ...page, entries: page.entries.map((e) => (e.id === id && e.ink ? { ...e, ink: { ...e.ink, typed: t } } : e)) },
-                    );
-                    setNeedTyped((n) => n.filter((x) => x !== id));
-                  }}
-                />
-              ) : null
-            }
-            onClose={() => setBoardOpen(false)}
-            stepHint={stepHint}
+        {wide && !boardOpen && (
+          <EdgeButton
+            side="right"
+            label="Show board"
+            icon={<PanelRightOpen size={13} aria-hidden />}
+            onOpen={() => setBoardOpen(true)}
+            testId="edge-board"
           />
-        </>
-      )}
+        )}
+      </div>
     </div>
   );
 }
 
-type ComposerAction = { id: string; label: string; short?: string; icon: LucideIcon; disabled: boolean; run: () => void; title?: string; describedBy?: string };
+type ComposerAction = {
+  id: string;
+  label: string;
+  short?: string;
+  icon: LucideIcon;
+  disabled: boolean;
+  run: () => void;
+  title?: string;
+  describedBy?: string;
+};
 
 /** "Type what you wrote so Kalima can check it": under a handwritten line, in Strict or offline. */
 function TypedAsk({ onDone }: { onDone: (text: string) => void }) {
@@ -824,7 +1221,14 @@ function TypedAsk({ onDone }: { onDone: (text: string) => void }) {
       }}
       onClick={(e) => e.stopPropagation()}
     >
-      <input value={v} onChange={(e) => setV(e.target.value)} placeholder="Type what you wrote so Kalima can check it" aria-label="Type what you wrote on this line" autoFocus data-testid="typed-ask" />
+      <input
+        value={v}
+        onChange={(e) => setV(e.target.value)}
+        placeholder="Type what you wrote so Kalima can check it"
+        aria-label="Type what you wrote on this line"
+        autoFocus
+        data-testid="typed-ask"
+      />
       <button type="submit" className="btn-sm btn-sm--outlined" disabled={!v.trim()}>
         Done
       </button>
@@ -875,7 +1279,14 @@ function ExerciseCard({
         <div className="samples">
           <span className="samples__label">Try a sample:</span>
           {samples.map((sm) => (
-            <button key={sm.id} type="button" className="sample" title={sm.shows} onClick={() => onSample(sm.work)} data-testid={`sample-${sm.id}`}>
+            <button
+              key={sm.id}
+              type="button"
+              className="sample"
+              title={sm.shows}
+              onClick={() => onSample(sm.work)}
+              data-testid={`sample-${sm.id}`}
+            >
               {sm.label}
             </button>
           ))}
@@ -903,14 +1314,31 @@ function Statement({ text }: { text: string }) {
   );
 }
 
-function OutlineCard({ pack, onExplain, onQuiz, busy }: { pack: CoursePackDoc; onExplain: (title: string) => void; onQuiz: () => void; busy: boolean }) {
+function OutlineCard({
+  pack,
+  onExplain,
+  onQuiz,
+  busy,
+}: {
+  pack: CoursePackDoc;
+  onExplain: (title: string) => void;
+  onQuiz: () => void;
+  busy: boolean;
+}) {
   const c = pack.content;
   return (
     <div className="ex-card">
       <div className="ex-card__label">Pick a notion to see it on the board</div>
       <div className="outline-chips">
         {c.notions.map((n) => (
-          <button key={n.id} type="button" className="ex-pill" disabled={busy} onClick={() => onExplain(n.title)} title={`Explain ${n.title} on the board`}>
+          <button
+            key={n.id}
+            type="button"
+            className="ex-pill"
+            disabled={busy}
+            onClick={() => onExplain(n.title)}
+            title={`Explain ${n.title} on the board`}
+          >
             <GraduationCap size={14} aria-hidden />
             <span className="ex-pill__t">{n.title}</span>
           </button>
@@ -930,4 +1358,3 @@ function OutlineCard({ pack, onExplain, onQuiz, busy }: { pack: CoursePackDoc; o
     </div>
   );
 }
-

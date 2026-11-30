@@ -14,6 +14,20 @@
   /* clip: nothing (focus, a scrolled tab) can shift the panels sideways inside it */
   overflow: clip;
 }
+.ws {
+  flex-direction: column;
+}
+/* Under the header, the open panels side by side (A4). */
+.ws__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+/* With the chat closed, the board takes the room left. */
+.ws--nochat .board {
+  flex: 1 1 auto;
+  width: auto;
+}
 .ws__main {
   flex: 1 1 auto;
   min-width: 0;
