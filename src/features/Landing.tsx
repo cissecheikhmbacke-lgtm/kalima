@@ -289,7 +289,7 @@ export function Landing() {
       <footer className="lp-footer">
         <div>
           <b className="lp-footer__brand">Kalima</b>
-          <span>Hints, not answers.</span>
+          <span>AI that makes students stronger.</span>
           <span className="lp-footer__name">Kalima means &quot;word&quot; in Arabic and echoes xalima, &quot;pen&quot; in Wolof.</span>
         </div>
         <div>
@@ -581,39 +581,45 @@ function Levels() {
   );
 }
 
-const STATS: { num: string; count: [number, number, string]; unit?: string; lab: string; det: string; href: string; src: string }[] = [
+type Stat = { num: string; count: [number, number, string]; unit?: string; tag: 'problem' | 'works'; lab: string; det: string; links: { href: string; text: string }[] };
+
+/** Two warnings, then two findings. */
+const STATS: Stat[] = [
+  {
+    num: '83%',
+    count: [83, 0, '%'],
+    tag: 'problem',
+    lab: 'could not quote their own essay, minutes after writing it with ChatGPT',
+    det: 'In an MIT Media Lab study, students who wrote with ChatGPT showed the weakest brain engagement on EEG, and most could not recall a single sentence of what they had just written. A small, early study, but a clear warning for schools.',
+    links: [{ href: 'https://arxiv.org/abs/2506.08872', text: 'Kosmyna et al., MIT Media Lab, 2025 →' }],
+  },
   {
     num: '−17%',
     count: [-17, 0, '%'],
+    tag: 'problem',
     lab: 'on the exam after practising with an AI that gives answers',
     det: 'About 1,000 high school students. Once the AI was taken away, those who had used a ChatGPT-like helper scored 17% below students who never had it. A version with teacher-set guardrails largely avoided the drop.',
-    href: 'https://doi.org/10.1073/pnas.2422633122',
-    src: 'Bastani et al., PNAS 2025 →',
+    links: [{ href: 'https://doi.org/10.1073/pnas.2422633122', text: 'Bastani et al., PNAS 2025 →' }],
   },
   {
     num: '0.98',
     count: [0.98, 2, ''],
+    tag: 'works',
     lab: 'effect size when learners set the pace of each step',
-    det: "Short segments the learner advances, like Kalima's Next line button, beat one continuous lesson on new problems. In education research, 0.98 is a large effect.",
-    href: 'https://doi.org/10.1007/s10648-018-9456-4',
-    src: 'Mayer, segmenting principle →',
-  },
-  {
-    num: '56',
-    count: [56, 0, ''],
-    lab: 'studies agree: small steps ease the load',
-    det: 'A 2019 meta-analysis of 56 studies found that splitting a lesson into segments improves retention and transfer, and lowers cognitive load.',
-    href: 'https://doi.org/10.1007/s10648-018-9456-4',
-    src: 'Rey et al., 2019 →',
+    det: "Short segments the learner advances, like Kalima's Next line button, beat one continuous lesson on new problems. In education research, 0.98 is a large effect. A meta-analysis of 56 studies confirms it.",
+    links: [
+      { href: 'https://doi.org/10.1007/s10648-018-9456-4', text: 'Mayer, segmenting principle →' },
+      { href: 'https://doi.org/10.1007/s10648-018-9456-4', text: 'Rey et al., 2019 →' },
+    ],
   },
   {
     num: '1',
     count: [1, 0, ''],
     unit: ' line',
+    tag: 'works',
     lab: 'at a time, written in front of the student',
     det: 'Students learn more when they watch a drawing being made than from the finished picture, and beginners learn more from worked steps than from solving alone.',
-    href: 'https://escholarship.org/uc/item/55v7s9t1',
-    src: 'Fiorella & Mayer · Sweller →',
+    links: [{ href: 'https://escholarship.org/uc/item/55v7s9t1', text: 'Fiorella & Mayer · Sweller →' }],
   },
 ];
 
@@ -642,11 +648,11 @@ function Research() {
         <div className="lp-head lp-head--760" data-rv>
           <div className="lp-kicker">WHY A BOARD, LINE BY LINE</div>
           <h2 className="lp-h2 lp-h2--46">
-            A full answer feels helpful.
+            AI that gives answers makes students weaker.
             <br />
-            Learning science says otherwise.
+            Kalima is built to make them stronger.
           </h2>
-          <p className="lp-p">Four numbers behind Kalima&apos;s board. Move closer to read the study.</p>
+          <p className="lp-p">Two warnings, two findings. Move closer to read each study.</p>
         </div>
         <div className={cx('lp-stats', open !== null && 'has-open')}>
           {STATS.map((s, i) => (
@@ -660,6 +666,7 @@ function Research() {
               tabIndex={0}
               onClick={() => setOpen((o) => (o === i ? null : i))}
             >
+              <span className={`lp-stat__tag lp-stat__tag--${s.tag}`}>{s.tag === 'problem' ? 'The problem' : 'What works'}</span>
               <div className="lp-stat__num">
                 <CountUp value={s.count[0]} decimals={s.count[1]} suffix={s.count[2]} />
                 {s.unit && <span className="lp-stat__unit">{s.unit}</span>}
@@ -667,18 +674,26 @@ function Research() {
               <div className="lp-stat__lab">{s.lab}</div>
               <div className="lp-stat__det">
                 {s.det}
-                <a href={s.href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-                  {s.src}
-                </a>
+                {s.links.map((l) => (
+                  <a key={l.text} href={l.href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+                    {l.text}
+                  </a>
+                ))}
               </div>
             </div>
           ))}
         </div>
+        <p className="lp-science__also" data-rv>
+          Also: in a survey of 666 people, heavier AI use went with weaker critical thinking (
+          <a href="https://doi.org/10.3390/soc15010006" target="_blank" rel="noreferrer">
+            Gerlich, Societies, 2025
+          </a>
+          ).
+        </p>
         <div className="lp-science__end" data-rv>
+          <div className="lp-science__promise">Our promise: AI that makes every student stronger, never weaker.</div>
           <div className="lp-science__line">
-            That is why Kalima has a <span>Next line</span> button,
-            <br />
-            not a Solve button.
+            That is why Kalima has a <span>Next line</span> button, not a Solve button.
           </div>
           <div className="lp-science__pills">
             <span className="lp-science__next">Next line</span>
