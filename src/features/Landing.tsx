@@ -6,6 +6,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Cloud, GraduationCap, KeyRound, Laptop, School } from 'lucide-react';
 import { Button } from '../ui/components';
+import { useSheetPrefs } from '../ui/sheetPrefs';
 
 export function Landing() {
   const nav = useNavigate();
@@ -92,9 +93,10 @@ function Part({ n, icon: Icon, title, text }: { n: string; icon: typeof Cloud; t
 
 /** A still life of the product: the student's lines on paper and the tutor's margin note. */
 function HeroSheet() {
+  const { paper } = useSheetPrefs();
   return (
     <div className="hero-sheet" aria-hidden>
-      <div className="hero-sheet__paper">
+      <div className={`hero-sheet__paper paper--${paper}`}>
         <div className="hero-sheet__title">Solve 3x + 5 = 20</div>
         <div className="hero-sheet__line">3x + 5 = 20</div>
         <div className="hero-sheet__line hero-sheet__line--circled">

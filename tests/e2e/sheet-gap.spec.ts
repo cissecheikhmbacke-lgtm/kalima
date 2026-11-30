@@ -13,7 +13,7 @@ test('missing step sample → gap annotation', async ({ page }) => {
   await expect(page.getByTestId('tutor-msg')).toHaveCount(1, { timeout: 90_000 });
   console.log(await page.getByTestId('tutor-msg').innerText());
   await expect(page.getByTestId('sheet')).toBeVisible();
-  for (const [i, t] of [[1, 150], [2, 500], [3, 1600]] as const) {
+  for (const [i, t] of [[1, 150], [2, 650], [3, 1600]] as const) {
     await page.waitForTimeout(t);
     await page.screenshot({ path: `docs/screenshots/sheet-gap-${i}.png`, clip: { x: 990, y: 120, width: 450, height: 360 } });
   }

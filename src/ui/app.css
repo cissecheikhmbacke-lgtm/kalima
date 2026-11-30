@@ -264,10 +264,16 @@
   padding: 12px 0 112px 0;
 }
 .hero-sheet__paper {
+  --line: 32px;
   position: relative;
   background-color: var(--sheet);
-  background-image: linear-gradient(to bottom, transparent 31px, var(--sheet-rule) 31px, var(--sheet-rule) 32px);
-  background-size: 100% 32px;
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--line) - 1px),
+    var(--sheet-rule) calc(var(--line) - 1px),
+    var(--sheet-rule) var(--line)
+  );
+  background-size: 100% var(--line);
   background-position: 0 14px;
   border-radius: 6px;
   padding: 18px 28px 30px 64px;
@@ -286,15 +292,30 @@
   width: 1.5px;
   background: var(--sheet-margin);
 }
+/* The student's paper choice (sheetPrefs.ts) applies to the still life too. */
+.hero-sheet__paper.paper--grid {
+  --line: 10mm;
+  background-image:
+    linear-gradient(to bottom, var(--sheet-grid) 1px, transparent 1px),
+    linear-gradient(to right, var(--sheet-grid) 1px, transparent 1px);
+  background-size: 5mm 5mm;
+  background-position: 0 18px;
+}
+.hero-sheet__paper.paper--plain {
+  background-image: none;
+}
+.hero-sheet__paper.paper--plain::before {
+  display: none;
+}
 .hero-sheet__title {
   font-size: 18px;
   color: var(--ink-soft);
-  height: 32px;
-  line-height: 32px;
+  height: var(--line);
+  line-height: var(--line);
 }
 .hero-sheet__line {
-  height: 32px;
-  line-height: 32px;
+  height: var(--line);
+  line-height: var(--line);
   position: relative;
   width: max-content;
 }

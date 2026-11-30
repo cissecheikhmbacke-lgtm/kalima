@@ -118,10 +118,14 @@ caps everything. The "Get a hint" button is disabled with the reason as its tool
 "Check my work" sends the numbered lines plus the exercise's method step names and known mistakes. The model
 returns annotations on the student's own lines (`circle`, `strike`, `check`, `gap`) and `missingStepAfterLine`
 when two method steps were done in one line. The app adds a `gap` annotation if the model only set the field.
-The Sheet (`ui/Sheet.tsx`) shows the student's lines instantly, then draws the marks with `stroke-dasharray`.
-For tutor-written lines (revision examples), each line is revealed with `clip-path` at about 22 characters per
-second with a pen icon on the edge and 250 ms between lines. "Plain text" and `prefers-reduced-motion` turn
-the animation off.
+The Sheet (`ui/Sheet.tsx`) shows the student's lines instantly, then draws the marks with `stroke-dasharray`,
+600 ms each, one after another in line order. Tutor-written lines (revision examples) follow the pace in
+`ui/sheetTiming.ts`: about 9 characters per second (Calm 6 / Normal 9 / Quick 14), each character ±20 %
+(seeded by the text), 120 ms after "=", "→" and the end of a term, 500 ms between lines, and a line's marks
+right after it. A Web Animation moves a `clip-path` edge and the pen between measured character edges, so
+the text stays one real text node. A click on the paper finishes everything. The student picks the paper
+(lined, 5 mm grid, plain) and the speed in the sheet header; both live in localStorage (`ui/sheetPrefs.ts`)
+and also apply to the landing still life. "Plain text" and `prefers-reduced-motion` turn the animation off.
 
 ## Data and privacy
 - Firestore collections follow spec section 5; `firestore.rules` validates every field of anonymous writes
