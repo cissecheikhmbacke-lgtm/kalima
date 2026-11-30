@@ -15,11 +15,11 @@ body,
 }
 body {
   margin: 0;
-  background: var(--paper);
+  background: var(--surface);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: 15.5px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.6;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -30,20 +30,24 @@ h3,
 h4 {
   margin: 0;
   line-height: 1.2;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.01em;
+  color: var(--night);
 }
+/* Display headings: Inter 700 with tight tracking (the old serif is retired). */
 .display {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-variation-settings: 'opsz' 72, 'SOFT' 50;
+  font-weight: 700;
   letter-spacing: -0.02em;
+  color: var(--night);
 }
 p {
   margin: 0;
 }
 a {
-  color: inherit;
+  color: var(--blue-text);
+}
+a:hover {
+  color: var(--blue-hover);
 }
 button,
 input,
@@ -52,29 +56,29 @@ select {
   font: inherit;
   color: inherit;
 }
+/* One focus ring everywhere: a 2 px blue ring, only on keyboard focus. */
 :focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-  border-radius: 6px;
+  outline: none;
+  box-shadow: var(--focus);
 }
 ::selection {
-  background: var(--ember-tint-strong);
+  background: var(--blue-soft-border);
 }
 .muted {
   color: var(--ink-soft);
 }
 .small {
-  font-size: 13.5px;
+  font-size: 13px;
 }
 .tiny {
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .eyebrow {
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ink-soft);
+  color: var(--ink-3);
 }
 .sr-only {
   position: absolute;
@@ -110,10 +114,10 @@ select {
   gap: 8px;
   min-height: 40px;
   padding: 0 16px;
-  border-radius: var(--r-btn);
+  border-radius: var(--r-pill);
   border: 1px solid transparent;
   font-weight: 600;
-  font-size: 14.5px;
+  font-size: 14px;
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -139,26 +143,27 @@ select {
 .k-btn--lg {
   min-height: 48px;
   padding: 0 22px;
-  font-size: 15.5px;
+  font-size: 15px;
 }
 .k-btn--sm {
   min-height: 32px;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: 13px;
 }
+/* Primary = night (structure), accent = blue (the next step). No gradients. */
 .k-btn--primary {
-  background: var(--ink);
+  background: var(--night);
   color: #fff;
 }
 .k-btn--primary:hover:not(:disabled) {
-  background: #1d3170;
+  background: #1b2a44;
 }
 .k-btn--accent {
-  background: var(--accent-text);
+  background: var(--blue);
   color: #fff;
 }
 .k-btn--accent:hover:not(:disabled) {
-  filter: brightness(0.94);
+  background: var(--blue-hover);
 }
 .k-btn--secondary {
   background: var(--surface);
@@ -167,18 +172,18 @@ select {
 }
 .k-btn--secondary:hover:not(:disabled) {
   border-color: var(--ink-soft);
-  background: #fffefb;
+  background: var(--surface-2);
 }
 .k-btn--ghost {
   background: transparent;
   color: var(--ink);
 }
 .k-btn--ghost:hover:not(:disabled) {
-  background: rgba(20, 36, 82, 0.06);
+  background: var(--surface-3);
 }
 .k-btn--danger {
   background: var(--surface);
-  border-color: #e9b8b3;
+  border-color: #f1c4c4;
   color: var(--danger);
 }
 .k-btn--danger:hover:not(:disabled) {
@@ -198,8 +203,8 @@ select {
   height: 26px;
   padding: 0 10px;
   border-radius: var(--r-pill);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   white-space: nowrap;
   border: 1px solid var(--line);
   background: var(--surface);
@@ -217,8 +222,8 @@ button.k-chip:hover {
   border-color: var(--line-strong);
 }
 .k-chip--ink {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--night);
+  border-color: var(--night);
   color: #fff;
 }
 .k-chip--ember {
@@ -228,17 +233,17 @@ button.k-chip:hover {
 }
 .k-chip--sage {
   background: var(--sage-tint);
-  border-color: #cfdbd6;
+  border-color: var(--line);
   color: var(--sage-text);
 }
 .k-chip--ok {
   background: var(--ok-tint);
-  border-color: #c6e0d1;
+  border-color: #c9e9d3;
   color: var(--ok);
 }
 .k-chip--danger {
   background: var(--danger-tint);
-  border-color: #f0c4bf;
+  border-color: #f4caca;
   color: var(--danger);
 }
 .k-chip--quiet {
@@ -292,7 +297,7 @@ button.k-chip:hover {
   align-items: center;
   gap: 10px;
   padding: 8px 14px;
-  border-radius: var(--r-btn);
+  border-radius: var(--r-input);
   font-size: 14px;
   font-weight: 600;
 }
@@ -309,7 +314,7 @@ button.k-chip:hover {
 .k-banner--revision {
   background: var(--sage-tint);
   color: var(--sage-text);
-  box-shadow: inset 3px 0 0 var(--sage);
+  box-shadow: inset 3px 0 0 var(--ink-3);
 }
 .k-banner--info {
   background: var(--paper-deep);
@@ -362,7 +367,7 @@ button.k-chip:hover {
   bottom: -1px;
   height: 2px;
   border-radius: 2px;
-  background: var(--ink);
+  background: var(--blue);
 }
 .k-tab .k-count {
   font-size: 12px;
@@ -391,8 +396,8 @@ button.k-chip:hover {
 .k-select {
   width: 100%;
   min-height: 42px;
-  padding: 9px 12px;
-  border-radius: var(--r-btn);
+  padding: 9px 14px;
+  border-radius: var(--r-input);
   border: 1px solid var(--line-strong);
   background: var(--surface);
   transition:
@@ -407,8 +412,8 @@ button.k-chip:hover {
 .k-textarea:focus,
 .k-select:focus {
   outline: none;
-  border-color: var(--ink);
-  box-shadow: 0 0 0 3px rgba(20, 36, 82, 0.12);
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(24, 119, 242, 0.14);
 }
 .k-input::placeholder,
 .k-textarea::placeholder {
@@ -426,8 +431,8 @@ button.k-chip:hover {
   transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
 }
 .k-work:focus-within {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 3px rgba(20, 36, 82, 0.12);
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(24, 119, 242, 0.14);
 }
 .k-work__gutter {
   flex: none;
@@ -465,7 +470,7 @@ button.k-chip:hover {
 .k-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(20, 36, 82, 0.28);
+  background: rgba(10, 22, 40, 0.32);
   display: grid;
   place-items: center;
   z-index: 50;
@@ -477,7 +482,7 @@ button.k-chip:hover {
   max-height: calc(100vh - 48px);
   overflow: auto;
   background: var(--surface);
-  border-radius: 18px;
+  border-radius: 20px;
   box-shadow: var(--shadow-lift);
   animation: k-rise var(--t) var(--ease);
 }
@@ -511,7 +516,7 @@ button.k-chip:hover {
   gap: 10px;
   padding: 10px 16px;
   border-radius: 12px;
-  background: var(--ink);
+  background: var(--night);
   color: #fff;
   font-size: 14px;
   font-weight: 500;
@@ -580,7 +585,7 @@ button.k-chip:hover {
 }
 .k-progress > div {
   height: 100%;
-  background: var(--ink);
+  background: var(--blue);
   border-radius: 99px;
   transition: width 300ms var(--ease);
 }

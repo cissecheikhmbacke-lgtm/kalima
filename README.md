@@ -143,6 +143,6 @@ Other scripts: `npm test` (unit tests), `npm run build`, `npm run contrast` (WCA
 ## Credits and licenses
 
 - Code: Apache License 2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
-- Fonts (SIL Open Font License 1.1, license texts in `public/fonts/`): Instrument Sans, Fraunces, Kalam (the Sheet), plus Caveat and Patrick Hand (compared in `docs/screenshots/fonts.png`).
+- Fonts (SIL Open Font License 1.1, license texts in `public/fonts/`): Inter (the interface) and Kalam (the handwriting on the board).
 - Icons: Lucide (ISC).
 - Built with Firebase AI Logic, Firebase Auth, Firestore, App Check, Hosting, Vite, React, Dexie, zod and pdf.js.

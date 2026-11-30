@@ -63,7 +63,7 @@ export function useSession(classId: string | undefined, packId: string | undefin
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [classId, packId]);
 
   /** Updates the session and saves it (debounced) to IndexedDB. */
@@ -102,7 +102,7 @@ export function useSession(classId: string | undefined, packId: string | undefin
     (type: EventType, extra: { exerciseId?: string; level?: number; misconceptionId?: string } = {}) => {
       if (recRef.current) logEventFor(recRef.current, type, extra);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
     [],
   );
 
@@ -176,7 +176,7 @@ export function useSession(classId: string | undefined, packId: string | undefin
     recRef.current = r;
     setRec(r);
     logEventFor(r, 'session_start', {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   return { rec, update, logEvent, recordCalls, sendQuestion, recordQuizResult, addMessage, patchMessage, restart };

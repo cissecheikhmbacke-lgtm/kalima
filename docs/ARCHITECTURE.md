@@ -47,7 +47,7 @@ src/
   data/       Dexie (IndexedDB), Firestore access, outbox sync
   domain/     zod schemas, retrieval, policy enforcement, effort gate, plain math, privacy, report
   ui/         design tokens, base components, Sheet, charts, device panel
-  features/   student/*, teacher/*, dev/* (hidden /dev/ui, /dev/ai, /dev/fonts, /lab/photo)
+  features/   student/*, teacher/*, dev/* (hidden /dev/ui, /dev/ai, /lab/photo)
   demo/       hand-written demo packs (DEMO42, ALGO24), student work samples, sample report data
 ```
 

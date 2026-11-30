@@ -1,5 +1,5 @@
 // Contrast check (WCAG 2.x) for every text/background pair Kalima uses.
-// Reads the hex values straight from src/ui/tokens.css so it can't drift.
+// Reads the literal hex values (aliases written as var() are skipped) straight from src/ui/tokens.css so it can't drift.
 // Run: npm run contrast. Exit code 1 if any pair fails.
 import { readFileSync } from 'node:fs';
 
@@ -18,26 +18,26 @@ const ratio = (a, b) => {
 
 // [text, background, minimum, note]
 const pairs = [
-  ['ink', 'paper', 4.5, 'body text'],
-  ['ink', 'surface', 4.5, 'body text on cards'],
-  ['ink', 'sheet', 4.5, 'sheet handwriting'],
-  ['ink-soft', 'paper', 4.5, 'secondary text'],
-  ['ink-soft', 'surface', 4.5, 'secondary text on cards'],
-  ['ink-soft', 'paper-deep', 4.5, 'tags'],
-  ['ink-faint', 'paper', 4.5, 'meta text'],
-  ['ember-text', 'paper', 4.5, 'orange text'],
-  ['ember-text', 'surface', 4.5, 'orange text on cards'],
-  ['ember-text', 'ember-tint', 4.5, 'assignment banner'],
-  ['sage', 'paper', 4.5, 'sage text'],
-  ['sage-text', 'sage-tint', 4.5, 'revision banner'],
-  ['sage-text', 'surface', 4.5, 'sage chip'],
-  ['danger', 'danger-tint', 4.5, 'warning chip'],
-  ['ok', 'ok-tint', 4.5, 'ready chip'],
-  ['surface', 'ink', 4.5, 'primary button'],
-  ['surface', 'ember-text', 4.5, 'assignment accent button'],
-  ['surface', 'sage-text', 4.5, 'revision accent button'],
-  ['ember', 'paper', 3, 'ember UI accents (large/non-text)'],
-  ['mist', 'paper', 2, 'decorative icons only (never text)'],
+  ['ink', 'surface', 4.5, 'body text'],
+  ['ink', 'surface-2', 4.5, 'body text in the sidebar and board panel'],
+  ['ink', 'surface-3', 4.5, 'student bubble, chips'],
+  ['ink', 'selected', 4.5, 'selected sidebar row'],
+  ['ink-2', 'surface', 4.5, 'secondary text'],
+  ['ink-2', 'surface-2', 4.5, 'secondary text in the sidebar'],
+  ['ink-2', 'surface-3', 4.5, 'mode chip, segmented control'],
+  ['ink-3', 'surface', 4.5, 'meta text, labels'],
+  ['ink-3', 'surface-2', 4.5, 'meta text in the sidebar'],
+  ['blue-text', 'blue-tint', 4.5, 'hint chip, Board toggle'],
+  ['blue-text', 'surface', 4.5, 'links'],
+  ['blue', 'surface', 3, 'tutor handwriting (23 px, large text)'],
+  ['surface', 'blue', 3, 'blue pill buttons: the brand blue from the spec, 4.2:1, AA for large text only (noted in DESIGN_REPORT.md)'],
+  ['surface', 'blue-hover', 4.5, 'blue pill buttons on hover'],
+  ['surface', 'night', 4.5, 'dark buttons, banners'],
+  ['success-text', 'success-tint', 4.5, 'success chip'],
+  ['warning', 'warning-tint', 4.5, 'warning chip'],
+  ['danger', 'danger-tint', 4.5, 'error chip'],
+  ['danger', 'surface', 4.5, 'error text'],
+  ['ink-4', 'surface', 2, 'line numbers, decorative only (never body text)'],
 ];
 
 let fail = 0;

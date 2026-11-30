@@ -35,11 +35,10 @@
   gap: 10px;
 }
 .logo__word {
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  font-variation-settings: 'opsz' 48, 'SOFT' 80;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--night);
 }
 
 /* ---------- Page frame ---------- */
@@ -167,7 +166,6 @@
 .landing__title-accent {
   color: var(--ember-text);
   font-style: italic;
-  font-variation-settings: 'opsz' 96, 'SOFT' 100;
 }
 .landing__lede {
   margin-top: 22px;

@@ -6,7 +6,7 @@ test('photo lab transcribes a handwritten-style image in the cloud', async ({ pa
   test.setTimeout(150_000);
   const img = 'tests/fixtures/handwritten.png';
   if (!existsSync(img)) {
-    await page.goto('/dev/fonts');
+    await page.goto('/');
     await page.setContent(`<html><head><style>@font-face{font-family:K;src:url('http://localhost:5173/fonts/Kalam-full.ttf')}</style></head>
       <body style="margin:0;background:#fffdf7;font-family:K;font-size:40px;color:#1b2a5a;padding:30px 50px;width:520px">
       <div>3x + 5 = 20</div><div>3x = 20 + 5</div><div>3x = 25</div><div>x = 25/3</div></body></html>`);
