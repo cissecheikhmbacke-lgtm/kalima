@@ -1,0 +1,98 @@
+// Design screenshots: node scripts/design-shots.mjs [name ...] (dev server on :5173).
+// Joins the demo classes first, then saves docs/screenshots/<name>-<w>x<h>.png for each
+// scenario, to compare side by side with design/screens/. WIDTH/HEIGHT env override 1440x900.
+import { chromium } from '@playwright/test';
+
+const W = +(process.env.WIDTH ?? 1440);
+const H = +(process.env.HEIGHT ?? 900);
+const BASE = process.env.BASE_URL ?? 'http://localhost:5173';
+const only = process.argv.slice(2);
+
+const browser = await chromium.launch({ channel: 'chrome' });
+const page = await browser.newPage({ viewport: { width: W, height: H } });
+const shot = async (name, opts = {}) => {
+  await page.screenshot({ path: `docs/screenshots/${name}-${W}x${H}.png`, ...opts });
+  console.log('saved', name);
+};
+async function join(code) {
+  await page.goto(`${BASE}/join?code=${code}`);
+  await page.getByTestId('join-submit').click();
+  await page.getByTestId('joined').waitFor({ timeout: 30000 });
+}
+
+const scenarios = {
+  async 'course-page'() {
+    await page.goto(`${BASE}/learn/demo-algebra-1`);
+    await page.waitForTimeout(900);
+    await shot('course-page');
+  },
+  async 'workspace-assignment'() {
+    await page.goto(`${BASE}/learn/demo-algebra-1/alg-hw-linear-1`);
+    await page.waitForTimeout(1500);
+    await shot('workspace-assignment');
+  },
+  async 'workspace-revision-pythagoras'() {
+    await page.goto(`${BASE}/learn/demo-geometry-1/geo-course-right`);
+    await page.waitForTimeout(1200);
+    const open = page.getByTestId('open-board');
+    if (await open.isVisible().catch(() => false)) await open.click();
+    await page.waitForTimeout(5000);
+    for (let i = 0; i < 4; i++) {
+      const next = page.getByTestId('next-line');
+      if (await next.isEnabled().catch(() => false)) await next.click();
+      await page.waitForTimeout(400);
+    }
+    await page.getByTestId('show-all').click().catch(() => {});
+    await page.waitForTimeout(6000);
+    await shot('workspace-revision-pythagoras');
+  },
+  async 'workspace-handwriting-tray'() {
+    await page.goto(`${BASE}/learn/demo-algebra-1/alg-hw-linear-1`);
+    await page.waitForTimeout(1200);
+    await page.getByTestId('open-pad').click().catch(() => {});
+    await page.waitForTimeout(600);
+    const pad = page.getByTestId('hand-pad');
+    const b = await pad.boundingBox().catch(() => null);
+    if (b) {
+      const pts = [[30, 40], [45, 25], [60, 45], [75, 30]];
+      await page.mouse.move(b.x + pts[0][0], b.y + pts[0][1]);
+      await page.mouse.down();
+      for (const [x, y] of pts.slice(1)) await page.mouse.move(b.x + x, b.y + y, { steps: 6 });
+      await page.mouse.up();
+    }
+    await page.waitForTimeout(300);
+    await shot('workspace-handwriting-tray');
+  },
+  async 'workspace-collapsed'() {
+    await page.goto(`${BASE}/learn/demo-algebra-1/alg-hw-linear-1`);
+    await page.waitForTimeout(1000);
+    await page.getByRole('button', { name: 'Close sidebar' }).click();
+    await page.getByTestId('close-board').click().catch(() => {});
+    await page.waitForTimeout(500);
+    await shot('workspace-collapsed');
+    await page.getByTestId('open-sidebar').click();
+  },
+  async 'landing-full'() {
+    await page.goto(`${BASE}/`);
+    await page.waitForTimeout(2500);
+    await shot('landing-full', { fullPage: true });
+  },
+  async 'teacher-home'() {
+    await page.goto(`${BASE}/teach`);
+    await page.waitForTimeout(2500);
+    await shot('teacher-home');
+  },
+};
+
+await join('DEMO42');
+await join('ALGO24');
+await join('GEO305').catch(() => console.log('no geometry demo yet'));
+for (const [name, run] of Object.entries(scenarios)) {
+  if (only.length && !only.includes(name)) continue;
+  try {
+    await run();
+  } catch (e) {
+    console.log('failed', name, e.message.split('\n')[0]);
+  }
+}
+await browser.close();

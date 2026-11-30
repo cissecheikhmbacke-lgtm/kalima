@@ -1,9 +1,11 @@
 /*
-  App.tsx: the route table. Student, teacher and dev pages are declared here.
+  App.tsx: the route table. The landing page stands alone, student and teacher pages live
+  in the sidebar shell (Shell.tsx), and the hidden dev pages keep a plain top bar (Layout.tsx).
 */
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '../ui/components';
 import { Layout } from './Layout';
+import { Shell } from './Shell';
 import { Landing } from '../features/Landing';
 import { Join } from '../features/student/Join';
 import { StudentHome } from '../features/student/StudentHome';
@@ -22,8 +24,10 @@ export function App() {
     <ToastProvider>
       <BrowserRouter>
         <Routes>
-          <Route element={<Layout />}>
-            <Route path="/" element={<Landing />} />
+          {/* The landing page draws its own navigation. */}
+          <Route path="/" element={<Landing />} />
+          {/* Students and teachers work inside the sidebar shell. */}
+          <Route element={<Shell />}>
             <Route path="/join" element={<Join />} />
             <Route path="/learn/:classId" element={<StudentHome />} />
             <Route path="/learn/:classId/:packId" element={<Session />} />
@@ -32,6 +36,9 @@ export function App() {
             <Route path="/teach/:classId/new" element={<PackEditor />} />
             <Route path="/teach/:classId/pack/:packId" element={<PackEditor />} />
             <Route path="/teach/:classId/pack/:packId/test" element={<TestTutor />} />
+          </Route>
+          {/* Hidden dev pages keep the simple top bar. */}
+          <Route element={<Layout />}>
             <Route path="/dev/ui" element={<DevUI />} />
             <Route path="/dev/ai" element={<DevAI />} />
             <Route path="/lab/photo" element={<PhotoLab />} />

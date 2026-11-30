@@ -27,7 +27,11 @@ export type EventType =
   | 'question_sent'
   | 'paper_shown';
 
-export function useSession(classId: string | undefined, packId: string | undefined) {
+/**
+ * @param sessionId open this saved chat (from Recents) instead of the latest unfinished one
+ * @param fresh     a token from "New chat": when set, a new empty chat is started
+ */
+export function useSession(classId: string | undefined, packId: string | undefined, sessionId?: string | null, fresh?: string | null) {
   const [rec, setRec] = useState<SessionRecord | null>(null);
   const recRef = useRef<SessionRecord | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
@@ -36,11 +40,17 @@ export function useSession(classId: string | undefined, packId: string | undefin
     if (!classId || !packId) return;
     let alive = true;
     void (async () => {
-      const existing = await db.sessions
-        .where('packId')
-        .equals(packId)
-        .filter((s) => !s.finishedAt && s.classId === classId)
-        .last();
+      const picked = sessionId ? await db.sessions.get(sessionId) : undefined;
+      const existing =
+        picked && picked.classId === classId && picked.packId === packId
+          ? picked
+          : fresh
+            ? undefined
+            : await db.sessions
+                .where('packId')
+                .equals(packId)
+                .filter((s) => !s.finishedAt && s.classId === classId)
+                .last();
       const r: SessionRecord =
         existing ??
         ({
@@ -63,8 +73,7 @@ export function useSession(classId: string | undefined, packId: string | undefin
     return () => {
       alive = false;
     };
-     
-  }, [classId, packId]);
+  }, [classId, packId, sessionId, fresh]);
 
   /** Updates the session and saves it (debounced) to IndexedDB. */
   const update = useCallback((fn: (r: SessionRecord) => SessionRecord) => {
@@ -176,7 +185,6 @@ export function useSession(classId: string | undefined, packId: string | undefin
     recRef.current = r;
     setRec(r);
     logEventFor(r, 'session_start', {});
-     
   }, []);
 
   return { rec, update, logEvent, recordCalls, sendQuestion, recordQuizResult, addMessage, patchMessage, restart };

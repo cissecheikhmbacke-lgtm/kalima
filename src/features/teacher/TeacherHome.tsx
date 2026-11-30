@@ -11,6 +11,7 @@ import { createClass, listMyClasses } from '../../data/remote';
 import type { ClassDoc } from '../../domain/schemas';
 import { demoByCode } from '../../demo';
 import { useDevice } from '../../ai/device';
+import { refreshTeacherClasses } from '../../app/Shell';
 
 
 export function getTeacherName(): string {
@@ -31,9 +32,13 @@ export function setTeacherName(n: string) {
 export function TeacherHome() {
   const [classes, setClasses] = useState<ClassDoc[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [params] = useSearchParams();
+  const [creating, setCreating] = useState(params.get('new') === '1');
+  // The sidebar's "New class" lands here with ?new=1, also when this page is already open.
+  useEffect(() => {
+    if (params.get('new') === '1') setCreating(true);
+  }, [params]);
+  const [busy, setBusy] = useState(false);
   const nav = useNavigate();
   const device = useDevice();
   const [form, setForm] = useState({ name: '', level: 'school' as ClassDoc['level'], teacher: getTeacherName() });
@@ -62,6 +67,7 @@ export function TeacherHome() {
         teacherName: 'Ms. Diallo',
         packs: d.packs.map((p) => ({ ...p, updatedAt: Date.now() })),
       });
+      refreshTeacherClasses();
       nav(`/teach/${cls.id}?demo=1`);
     } catch (e) {
       setError((e as Error).message || 'Could not create the demo class.');
@@ -81,6 +87,7 @@ export function TeacherHome() {
     try {
       setTeacherName(form.teacher.trim());
       const cls = await createClass({ name: form.name.trim(), level: form.level, teacherName: form.teacher.trim() });
+      refreshTeacherClasses();
       nav(`/teach/${cls.id}`);
     } catch (e) {
       setError((e as Error).message);

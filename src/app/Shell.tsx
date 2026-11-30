@@ -1,0 +1,359 @@
+/*
+  Shell.tsx: the app frame for students and teachers (design section 4, left sidebar).
+
+  A light, collapsible sidebar (268 px) on the left and the page on the right. Each panel
+  scrolls on its own, the page itself never does. The sidebar lists:
+    - students: "New chat" (a fresh revision chat in the current course), "Search chats",
+      the classes they joined as courses, their recent sessions, and who they are;
+    - teachers: "New class", their classes as courses, and their name.
+  The bottom row also carries the device status (On-device tutor ready / Cloud only),
+  which opens the existing device panel: that panel used to live in the top bar.
+
+  Collapsing is remembered on this device. Under 760 px the sidebar becomes a drawer over
+  the page (closed by default, Escape or a tap outside closes it).
+
+  Pages that draw their own header (the workspace) put <OpenSidebarButton/> in it; other
+  pages get a small floating button when the sidebar is closed.
+*/
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { Link, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
+import { liveQuery } from 'dexie';
+import { Cloud, Cpu, Download, PanelLeft, Plus, Search, WifiOff, X } from 'lucide-react';
+import { Logo } from '../ui/Logo';
+import { DevicePanelProvider, deviceChipLabel, useOpenDevicePanel } from '../ui/DevicePanel';
+import { courseLook, initials, shortCourseName } from '../ui/courseStyle';
+import { db, type JoinedClass, type SessionRecord } from '../data/db';
+import { listMyClasses } from '../data/remote';
+import { useDevice } from '../ai/device';
+import type { ClassDoc } from '../domain/schemas';
+import { getTeacherName } from '../features/teacher/TeacherHome';
+import { cx } from '../ui/components';
+
+// ---------- open / closed state ----------
+
+type ShellState = { open: boolean; setOpen: (v: boolean) => void; mobile: boolean };
+const ShellCtx = createContext<ShellState>({ open: true, setOpen: () => {}, mobile: false });
+export const useShell = () => useContext(ShellCtx);
+
+const KEY = 'kalima.sidebar';
+function loadOpen(): boolean {
+  try {
+    return localStorage.getItem(KEY) !== 'closed';
+  } catch {
+    return true;
+  }
+}
+
+function useMobile(): boolean {
+  const q = '(max-width: 759px)';
+  const [m, setM] = useState(() => typeof matchMedia === 'function' && matchMedia(q).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return;
+    const mq = matchMedia(q);
+    const on = () => setM(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return m;
+}
+
+/** The "open sidebar" button a page header shows while the sidebar is closed. */
+export function OpenSidebarButton() {
+  const { open, setOpen, mobile } = useShell();
+  if (open && !mobile) return null;
+  return (
+    <button type="button" className="icon-btn icon-btn--outlined" aria-label="Open sidebar" onClick={() => setOpen(true)} data-testid="open-sidebar">
+      <PanelLeft size={18} strokeWidth={1.8} aria-hidden />
+    </button>
+  );
+}
+
+export function Shell() {
+  const mobile = useMobile();
+  const [desktopOpen, setDesktopOpen] = useState(loadOpen);
+  const [drawer, setDrawer] = useState(false);
+  const loc = useLocation();
+  const teacher = loc.pathname.startsWith('/teach');
+  const workspace = /^\/learn\/[^/]+\/[^/]+/.test(loc.pathname);
+  const open = mobile ? drawer : desktopOpen;
+
+  const setOpen = useCallback(
+    (v: boolean) => {
+      if (mobile) return setDrawer(v);
+      setDesktopOpen(v);
+      try {
+        localStorage.setItem(KEY, v ? 'open' : 'closed');
+      } catch {
+        /* storage blocked: the choice lasts for this visit */
+      }
+    },
+    [mobile],
+  );
+
+  // The drawer closes on navigation and with Escape.
+  useEffect(() => setDrawer(false), [loc.pathname, loc.search]);
+  useEffect(() => {
+    if (!mobile || !drawer) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobile, drawer]);
+
+  const ctx = useMemo(() => ({ open, setOpen, mobile }), [open, setOpen, mobile]);
+
+  return (
+    <DevicePanelProvider>
+      <ShellCtx.Provider value={ctx}>
+        <div className={cx('shell', open ? 'shell--open' : 'shell--closed', mobile && 'shell--mobile')}>
+          {open && (
+            <aside className="side" aria-label="Sidebar">
+              {teacher ? <TeacherSide onClose={() => setOpen(false)} /> : <StudentSide onClose={() => setOpen(false)} />}
+            </aside>
+          )}
+          {mobile && open && <div className="side-scrim" onClick={() => setOpen(false)} aria-hidden />}
+          <div className="shell__main">
+            {!workspace && (!open || mobile) && (
+              <div className="shell__float">
+                <OpenSidebarButton />
+              </div>
+            )}
+            <Outlet />
+          </div>
+        </div>
+      </ShellCtx.Provider>
+    </DevicePanelProvider>
+  );
+}
+
+// ---------- shared pieces ----------
+
+function SideHead({ onClose }: { onClose: () => void }) {
+  const { mobile } = useShell();
+  return (
+    <div className="side__head">
+      <Link to="/" className="side__brand" aria-label="Kalima home">
+        <Logo />
+      </Link>
+      <button type="button" className="icon-btn" aria-label="Close sidebar" onClick={onClose}>
+        {mobile ? <X size={18} aria-hidden /> : <PanelLeft size={18} strokeWidth={1.8} aria-hidden />}
+      </button>
+    </div>
+  );
+}
+
+function CourseTile({ name, size = 30 }: { name: string; size?: number }) {
+  const look = courseLook(name);
+  return (
+    <span className="course-tile" style={{ background: look.hex, width: size, height: size, flexBasis: size }} aria-hidden>
+      {look.glyph}
+    </span>
+  );
+}
+export { CourseTile };
+
+function CourseRow({ to, name, teacher, selected, testId }: { to: string; name: string; teacher: string; selected: boolean; testId?: string }) {
+  return (
+    <Link to={to} className={cx('side-course', selected && 'is-selected')} aria-current={selected ? 'page' : undefined} data-testid={testId}>
+      <CourseTile name={name} />
+      <span className="side-course__text">
+        <span className="side-course__name">{shortCourseName(name)}</span>
+        <span className="side-course__teacher">{teacher}</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Bottom row: who is using Kalima, and the device status that opens the device panel. */
+function WhoAmI({ name, role }: { name: string; role: string }) {
+  const s = useDevice();
+  const openPanel = useOpenDevicePanel();
+  const label = deviceChipLabel(s);
+  const Icon = s.availability === 'available' ? Cpu : !s.online ? WifiOff : s.availability === 'downloading' ? Download : Cloud;
+  return (
+    <div className="side__foot">
+      <div className="side-user">
+        <span className="side-user__avatar" aria-hidden>
+          {initials(name)}
+        </span>
+        <span className="side-user__text">
+          <b>{name}</b>
+          <span>{role}</span>
+        </span>
+      </div>
+      <button type="button" className="side-device" onClick={openPanel} aria-label={`${label}. Open device panel`} data-testid="device-status">
+        <Icon size={14} aria-hidden />
+        <span data-testid="device-chip">{label}</span>
+      </button>
+    </div>
+  );
+}
+
+// ---------- student ----------
+
+function useLive<T>(query: () => Promise<T>, deps: unknown[], initial: T): T {
+  const [v, setV] = useState<T>(initial);
+  useEffect(() => {
+    const sub = liveQuery(query).subscribe({ next: setV, error: () => {} });
+    return () => sub.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return v;
+}
+
+/** Title of a chat in Recents: the student's first question, else the material's title. */
+export function chatTitle(s: SessionRecord, classes: JoinedClass[]): string {
+  const pack = classes.find((c) => c.id === s.classId)?.packs.find((p) => p.id === s.packId);
+  const first = s.messages.find((m) => m.role === 'student' && m.action === 'ask');
+  const base = pack?.title.replace(/:/g, ' ·') ?? 'Chat';
+  if (pack?.kind === 'course' && first) return first.text.length > 48 ? first.text.slice(0, 46) + '…' : first.text;
+  return base;
+}
+
+function StudentSide({ onClose }: { onClose: () => void }) {
+  const m = useMatch('/learn/:classId/*');
+  const classId = m?.params.classId;
+  const loc = useLocation();
+  const nav = useNavigate();
+  const currentSession = new URLSearchParams(loc.search).get('s');
+  const classes = useLive(() => db.classes.orderBy('joinedAt').toArray(), [], [] as JoinedClass[]);
+  const sessions = useLive(() => db.sessions.orderBy('updatedAt').reverse().limit(30).toArray(), [], [] as SessionRecord[]);
+  const [searching, setSearching] = useState(false);
+  const [q, setQ] = useState('');
+  const packId = loc.pathname.split('/')[3];
+
+  const current = classes.find((c) => c.id === classId) ?? classes[classes.length - 1];
+  const course = current?.packs.find((p) => p.kind === 'course');
+  const recents = sessions
+    .filter((s) => s.messages.length > 0 || (s.packId === packId && s.classId === classId))
+    .map((s) => ({ s, title: chatTitle(s, classes), cls: classes.find((c) => c.id === s.classId) }))
+    .filter((r) => r.cls && (!q.trim() || r.title.toLowerCase().includes(q.trim().toLowerCase())))
+    .slice(0, 12);
+  // The open chat is the one in the URL, else the latest one of the open material.
+  const openId = currentSession ?? recents.find((r) => r.s.packId === packId && r.s.classId === classId)?.s.id;
+
+  return (
+    <>
+      <SideHead onClose={onClose} />
+      <button
+        type="button"
+        className="side-new"
+        disabled={!current || !course}
+        title={!current ? 'Join a class first' : !course ? 'This class has no course to revise yet' : 'Start a revision chat in this course'}
+        onClick={() => current && course && nav(`/learn/${current.id}/${course.id}?new=${Date.now()}`)}
+        data-testid="new-chat"
+      >
+        <Plus size={16} strokeWidth={2.2} aria-hidden /> New chat
+      </button>
+      {searching ? (
+        <div className="side-search is-on">
+          <Search size={15} aria-hidden />
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search chats"
+            aria-label="Search chats"
+            onKeyDown={(e) => e.key === 'Escape' && (setQ(''), setSearching(false))}
+          />
+          <button type="button" className="icon-btn icon-btn--sm" aria-label="Stop searching" onClick={() => (setQ(''), setSearching(false))}>
+            <X size={14} aria-hidden />
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="side-search" onClick={() => setSearching(true)}>
+          <Search size={15} aria-hidden /> Search chats
+        </button>
+      )}
+
+      <nav className="side__group" aria-label="Courses">
+        <div className="side__label">
+          Courses
+          <Link to="/join" className="icon-btn icon-btn--sm" aria-label="Join a class" title="Join a class">
+            <Plus size={15} aria-hidden />
+          </Link>
+        </div>
+        {classes.length === 0 && <p className="side__empty">No class yet. Join one with your teacher's code.</p>}
+        {classes.map((c) => (
+          <CourseRow key={c.id} to={`/learn/${c.id}`} name={c.cls.name} teacher={c.cls.teacherName} selected={c.id === classId} testId={`side-class-${c.id}`} />
+        ))}
+      </nav>
+
+      {recents.length > 0 && (
+        <nav className="side__group side__group--scroll" aria-label="Recent chats">
+          <div className="side__label">Recents</div>
+          {recents.map(({ s, title, cls }) => (
+            <Link
+              key={s.id}
+              to={`/learn/${s.classId}/${s.packId}?s=${s.id}`}
+              className={cx('side-recent', s.id === openId && 'is-selected')}
+              aria-current={s.id === openId ? 'page' : undefined}
+            >
+              <span className="side-recent__dot" style={{ background: courseLook(cls!.cls.name).hex }} aria-hidden />
+              <span className="side-recent__title">{title}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
+      {searching && q && recents.length === 0 && <p className="side__empty">No chat matches “{q}”.</p>}
+
+      <WhoAmI name="Student" role="On this computer" />
+    </>
+  );
+}
+
+// ---------- teacher ----------
+
+let classesCache: Promise<ClassDoc[]> | null = null;
+/** The teacher's classes, loaded once per visit (pages that create a class call refreshTeacherClasses). */
+export function refreshTeacherClasses() {
+  classesCache = null;
+  window.dispatchEvent(new Event('kalima:teacher-classes'));
+}
+
+function TeacherSide({ onClose }: { onClose: () => void }) {
+  const m = useMatch('/teach/:classId/*');
+  const classId = m?.params.classId;
+  const [classes, setClasses] = useState<ClassDoc[]>([]);
+  const nav = useNavigate();
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const on = () => setTick((t) => t + 1);
+    window.addEventListener('kalima:teacher-classes', on);
+    return () => window.removeEventListener('kalima:teacher-classes', on);
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    classesCache ??= listMyClasses().catch(() => []);
+    void classesCache.then((c) => alive && setClasses(c));
+    return () => {
+      alive = false;
+    };
+  }, [tick, classId]);
+  const name = getTeacherName() || 'Teacher';
+
+  return (
+    <>
+      <SideHead onClose={onClose} />
+      <button type="button" className="side-new" onClick={() => nav(classId ? `/teach/${classId}/new` : '/teach?new=1')} data-testid="side-new-pack">
+        <Plus size={16} strokeWidth={2.2} aria-hidden /> {classId ? 'New pack' : 'New class'}
+      </button>
+      <Link to="/teach" className={cx('side-search', !classId && 'is-current')}>
+        <PanelLeft size={15} aria-hidden /> All classes
+      </Link>
+      <nav className="side__group side__group--scroll" aria-label="Your classes">
+        <div className="side__label">
+          Courses
+          <Link to="/teach?new=1" className="icon-btn icon-btn--sm" aria-label="New class" title="New class">
+            <Plus size={15} aria-hidden />
+          </Link>
+        </div>
+        {classes.length === 0 && <p className="side__empty">Your classes show up here.</p>}
+        {classes.map((c) => (
+          <CourseRow key={c.id} to={`/teach/${c.id}`} name={c.name} teacher={`Code ${c.code}`} selected={c.id === classId} />
+        ))}
+      </nav>
+      <WhoAmI name={name} role="Teacher" />
+    </>
+  );
+}
+
