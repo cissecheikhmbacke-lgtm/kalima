@@ -183,9 +183,22 @@
   gap: 2px;
   min-height: 0;
 }
+.side__group:not(.side__group--scroll) {
+  /* Courses keep their height (scrolling only past 40% of the sidebar), so Recents never overlaps them. */
+  flex: 0 0 auto;
+  max-height: 40%;
+  overflow-y: auto;
+}
 .side__group--scroll {
-  overflow: auto;
+  flex: 1 1 0;
+  overflow-y: auto;
   gap: 1px;
+}
+.side__group--scroll > .side__label {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-2);
 }
 .side__label {
   display: flex;

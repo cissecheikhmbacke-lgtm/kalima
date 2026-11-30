@@ -175,7 +175,9 @@
   --hero-bg: #f7f9fc;
   --hero-grid: #e3e9f1;
   --hero-fade: radial-gradient(ellipse 60% 55% at 50% 38%, rgba(247, 249, 252, 0) 0%, rgba(247, 249, 252, 0.6) 60%, #f7f9fc 100%);
-  --glass: rgba(255, 255, 255, 0.86); /* the landing nav once scrolled */
+  --glass: rgba(255, 255, 255, 0.86);
+  --input-bg: #ffffff;
+  --scroll-thumb: rgba(0, 0, 0, 0.18); /* the landing nav once scrolled */
   --science-grad: linear-gradient(180deg, #ffffff 0%, #f3f6fb 34%, #c7d4e6 62%, #2a3b57 82%, #0a1628 100%);
   --science-grad-phone: linear-gradient(180deg, #ffffff 0%, #f3f6fb 30%, #dfe7f2 72%, #2a3b57 86%, #0a1628 96%);
 }
@@ -192,21 +194,21 @@
   --blue-text: #6aaeff;
   --blue-tint: rgba(77, 155, 255, 0.14);
   --blue-soft-border: rgba(77, 155, 255, 0.32);
-  --ink: #e7edf5;
-  --ink-2: #a9b6c7;
-  --ink-3: #8a99ad;
-  --ink-4: #5f6f85;
-  --line: #1f2e45;
-  --line-soft: #18263a;
-  --line-strong: #2a3b55;
-  --surface: #0b1422;
-  --surface-2: #0f1b2d;
-  --surface-3: #16243a;
-  --selected: #1a2b44;
+  --ink: #ececec;
+  --ink-2: #a8a8a8;
+  --ink-3: #8c8c8c; /* spec #7A7A7A, lightened to pass AA on #202020 */
+  --ink-4: #5a5a5a;
+  --line: #333333;
+  --line-soft: #2c2c2c;
+  --line-strong: #3a3a3a;
+  --surface: #1a1a1a;
+  --surface-2: #202020;
+  --surface-3: #2a2a2a;
+  --selected: #2c2c2c;
 
-  --paper-rule: rgba(255, 255, 255, 0.08);
+  --paper-rule: rgba(255, 255, 255, 0.07);
   --paper-grid: rgba(255, 255, 255, 0.06);
-  --student-ink: #e7edf5;
+  --student-ink: #ececec;
   --tutor-ink: #6aaeff;
   --ink-blue: #8fc1ff;
   --ink-red: #ff8a80;
@@ -227,35 +229,37 @@
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
   --shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 40px rgba(0, 0, 0, 0.45);
 
-  --heading: #e7edf5;
-  --fill-dark: #e7edf5;
-  --on-fill-dark: #0a1628;
+  --heading: #ececec;
+  --fill-dark: #0f0f0f;
+  --on-fill-dark: #ffffff;
   /* White on #4D9BFF is 2.9:1: blue buttons carry night text in the dark theme. */
-  --on-blue: #0a1628;
-  --banner: #0a1628;
-  --banner-border: #1f2e45;
-  --line-card: #1f2e45;
-  --line-panel: #1f2e45;
-  --surface-card: #0f1b2d;
-  --paper-bg: #0f1b2d;
-  --swatch-line: #3a4d68;
+  --on-blue: #0f0f0f;
+  --banner: #0f0f0f;
+  --banner-border: #333333;
+  --line-card: #333333;
+  --line-panel: #2c2c2c;
+  --surface-card: #202020;
+  --paper-bg: #222222;
+  --swatch-line: #4a4a4a;
   --tutor-note: #8fc0ff;
-  --pen-ink: #e7edf5;
-  --pen-line: #0f1b2d;
+  --pen-ink: #ececec;
+  --pen-line: #222222;
   --logo-board: #ffffff;
-  --logo-ink: #0a1628;
+  --logo-ink: #0f0f0f;
   --success-border: rgba(74, 222, 128, 0.3);
   --danger-border: rgba(248, 113, 113, 0.35);
   --danger-wash: rgba(248, 113, 113, 0.06);
   --chart-1: #2b4c7e;
   --chart-2: #4d9bff;
-  --chart-3: #e7edf5;
-  --doodle: #22344d;
-  --hero-bg: #0b1422;
+  --chart-3: #ececec;
+  --doodle: #2e2e2e;
+  --hero-bg: #1a1a1a;
   --hero-grid: rgba(255, 255, 255, 0.05);
-  --hero-fade: radial-gradient(ellipse 60% 55% at 50% 38%, rgba(11, 20, 34, 0) 0%, rgba(11, 20, 34, 0.6) 60%, #0b1422 100%);
-  --glass: rgba(11, 20, 34, 0.82);
-  --science-grad: linear-gradient(180deg, #0b1422 0%, #0a1628 100%);
-  --science-grad-phone: linear-gradient(180deg, #0b1422 0%, #0a1628 100%);
+  --hero-fade: radial-gradient(ellipse 60% 55% at 50% 38%, rgba(26, 26, 26, 0) 0%, rgba(26, 26, 26, 0.6) 60%, #1a1a1a 100%);
+  --glass: rgba(26, 26, 26, 0.82);
+  --science-grad: linear-gradient(180deg, #1a1a1a 0%, #0f0f0f 100%);
+  --input-bg: #262626;
+  --scroll-thumb: rgba(255, 255, 255, 0.16);
+  --science-grad-phone: linear-gradient(180deg, #1a1a1a 0%, #0f0f0f 100%);
 }
 

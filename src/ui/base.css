@@ -156,7 +156,7 @@ select {
   color: var(--on-fill-dark);
 }
 .k-btn--primary:hover:not(:disabled) {
-  background: #1b2a44;
+  background: color-mix(in srgb, var(--fill-dark) 82%, #ffffff);
 }
 .k-btn--accent {
   background: var(--blue);
@@ -734,5 +734,41 @@ button.k-chip:hover {
   background: var(--surface-2);
 }
 [data-theme='dark'] .lp-science__also {
+  background: transparent;
+}
+
+/* Neutral blacks (like Claude's dark mode): inputs #262626, raised menus and cards #2A2A2A. */
+[data-theme='dark'] input:not([type='checkbox']):not([type='radio']):not([type='range']),
+[data-theme='dark'] textarea,
+[data-theme='dark'] select {
+  background-color: var(--input-bg);
+}
+[data-theme='dark'] .k-btn--primary:hover:not(:disabled) {
+  background: #262626;
+}
+
+/* ---------- Thin scrollbars everywhere, thumb shown on hover ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+*:hover {
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 8px;
+}
+*:hover::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+}
+::-webkit-scrollbar-corner {
   background: transparent;
 }
