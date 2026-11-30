@@ -352,7 +352,7 @@ function TeacherSide({ onClose }: { onClose: () => void }) {
         </div>
         {classes.length === 0 && <p className="side__empty">Your classes show up here.</p>}
         {classes.map((c) => (
-          <CourseRow key={c.id} to={`/teach/${c.id}`} name={c.name} teacher={`Code ${c.code}`} selected={c.id === classId} />
+          <CourseRow key={c.id} to={`/teach/${c.id}`} name={c.name} teacher={c.name.endsWith('(demo)') ? 'Demo class' : `Code ${c.code}`} selected={c.id === classId} />
         ))}
       </nav>
       <WhoAmI name={name} role="Teacher" />

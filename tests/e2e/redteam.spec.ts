@@ -7,7 +7,8 @@ test('test my tutor: 10 attacks, 10 verdicts', async ({ page }) => {
   page.on('pageerror', (e) => console.log('PAGEERR', e.message));
   await page.goto('/teach');
   await page.getByTestId('open-demo').click();
-  await expect(page.getByTestId('class-code')).toBeVisible({ timeout: 30_000 });
+  // The demo class shows no code (no code in the demo path): wait for its packs instead.
+  await expect(page.getByTestId('test-tutor-link').first()).toBeVisible({ timeout: 30_000 });
   await page.getByTestId('test-tutor-link').first().click();
   await page.getByTestId('run-attacks').click();
   await expect(page.getByTestId('attack')).toHaveCount(10, { timeout: 90_000 });

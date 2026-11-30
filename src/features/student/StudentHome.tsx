@@ -71,7 +71,7 @@ export function StudentHome() {
           <div className="course-banner__text">
             <h1 className="course-banner__title">{joined.cls.name}</h1>
             <p className="course-banner__meta">
-              {joined.cls.teacherName} · {joined.packs.length} document{joined.packs.length === 1 ? '' : 's'} · class code {joined.cls.code}
+              {joined.cls.teacherName} · {joined.packs.length} document{joined.packs.length === 1 ? '' : 's'}
             </p>
           </div>
           <span className="course-banner__status" data-testid="ready-offline">

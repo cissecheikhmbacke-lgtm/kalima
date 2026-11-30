@@ -11,8 +11,9 @@
   pen riding on its edge), so the page costs nothing to run and needs no model. Everything
   that moves stops under prefers-reduced-motion: the lines are then simply written.
 
-  "Try the demo" goes to /demo, which joins the Algebra demo class (DEMO42, bundled in the
-  app) and opens its assignment straight away: no code screen.
+  No code anywhere in the demo path: "Try the demo" goes to /demo (the Algebra exercise opens
+  at once), "Try Geometry" to /demo/geometry (the drawn triangle), "I'm a teacher" to
+  /demo/teacher (the demo class dashboard). Class codes only show on the Join page.
 */
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -74,7 +75,7 @@ export function Landing() {
             <Link to="/demo" className="lp-btn lp-btn--blue lp-btn--lg" data-testid="cta-student">
               Try the student demo
             </Link>
-            <Link to="/teach?demo=1" className="lp-btn lp-btn--outlined lp-btn--lg" data-testid="cta-teacher">
+            <Link to="/demo/teacher" className="lp-btn lp-btn--outlined lp-btn--lg" data-testid="cta-teacher">
               I&apos;m a teacher
             </Link>
           </div>
@@ -214,7 +215,7 @@ export function Landing() {
               <Check size={18} strokeWidth={2.4} aria-hidden /> An anonymous report after class
             </li>
           </ul>
-          <Link to="/teach?demo=1" className="lp-btn lp-btn--outlined" style={{ marginTop: 22 }}>
+          <Link to="/demo/teacher" className="lp-btn lp-btn--outlined" style={{ marginTop: 22 }}>
             Open the teacher demo
           </Link>
         </div>
@@ -286,7 +287,7 @@ export function Landing() {
       <RSection className="lp-final-wrap">
         <div className="lp-grid lp-final" data-rv>
           <h2 className="lp-h2 lp-h2--40">See the board write.</h2>
-          <p className="lp-p">Join the demo class with code DEMO42. No account needed.</p>
+          <p className="lp-p">No account, no code. Open the demo and start.</p>
           <Link to="/demo" className="lp-btn lp-btn--blue lp-btn--lg">
             Open the demo
           </Link>
@@ -305,13 +306,13 @@ export function Landing() {
         <div>
           <b>Product</b>
           <a href="#levels">Board</a>
-          <Link to="/teach?demo=1">Test my tutor</Link>
+          <Link to="/demo/teacher">Test my tutor</Link>
           <a href="#teachers">Class report</a>
         </div>
         <div>
           <b>For</b>
           <Link to="/demo">Students</Link>
-          <Link to="/teach?demo=1">Teachers</Link>
+          <Link to="/demo/teacher">Teachers</Link>
           <a href="#schools">Schools</a>
         </div>
         <div>
@@ -590,6 +591,14 @@ function Levels() {
             </>
           )}
         </div>
+      </div>
+      <div className="lp-level__ctas" data-rv>
+        <Link to="/demo" className="lp-btn lp-btn--blue">
+          Try the student demo
+        </Link>
+        <Link to="/demo/geometry" className="lp-btn lp-btn--outlined" data-testid="try-geometry">
+          Try Geometry
+        </Link>
       </div>
     </RSection>
   );

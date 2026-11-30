@@ -1,15 +1,15 @@
 /*
   TeacherHome.tsx: /teach. The teacher's classes (each with its join code in large type)
-  and "New class". "Open the demo class" copies the DEMO42 material into a class owned by
-  this browser's anonymous teacher, so judges can try every teacher feature.
+  and "New class". "Open the demo class" goes to /demo/teacher (TeacherDemoStart.tsx), which
+  copies the Algebra demo material into a class owned by this browser's anonymous teacher,
+  so judges can try every teacher feature.
 */
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Info, Plus, School } from 'lucide-react';
 import { Banner, Button, Card, EmptyState, Field, Input, TypingDots } from '../../ui/components';
 import { createClass, listMyClasses } from '../../data/remote';
 import type { ClassDoc } from '../../domain/schemas';
-import { demoByCode } from '../../demo';
 import { useDevice } from '../../ai/device';
 import { refreshTeacherClasses } from '../../app/Shell';
 
@@ -53,33 +53,9 @@ export function TeacherHome() {
       });
   }, []);
 
-  async function openDemo() {
-    setBusy(true);
-    setError(null);
-    try {
-      const existing = classes?.find((c) => c.name.endsWith('(demo)'));
-      if (existing) return nav(`/teach/${existing.id}`);
-      const d = demoByCode('DEMO42')!;
-      setTeacherName(getTeacherName() || 'Ms. Diallo');
-      const cls = await createClass({
-        name: `${d.class.name} (demo)`,
-        level: d.class.level,
-        teacherName: 'Ms. Diallo',
-        packs: d.packs.map((p) => ({ ...p, updatedAt: Date.now() })),
-      });
-      refreshTeacherClasses();
-      nav(`/teach/${cls.id}?demo=1`);
-    } catch (e) {
-      setError((e as Error).message || 'Could not create the demo class.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  useEffect(() => {
-    if (params.get('demo') === '1' && classes) void openDemo();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [classes]);
+  // "Open the demo class" and the old /teach?demo=1 links go to /demo/teacher, which opens the
+  // demo class dashboard directly.
+  const openDemo = () => nav('/demo/teacher');
 
   async function create() {
     if (!form.name.trim() || !form.teacher.trim()) return;
@@ -96,6 +72,8 @@ export function TeacherHome() {
     }
   }
 
+  if (params.get('demo') === '1') return <Navigate to="/demo/teacher" replace />;
+
   return (
     <main className="page">
       <div className="page__head">
@@ -105,7 +83,7 @@ export function TeacherHome() {
           <p className="page__lede">Prepare a tutor for each course and assignment. Students join with the class code.</p>
         </div>
         <div className="row">
-          <Button variant="secondary" onClick={() => void openDemo()} disabled={busy || !device.online} data-testid="open-demo">
+          <Button variant="secondary" onClick={openDemo} disabled={busy || !device.online} data-testid="open-demo">
             Open the demo class
           </Button>
           <Button icon={Plus} onClick={() => setCreating(true)} disabled={!device.online} data-testid="new-class">
@@ -153,7 +131,7 @@ export function TeacherHome() {
           icon={School}
           title="No class yet"
           text="Create your first class, or open the demo class to see a ready-made algebra class with packs, rules and a report."
-          action={<Button variant="secondary" onClick={() => void openDemo()} disabled={busy}>Open the demo class</Button>}
+          action={<Button variant="secondary" onClick={openDemo} disabled={busy}>Open the demo class</Button>}
         />
       ) : (
         <div className="class-grid">

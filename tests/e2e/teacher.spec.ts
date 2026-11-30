@@ -49,7 +49,8 @@ test('demo class: report with sample data and a cloud summary', async ({ page })
   test.setTimeout(200_000);
   await page.goto('/teach');
   await page.getByTestId('open-demo').click();
-  await expect(page.getByTestId('class-code')).toBeVisible({ timeout: 30_000 });
+  // The demo class shows no code (no code in the demo path): wait for its packs instead.
+  await expect(page.getByTestId('test-tutor-link').first()).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'docs/screenshots/teacher-demo-1440x900.png' });
   await page.getByRole('tab', { name: /Report/ }).click();

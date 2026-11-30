@@ -15,6 +15,7 @@ import { TeacherHome } from '../features/teacher/TeacherHome';
 import { TeacherClass } from '../features/teacher/TeacherClass';
 import { PackEditor } from '../features/teacher/PackEditor';
 import { TestTutor } from '../features/teacher/TestTutor';
+import { TeacherDemoStart } from '../features/teacher/TeacherDemoStart';
 import { DevUI } from '../features/dev/DevUI';
 import { DevAI } from '../features/dev/DevAI';
 import { PhotoLab } from '../features/dev/PhotoLab';
@@ -27,10 +28,13 @@ export function App() {
         <Routes>
           {/* The landing page draws its own navigation. */}
           <Route path="/" element={<Landing />} />
+          {/* "I'm a teacher": straight to the demo class dashboard, nothing in between. */}
+          <Route path="/demo/teacher" element={<TeacherDemoStart />} />
           {/* Students and teachers work inside the sidebar shell. */}
           <Route element={<Shell />}>
             <Route path="/join" element={<Join />} />
             <Route path="/demo" element={<DemoStart />} />
+            <Route path="/demo/geometry" element={<DemoStart key="geo" code="GEO305" />} />
             <Route path="/learn/:classId" element={<StudentHome />} />
             <Route path="/learn/:classId/:packId" element={<Session />} />
             <Route path="/teach" element={<TeacherHome />} />

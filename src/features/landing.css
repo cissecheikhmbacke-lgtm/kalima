@@ -660,6 +660,13 @@
 .lp-level__chips {
   margin-top: auto;
 }
+.lp-level__ctas {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
 /* The subject board uses the app's 38 px rules, so the drawing (FigureView, 4 rules =
    152 px) sits on them and the lines start on the rule under it. */
 .lp-paper.lp-paper--level {

@@ -57,27 +57,30 @@ export function TeacherClass() {
           <div className="eyebrow">{cls.teacherName} · {cls.level === 'university' ? 'University' : 'School'}</div>
           <h1 className="display page__title">{cls.name}</h1>
         </div>
-        <button
-          type="button"
-          className="code-display"
-          onClick={() => {
-            void navigator.clipboard?.writeText(cls.code);
-            toast('Class code copied');
-          }}
-          title="Copy the class code"
-          data-testid="class-code"
-        >
-          <span className="code-display__label">Class code</span>
-          <span className="code-display__code">{cls.code}</span>
-          <Copy size={15} aria-hidden />
-        </button>
+        {/* The demo class keeps no code on screen: the demo path never asks for one. */}
+        {!cls.name.endsWith('(demo)') && (
+          <button
+            type="button"
+            className="code-display"
+            onClick={() => {
+              void navigator.clipboard?.writeText(cls.code);
+              toast('Class code copied');
+            }}
+            title="Copy the class code"
+            data-testid="class-code"
+          >
+            <span className="code-display__label">Class code</span>
+            <span className="code-display__code">{cls.code}</span>
+            <Copy size={15} aria-hidden />
+          </button>
+        )}
       </div>
 
       {params.get('demo') === '1' && (
         <div style={{ marginBottom: 20 }}>
           <Banner kind="info">
-            This is your copy of the demo class, with Ms. Diallo's packs already published. Students can join it with the code{' '}
-            <strong>{cls.code}</strong>. Try “Test my tutor” on the assignment.
+            This is your copy of the demo class, with Ms. Diallo&apos;s packs already published. Try “Test my tutor” on the assignment, then
+            open the Report tab.
           </Banner>
         </div>
       )}
