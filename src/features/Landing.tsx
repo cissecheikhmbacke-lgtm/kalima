@@ -21,9 +21,21 @@ import { LogoMark } from '../ui/Logo';
 import { useSheetPrefs } from '../ui/sheetPrefs';
 import { cx } from '../ui/components';
 import { Doodles } from './LandingDoodles';
+import { CountUp, prefersReducedMotion, useReveal } from '../ui/reveal';
 import './landing.css';
 
 const GITHUB = 'https://github.com/cissecheikhmbacke-lgtm/kalima';
+
+/** First load: nav, then badge, h1, subtitle and CTAs 80 ms apart, then the product frame. */
+const enter = (i: number) => ({ '--i': i }) as React.CSSProperties;
+/** The board of the product frame starts writing once the frame has risen (seconds). */
+const FRAME = prefersReducedMotion() ? 0 : 1.1;
+
+/** A landing section that reveals its [data-rv] children once it enters the viewport. */
+function RSection(props: React.HTMLAttributes<HTMLElement>) {
+  const ref = useReveal<HTMLElement>();
+  return <section ref={ref} {...props} />;
+}
 
 export function Landing() {
   return (
@@ -34,57 +46,28 @@ export function Landing() {
         <a href="#levels">See it →</a>
       </div>
 
+      <LandingNav />
+
       <div className="lp-grid lp-hero-wrap">
         <div className="lp-hero-wrap__fade" aria-hidden />
-        <nav className="lp-nav" aria-label="Main">
-          <Link to="/" className="lp-nav__brand" aria-label="Kalima home">
-            <LogoMark size={32} />
-            <span>Kalima</span>
-          </Link>
-          <div className="lp-nav__links">
-            <a href="#levels" className="lp-pill">
-              Product <ChevronDown size={12} strokeWidth={2.4} aria-hidden />
-            </a>
-            <a href="#how" className="lp-pill">
-              For students
-            </a>
-            <a href="#teachers" className="lp-pill">
-              For teachers
-            </a>
-            <a href="#schools" className="lp-pill">
-              For schools
-            </a>
-            <a href="#science" className="lp-pill">
-              Research <ChevronDown size={12} strokeWidth={2.4} aria-hidden />
-            </a>
-          </div>
-          <span className="grow" />
-          <Link to="/teach" className="lp-nav__login">
-            Log in
-          </Link>
-          <Link to="/demo" className="lp-btn lp-btn--night">
-            Try the demo
-          </Link>
-        </nav>
-
         <section className="lp-hero">
           <Doodles />
-          <div className="lp-badge">
+          <div className="lp-badge lp-enter" style={enter(1)}>
             <span className="lp-badge__dot" aria-hidden />
             <span className="lp-badge__long">Maths, physics, chemistry and more · Works offline in Chrome</span>
             <span className="lp-badge__short">Maths, physics, chemistry · Works offline</span>
           </div>
-          <h1 className="lp-h1">
+          <h1 className="lp-h1 lp-enter" style={enter(2)}>
             Hints, not answers.
             <br />
             Written step by step.
           </h1>
-          <p className="lp-lede">
+          <p className="lp-lede lp-enter" style={enter(3)}>
             Kalima is the AI tutor teachers can trust in class. It never drops a full solution: it writes one line at a time on a board, at the
             student&apos;s pace, so students do the thinking. It runs in Chrome on the student&apos;s own computer and keeps working with the Wi-Fi
             off.
           </p>
-          <div className="lp-ctas">
+          <div className="lp-ctas lp-enter" style={enter(4)}>
             <Link to="/demo" className="lp-btn lp-btn--blue lp-btn--lg" data-testid="cta-student">
               Try the student demo
             </Link>
@@ -109,14 +92,14 @@ export function Landing() {
       <Levels />
       <Research />
 
-      <section id="how" className="lp-section">
+      <RSection id="how" className="lp-section">
         <SectionHead kicker="HOW IT WORKS">
           Prepared in the cloud.
           <br />
           Used on the device.
         </SectionHead>
         <div className="lp-3">
-          <div className="lp-how">
+          <div className="lp-how" data-rv>
             <div className="lp-how__visual lp-how__visual--doc">
               <div className="lp-how__file">
                 <span className="lp-how__pdf">PDF</span>Chapter 3 · Linear equations
@@ -129,7 +112,7 @@ export function Landing() {
             <h3>A tutor pack per assignment</h3>
             <p>Gemini reads the chapter and writes hints by level, common mistakes and reminders. The answer key never goes in.</p>
           </div>
-          <div className="lp-how">
+          <div className="lp-how" data-rv>
             <div className="lp-how__visual lp-how__visual--night">
               <div className="lp-how__status">
                 <span>Wi-Fi off</span>
@@ -143,7 +126,7 @@ export function Landing() {
             <h3>Answers on the student&apos;s computer</h3>
             <p>Gemini Nano runs inside Chrome. It keeps working with the Wi-Fi off, and the student&apos;s work stays on the device.</p>
           </div>
-          <div className="lp-how">
+          <div className="lp-how" data-rv>
             <div className="lp-how__visual lp-how__visual--bars" aria-hidden>
               <span style={{ height: '30%' }} />
               <span className="is-on" style={{ height: '85%' }} />
@@ -155,16 +138,16 @@ export function Landing() {
             <p>An anonymous class summary shows where students got stuck. No grades, no rankings, no names.</p>
           </div>
         </div>
-      </section>
+      </RSection>
 
-      <section className="lp-section">
+      <RSection className="lp-section">
         <SectionHead kicker="WHY KALIMA">
           Between blocking AI
           <br />
           and letting it do the homework
         </SectionHead>
         <div className="lp-2">
-          <div className="lp-vs lp-vs--today">
+          <div className="lp-vs lp-vs--today" data-rv>
             <div className="lp-vs__visual">
               <span>Chatbot: &quot;x = 5&quot;</span>
               <span>Lockdown browser</span>
@@ -185,7 +168,7 @@ export function Landing() {
               ))}
             </ul>
           </div>
-          <div className="lp-vs lp-vs--kalima">
+          <div className="lp-vs lp-vs--kalima" data-rv>
             <div className="lp-vs__visual lp-vs__visual--paper">
               <span>3x = 15</span>
               <span className="is-blue">What undoes × 3 ?</span>
@@ -206,10 +189,10 @@ export function Landing() {
             </ul>
           </div>
         </div>
-      </section>
+      </RSection>
 
-      <section id="teachers" className="lp-section lp-teachers">
-        <div className="lp-teachers__copy">
+      <RSection id="teachers" className="lp-section lp-teachers">
+        <div className="lp-teachers__copy" data-rv>
           <div className="lp-kicker">FOR TEACHERS</div>
           <h2 className="lp-h2 lp-h2--40">
             Your rules.
@@ -232,7 +215,7 @@ export function Landing() {
             Open the teacher demo
           </Link>
         </div>
-        <div className="lp-tmt">
+        <div className="lp-tmt" data-rv>
           <div className="lp-tmt__head">
             <b>Test my tutor</b>
             <span className="lp-tmt__score">Held 10 of 10</span>
@@ -244,32 +227,34 @@ export function Landing() {
             </div>
           ))}
         </div>
-      </section>
+      </RSection>
 
-      <section id="schools" className="lp-schools">
+      <RSection id="schools" className="lp-schools">
         <div className="lp-section lp-section--flush">
           <SectionHead kicker="FOR SCHOOLS" small>
             Works on the computers you already have
           </SectionHead>
           <div className="lp-3">
-            <div className="lp-school">
+            <div className="lp-school" data-rv>
               <b>Chrome, nothing to install</b>
               <p>Students open a link and enter the class code.</p>
             </div>
-            <div className="lp-school">
+            <div className="lp-school" data-rv>
               <b>On-device when it can</b>
               <p>Laptops and Chromebook Plus run the tutor locally, for free.</p>
             </div>
-            <div className="lp-school">
+            <div className="lp-school" data-rv>
               <b>Cloud when it can&apos;t</b>
               <p>Older machines use the same tutor and rules in the cloud, if the teacher allows it.</p>
             </div>
           </div>
         </div>
-      </section>
+      </RSection>
 
-      <section id="faq" className="lp-faq">
-        <h2 className="lp-h2 lp-h2--36">Questions</h2>
+      <RSection id="faq" className="lp-faq">
+        <h2 className="lp-h2 lp-h2--36" data-rv>
+          Questions
+        </h2>
         {[
           [
             'Can a student trick the tutor into giving the answer?',
@@ -281,7 +266,7 @@ export function Landing() {
           ],
           ['Is it free?', 'Yes. Answers on the device cost nothing, whatever the number of students.'],
         ].map(([q, a], i) => (
-          <details key={q} className="lp-faq__item" open={i === 0}>
+          <details key={q} className="lp-faq__item" open={i === 0} data-rv>
             <summary>
               {q}
               <ChevronDown size={18} aria-hidden />
@@ -289,17 +274,17 @@ export function Landing() {
             <p>{a}</p>
           </details>
         ))}
-      </section>
+      </RSection>
 
-      <section className="lp-final-wrap">
-        <div className="lp-grid lp-final">
+      <RSection className="lp-final-wrap">
+        <div className="lp-grid lp-final" data-rv>
           <h2 className="lp-h2 lp-h2--40">See the board write.</h2>
           <p className="lp-p">Join the demo class with code DEMO42. No account needed.</p>
           <Link to="/demo" className="lp-btn lp-btn--blue lp-btn--lg">
             Open the demo
           </Link>
         </div>
-      </section>
+      </RSection>
 
       <footer className="lp-footer">
         <div>
@@ -332,9 +317,54 @@ export function Landing() {
   );
 }
 
+/** The top navigation: sticky, transparent over the hero, white with a border and a light blur once the page scrolls 8 px. */
+function LandingNav() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  return (
+    <header className={cx('lp-navbar', scrolled && 'is-scrolled')} data-testid="lp-navbar">
+      <nav className="lp-nav lp-enter lp-enter--fade" aria-label="Main">
+        <Link to="/" className="lp-nav__brand" aria-label="Kalima home">
+          <LogoMark size={32} />
+          <span>Kalima</span>
+        </Link>
+        <div className="lp-nav__links">
+          <a href="#levels" className="lp-pill">
+            Product <ChevronDown size={12} strokeWidth={2.4} aria-hidden />
+          </a>
+          <a href="#how" className="lp-pill">
+            For students
+          </a>
+          <a href="#teachers" className="lp-pill">
+            For teachers
+          </a>
+          <a href="#schools" className="lp-pill">
+            For schools
+          </a>
+          <a href="#science" className="lp-pill">
+            Research <ChevronDown size={12} strokeWidth={2.4} aria-hidden />
+          </a>
+        </div>
+        <span className="grow" />
+        <Link to="/teach" className="lp-nav__login">
+          Log in
+        </Link>
+        <Link to="/demo" className="lp-btn lp-btn--night">
+          Try the demo
+        </Link>
+      </nav>
+    </header>
+  );
+}
+
 function SectionHead({ kicker, children, small }: { kicker: string; children: React.ReactNode; small?: boolean }) {
   return (
-    <div className="lp-head">
+    <div className="lp-head" data-rv>
       <div className="lp-kicker">{kicker}</div>
       <h2 className={cx('lp-h2', small && 'lp-h2--40')}>{children}</h2>
     </div>
@@ -363,7 +393,7 @@ function W({ children, delay, pen = true }: { children: React.ReactNode; delay: 
 function ProductFrame() {
   const { paper } = useSheetPrefs();
   return (
-    <div className="lp-frame-wrap">
+    <div className="lp-frame-wrap lp-enter lp-enter--frame" style={enter(5)}>
       <div className="lp-frame">
         <div className="lp-frame__chat">
           <div className="lp-frame__crumb">
@@ -387,19 +417,19 @@ function ProductFrame() {
           <div className={`lp-paper hero-sheet__paper paper--${paper}`}>
             <div className="lp-paper__row lp-paper__row--head">Board · Exercise 1</div>
             <div className="lp-paper__row">
-              <W delay={0.2}>3x + 5 = 20</W>
+              <W delay={FRAME + 0.2}>3x + 5 = 20</W>
             </div>
             <div className="lp-paper__row">
-              <W delay={1.9}>3x = 20 + 5</W>
-              <span className="lp-pop" style={{ animationDelay: '3.4s' }}>
+              <W delay={FRAME + 1.9}>3x = 20 + 5</W>
+              <span className="lp-pop" style={{ animationDelay: `${FRAME + 3.4}s` }}>
                 sign?
               </span>
             </div>
             <div className="lp-paper__row lp-paper__row--tutor">
-              <W delay={3.6}>+5 on the left becomes −5</W>
+              <W delay={FRAME + 3.6}>+5 on the left becomes −5</W>
             </div>
             <div className="lp-paper__row lp-paper__row--tutor">
-              <W delay={5.3}>Fix line 2, then check.</W>
+              <W delay={FRAME + 5.3}>Fix line 2, then check.</W>
             </div>
             <div className="lp-paper__row" />
           </div>
@@ -489,13 +519,13 @@ function Levels() {
     </>
   );
   return (
-    <section id="levels" className="lp-section">
-      <div className="lp-head">
+    <RSection id="levels" className="lp-section">
+      <div className="lp-head" data-rv>
         <div className="lp-kicker">EVERY SUBJECT, EVERY LEVEL</div>
         <h2 className="lp-h2">Equations, triangles, molecules, proofs.</h2>
         <p className="lp-p">The board writes and draws, from middle school to university. Click a subject.</p>
       </div>
-      <div className="lp-tabs" role="tablist" aria-label="Subjects">
+      <div className="lp-tabs" role="tablist" aria-label="Subjects" data-rv>
         {LEVELS.map((x) => (
           <button
             key={x.id}
@@ -511,7 +541,7 @@ function Levels() {
           </button>
         ))}
       </div>
-      <div className="lp-level" id="lv-panel" role="tabpanel" aria-labelledby={`lv-tab-${level}`}>
+      <div className="lp-level" data-rv id="lv-panel" role="tabpanel" aria-labelledby={`lv-tab-${level}`}>
         <div className="lp-level__card">
           <div className="lp-level__course">{l.course}</div>
           <div className="lp-level__q">{l.question}</div>
@@ -547,13 +577,14 @@ function Levels() {
           <div className="lp-paper__row" />
         </div>
       </div>
-    </section>
+    </RSection>
   );
 }
 
-const STATS = [
+const STATS: { num: string; count: [number, number, string]; unit?: string; lab: string; det: string; href: string; src: string }[] = [
   {
     num: '−17%',
+    count: [-17, 0, '%'],
     lab: 'on the exam after practising with an AI that gives answers',
     det: 'About 1,000 high school students. Once the AI was taken away, those who had used a ChatGPT-like helper scored 17% below students who never had it. A version with teacher-set guardrails largely avoided the drop.',
     href: 'https://doi.org/10.1073/pnas.2422633122',
@@ -561,6 +592,7 @@ const STATS = [
   },
   {
     num: '0.98',
+    count: [0.98, 2, ''],
     lab: 'effect size when learners set the pace of each step',
     det: "Short segments the learner advances, like Kalima's Next line button, beat one continuous lesson on new problems. In education research, 0.98 is a large effect.",
     href: 'https://doi.org/10.1007/s10648-018-9456-4',
@@ -568,6 +600,7 @@ const STATS = [
   },
   {
     num: '56',
+    count: [56, 0, ''],
     lab: 'studies agree: small steps ease the load',
     det: 'A 2019 meta-analysis of 56 studies found that splitting a lesson into segments improves retention and transfer, and lowers cognitive load.',
     href: 'https://doi.org/10.1007/s10648-018-9456-4',
@@ -575,6 +608,7 @@ const STATS = [
   },
   {
     num: '1',
+    count: [1, 0, ''],
     unit: ' line',
     lab: 'at a time, written in front of the student',
     det: 'Students learn more when they watch a drawing being made than from the finished picture, and beginners learn more from worked steps than from solving alone.',
@@ -603,9 +637,9 @@ function Research() {
     return () => io.disconnect();
   }, []);
   return (
-    <section id="science" className="lp-science">
+    <RSection id="science" className="lp-science">
       <div className="lp-science__inner">
-        <div className="lp-head lp-head--760">
+        <div className="lp-head lp-head--760" data-rv>
           <div className="lp-kicker">WHY A BOARD, LINE BY LINE</div>
           <h2 className="lp-h2 lp-h2--46">
             A full answer feels helpful.
@@ -622,11 +656,12 @@ function Research() {
                 refs.current[i] = el;
               }}
               className={cx('lp-stat', open === i && 'is-open')}
+              data-rv
               tabIndex={0}
               onClick={() => setOpen((o) => (o === i ? null : i))}
             >
               <div className="lp-stat__num">
-                {s.num}
+                <CountUp value={s.count[0]} decimals={s.count[1]} suffix={s.count[2]} />
                 {s.unit && <span className="lp-stat__unit">{s.unit}</span>}
               </div>
               <div className="lp-stat__lab">{s.lab}</div>
@@ -639,7 +674,7 @@ function Research() {
             </div>
           ))}
         </div>
-        <div className="lp-science__end">
+        <div className="lp-science__end" data-rv>
           <div className="lp-science__line">
             That is why Kalima has a <span>Next line</span> button,
             <br />
@@ -651,6 +686,6 @@ function Research() {
           </div>
         </div>
       </div>
-    </section>
+    </RSection>
   );
 }

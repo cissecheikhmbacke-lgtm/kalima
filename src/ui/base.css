@@ -632,3 +632,21 @@ button.k-chip:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Reveal on scroll (ui/reveal.tsx): armed sections hide their [data-rv] children until 15 %
+   of the section is visible, then each one rises in, 70 ms after the previous one. The
+   animation only fills backwards, so once done the element is back to its own styles
+   (hover dimming, transforms). Never armed under prefers-reduced-motion. */
+.rv-armed:not(.is-in) [data-rv] {
+  opacity: 0;
+}
+.rv-armed.is-in [data-rv] {
+  animation: rv-rise 500ms ease-out backwards;
+  animation-delay: calc(var(--rv, 0) * 70ms);
+}
+@keyframes rv-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}

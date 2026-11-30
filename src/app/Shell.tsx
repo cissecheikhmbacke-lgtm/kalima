@@ -28,6 +28,7 @@ import { useDevice } from '../ai/device';
 import type { ClassDoc } from '../domain/schemas';
 import { getTeacherName } from '../features/teacher/TeacherHome';
 import { cx } from '../ui/components';
+import { useRouteFade } from '../ui/reveal';
 
 // ---------- open / closed state ----------
 
@@ -76,6 +77,8 @@ export function Shell() {
   const teacher = loc.pathname.startsWith('/teach');
   const workspace = /^\/learn\/[^/]+\/[^/]+/.test(loc.pathname);
   const open = mobile ? drawer : desktopOpen;
+  // The main content of each route fades in (220 ms, 6 px rise).
+  const mainRef = useRouteFade<HTMLDivElement>(loc.pathname);
 
   const setOpen = useCallback(
     (v: boolean) => {
@@ -111,7 +114,7 @@ export function Shell() {
             </aside>
           )}
           {mobile && open && <div className="side-scrim" onClick={() => setOpen(false)} aria-hidden />}
-          <div className="shell__main">
+          <div className="shell__main" ref={mainRef}>
             {!workspace && (!open || mobile) && (
               <div className="shell__float">
                 <OpenSidebarButton />

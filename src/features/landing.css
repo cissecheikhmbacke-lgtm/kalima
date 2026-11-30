@@ -5,7 +5,8 @@
 .lp {
   background: #fff;
   color: var(--ink);
-  overflow-x: hidden;
+  /* clip, not hidden: hidden would make .lp a scroll container and break the sticky nav. */
+  overflow-x: clip;
 }
 .lp a {
   color: inherit;
@@ -46,7 +47,55 @@
 /* 2. Hero */
 .lp-hero-wrap {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
+  /* The sticky nav (72 px) sits over the top of the grid. */
+  padding-top: 72px;
+}
+
+/* Navigation: sticky, transparent over the hero, white with a border and a light blur after
+   8 px of scroll (Landing.tsx, LandingNav). */
+.lp-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 72px;
+  margin-bottom: -72px;
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color 200ms ease-out,
+    border-color 200ms ease-out,
+    backdrop-filter 200ms ease-out;
+}
+.lp-navbar.is-scrolled {
+  background-color: rgba(255, 255, 255, 0.86);
+  border-bottom-color: var(--line);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* First load: the nav fades in, then badge, h1, subtitle and CTAs rise 80 ms apart, then
+   the product frame rises (700 ms) and its board starts writing. */
+.lp-enter {
+  animation: lp-rise 500ms ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 80ms + 80ms);
+}
+.lp-enter--fade {
+  animation-name: lp-fadein;
+  animation-delay: 0ms;
+}
+.lp-enter--frame {
+  animation-duration: 700ms;
+}
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes lp-fadein {
+  from {
+    opacity: 0;
+  }
 }
 .lp-hero-wrap__fade {
   position: absolute;
@@ -138,11 +187,12 @@
 .lp-nav {
   position: relative;
   max-width: 1200px;
+  height: 100%;
   margin: 0 auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 18px 32px;
+  padding: 0 32px;
 }
 .lp-nav__brand {
   display: flex;
@@ -1187,7 +1237,7 @@
 }
 @media (max-width: 760px) {
   .lp-nav {
-    padding: 14px 16px;
+    padding: 0 16px;
   }
   .lp-nav__login {
     display: none;
@@ -1274,8 +1324,12 @@
   .lp-w__pen {
     display: none;
   }
-  .lp-doodle {
+  .lp-doodle,
+  .lp-enter {
     animation: none;
+  }
+  .lp-navbar {
+    transition: none;
   }
   .lp-stat,
   .lp-stat__det,
