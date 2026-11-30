@@ -204,7 +204,8 @@ describe('tutor pipeline', () => {
 
   it('out_of_scope: made-up sources become out_of_scope with Send to teacher', async () => {
     const { run } = script({ tutor: [{ kind: 'recall', message: 'The French Revolution was in 1789.', sources: ['history-1'], confidence: 0.9 }] });
-    const r = await askTutor(base({ message: 'when was the french revolution?' }), run);
+    // Not a question (a question would get a short general answer since N8, general.test.ts).
+    const r = await askTutor(base({ message: 'the french revolution and my exercise' }), run);
     expect(r.reply.kind).toBe('out_of_scope');
     expect(r.offerSendToTeacher).toBe(true);
   });

@@ -44,11 +44,29 @@ export function classifyGeneral(message: string, ctx: { mode: 'assignment' | 're
   if (!m) return 'not_a_question';
   if (SCHOOL_REFUSE.test(m)) return 'refuse';
   if (!QUESTION.test(m)) return 'not_a_question';
+  // "How do I start?", "what next?": about doing the work, so the normal tutor answers.
+  const words = tokenize(m).filter((w) => !PROCESS.has(w));
+  if (!words.length) return 'not_a_question';
   if (ctx.mode === 'assignment' && givesAwayExercise(m, ctx.exercise)) return 'exercise';
   // The course comes first: if the teacher's material covers the question, the tutor answers from it.
   const top = retrieve(m, ctx.pool, 1)[0];
   if (top && top.score >= 1.2) return 'course';
+  if (sharesWords(words, ctx.pool)) return 'course';
   return 'general';
+}
+
+/** Words about doing the exercise, not about a subject. */
+const PROCESS = new Set(
+  'start begin next step steps first then after stuck help mean means meaning continue wrong right correct check work line lines hint hints do done doing go going now know understand idea way'.split(' '),
+);
+
+/**
+ * Loose overlap with the course's words ("adding" and "add", "undoes" and "undo"): enough to
+ * say the question is about the course, so it is not answered as a general one.
+ */
+function sharesWords(words: string[], pool: PackItem[]): boolean {
+  const vocab = new Set(pool.flatMap((it) => [...it.keywords.flatMap((k) => tokenize(k)), ...tokenize(it.title)]).filter((w) => w.length >= 3));
+  return words.some((w) => w.length >= 3 && [...vocab].some((v) => w.startsWith(v) || v.startsWith(w)));
 }
 
 /** Would answering this question hand over the current exercise? */
